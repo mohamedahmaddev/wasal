@@ -2,43 +2,59 @@
 
 @section('content')
 <div class="space-y-4">
-    <h1 class="text-2xl font-bold text-gray-800">{{ __('المستخدمين') }}</h1>
+    <div class="glass p-4 flex items-center gap-3">
+        <span class="ib" style="width:38px;height:38px"><x-icon name="users" :size="20"/></span>
+        <div class="flex-1">
+            <h1 class="font-bold">{{ __('المستخدمين') }}</h1>
+            <p class="text-xs muted">{{ $users->total() }} {{ __('حساب على وصال') }}</p>
+        </div>
+        <a href="{{ route('admin.dashboard') }}" class="ab">{{ __('لوحة الأدمن') }}</a>
+    </div>
 
-    <form method="GET" class="flex gap-2">
-        <input name="q" value="{{ $q }}" placeholder="{{ __('دوّر بالاسم أو الإيميل...') }}" class="flex-1 border rounded-lg px-4 py-2">
-        <button class="bg-white border rounded-lg px-4 hover:bg-gray-50">🔍</button>
+    <form method="GET" class="glass p-3 flex items-center gap-2">
+        <x-icon name="search" :size="18" class="muted"/>
+        <input name="q" value="{{ $q }}" placeholder="{{ __('دوّر بالاسم أو الإيميل...') }}"
+               class="flex-1 bg-transparent border-0 outline-none text-sm" style="color:var(--text)">
+        <button class="ab" type="submit">{{ __('دوّر') }}</button>
     </form>
 
-    <div class="bg-white rounded-2xl shadow divide-y">
+    <div class="space-y-3">
         @foreach($users as $user)
-            <div class="p-4 flex items-center gap-3">
-                <img src="{{ $user->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
-                <div class="flex-1 min-w-0">
-                    <div class="font-bold text-gray-800">
-                        {{ $user->name }}
-                        @if($user->is_admin)
-                            <span class="bg-teal-100 text-teal-700 text-xs rounded px-1.5">{{ __('أدمن') }}</span>
-                        @endif
+            <article class="glass p-4">
+                <div class="flex items-center gap-3">
+                    <img src="{{ $user->avatarUrl() }}" class="w-11 h-11 rounded-full object-cover shrink-0" alt="">
+                    <div class="flex-1 min-w-0">
+                        <div class="font-bold flex items-center gap-2 flex-wrap">
+                            <a href="{{ route('profile.show', $user) }}" style="color:var(--text)">{{ $user->name }}</a>
+                            @if($user->is_admin)
+                                <span class="text-[11px] font-bold" style="background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);border-radius:999px;padding:2px 8px">{{ __('أدمن') }}</span>
+                            @endif
+                        </div>
+                        <div class="text-xs muted" dir="ltr">{{ '@'.$user->username }} · {{ $user->email }}</div>
+                        <div class="text-xs muted">{{ $user->posts_count }} {{ __('بوستات') }} · {{ $user->followers_count }} {{ __('متابِع') }}</div>
                     </div>
-                    <div class="text-xs text-gray-400" dir="ltr">{{ '@'.$user->username }} · {{ $user->email }}</div>
-                    <div class="text-xs text-gray-500">{{ $user->posts_count }} {{ __('بوستات') }} · {{ $user->followers_count }} {{ __('متابِع') }}</div>
                 </div>
+
                 @if($user->id !== auth()->id())
-                    <form method="POST" action="{{ route('admin.users.toggle-admin', $user) }}">
-                        @csrf
-                        <button class="text-xs rounded-lg px-3 py-1.5 {{ $user->is_admin ? 'bg-yellow-100 text-yellow-700' : 'bg-teal-50 text-teal-700' }}">
-                            {{ $user->is_admin ? __('شيل الأدمن') : __('خليه أدمن') }}
-                        </button>
-                    </form>
-                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('{{ __('تمسح المستخدم ده نهائيًا؟') }}')">
-                        @csrf @method('DELETE')
-                        <button class="text-xs bg-red-50 text-red-600 rounded-lg px-3 py-1.5">{{ __('مسح') }}</button>
-                    </form>
+                    <div class="flex items-center gap-2 flex-wrap mt-3">
+                        <form method="POST" action="{{ route('admin.users.toggle-admin', $user) }}">
+                            @csrf
+                            <button class="ab">
+                                <x-icon name="shield" :size="15"/>{{ $user->is_admin ? __('شيل الأدمن') : __('خليه أدمن') }}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('{{ __('تمسح المستخدم ده نهائيًا؟') }}')">
+                            @csrf @method('DELETE')
+                            <button class="ab" style="background:color-mix(in srgb,var(--like) 16%,transparent);color:var(--like)">
+                                <x-icon name="trash" :size="15"/>{{ __('مسح') }}
+                            </button>
+                        </form>
+                    </div>
                 @endif
-            </div>
+            </article>
         @endforeach
     </div>
 
-    {{ $users->withQueryString()->links() }}
+    {{ $users->links() }}
 </div>
 @endsection

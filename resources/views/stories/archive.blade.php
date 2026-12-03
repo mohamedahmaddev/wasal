@@ -37,7 +37,7 @@
 
                     <form method="POST" action="{{ route('stories.destroy', $story) }}" data-story-delete style="position:absolute;top:8px;inset-inline-end:8px">
                         @csrf @method('DELETE')
-                        <button class="ib" style="width:32px;height:32px;background:rgba(0,0,0,.45);color:#fff" title="{{ __('مسح') }}"><x-icon name="trash" :size="15"/></button>
+                        <button class="ib" style="width:36px;height:36px;background:rgba(0,0,0,.45);color:#fff" title="{{ __('مسح') }}"><x-icon name="trash" :size="15"/></button>
                     </form>
                 </article>
             @endforeach
