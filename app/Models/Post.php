@@ -30,6 +30,12 @@ class Post extends Model
         return $this->hasMany(Like::class);
     }
 
+    /** The post this card actually shows: the original when this is a repost. */
+    public function original(): self
+    {
+        return $this->repostOf ?? $this;
+    }
+
     public function isLikedBy(?User $user): bool
     {
         return $user !== null && $this->likes()->where('user_id', $user->id)->exists();

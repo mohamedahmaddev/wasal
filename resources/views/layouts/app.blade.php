@@ -11,9 +11,6 @@
     <link rel="stylesheet" href="/css/wasal.css?v=8">
 </head>
 <body>
-@php
-    $isAr = app()->getLocale() === 'ar';
-@endphp
 @auth
 <header class="topbar px-3 mb-4">
     <div class="glass pill desk">

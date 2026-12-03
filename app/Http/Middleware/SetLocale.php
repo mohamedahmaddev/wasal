@@ -18,6 +18,9 @@ class SetLocale
 
         App::setLocale($locale);
 
+        // Shared with every view so Blade never has to compute the direction itself.
+        view()->share('isAr', $locale === 'ar');
+
         return $next($request);
     }
 }

@@ -12,11 +12,10 @@
         </div>
 
         @foreach($stories as $userStories)
-            @php($storyUser = $userStories->first()->user)
-            @if($storyUser->id !== auth()->id())
-                <a href="{{ route('stories.show', $storyUser) }}" class="flex flex-col items-center gap-1 shrink-0">
-                    <span class="ring-story"><img src="{{ $storyUser->avatarUrl() }}" class="w-14 h-14 rounded-full object-cover" alt=""></span>
-                    <span class="text-xs muted truncate" style="max-width:64px">{{ $storyUser->name }}</span>
+            @if($userStories->first()->user->id !== auth()->id())
+                <a href="{{ route('stories.show', $userStories->first()->user) }}" class="flex flex-col items-center gap-1 shrink-0">
+                    <span class="ring-story"><img src="{{ $userStories->first()->user->avatarUrl() }}" class="w-14 h-14 rounded-full object-cover" alt=""></span>
+                    <span class="text-xs muted truncate" style="max-width:64px">{{ $userStories->first()->user->name }}</span>
                 </a>
             @endif
         @endforeach

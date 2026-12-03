@@ -1,7 +1,6 @@
 @extends('layouts.app', ['title' => __('ستوريات').' '.$profileUser->name])
 
 @section('content')
-@php $rtl = app()->getLocale() === 'ar'; @endphp
 @if($stories->isEmpty())
     <div class="glass p-10 text-center">
         <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:var(--soft);color:var(--muted)"><x-icon name="image" :size="26"/></div>
@@ -10,7 +9,7 @@
         <a href="{{ route('profile.show', $profileUser) }}" class="ab">{{ __('رجوع للبروفايل') }}</a>
     </div>
 @else
-<div class="story-viewer {{ $rtl ? 'rtl' : 'ltr' }}" id="storyViewer">
+<div class="story-viewer {{ $isAr ? 'rtl' : 'ltr' }}" id="storyViewer">
     <div class="story-frame">
         <div class="story-progress">
             @foreach($stories as $story)
@@ -50,8 +49,8 @@
             @endforeach
         </div>
 
-        <button type="button" class="story-arrow prev" data-dir="-1" aria-label="{{ __('السابق') }}"><x-icon :name="$rtl ? 'chev-r' : 'chev-l'" :size="18"/></button>
-        <button type="button" class="story-arrow next" data-dir="1" aria-label="{{ __('التالي') }}"><x-icon :name="$rtl ? 'chev-l' : 'chev-r'" :size="18"/></button>
+        <button type="button" class="story-arrow prev" data-dir="-1" aria-label="{{ __('السابق') }}"><x-icon :name="$isAr ? 'chev-r' : 'chev-l'" :size="18"/></button>
+        <button type="button" class="story-arrow next" data-dir="1" aria-label="{{ __('التالي') }}"><x-icon :name="$isAr ? 'chev-l' : 'chev-r'" :size="18"/></button>
     </div>
     <div class="story-hint muted">{{ __('دوس على جنب الستوري تتنقل') }}</div>
 </div>
