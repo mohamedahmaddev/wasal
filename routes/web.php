@@ -18,6 +18,7 @@ use App\Http\Controllers\PostController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -42,6 +43,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [FeedController::class, 'index'])->name('feed');
     Route::get('explore', [FeedController::class, 'explore'])->name('explore');
     Route::get('search', SearchController::class)->name('search');
+    Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
 
     Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');

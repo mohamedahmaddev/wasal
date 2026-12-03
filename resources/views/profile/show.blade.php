@@ -24,7 +24,16 @@
                         @if(auth()->user()->canMessage($profileUser))
                             <a href="{{ route('chat.show', $profileUser) }}" class="ib" title="{{ __('رسالة') }}"><x-icon name="chat" :size="20"/></a>
                         @endif
-                        <form method="POST" action="{{ route('users.block', $profileUser) }}">@csrf<button class="ib" style="color:#fb7185" title="{{ __('بلوك') }}"><x-icon name="ban" :size="20"/></button></form>
+                        @php($isBlocked = auth()->user()->hasBlocked($profileUser))
+                        <form method="POST" action="{{ route('users.block', $profileUser) }}" data-block
+                              data-confirm="{{ __('تعمل بلوك لـ :name؟', ['name' => $profileUser->name]) }}"
+                              data-confirm-text="{{ __('هيختفي من الفيد والبحث، ومش هيقدر يبعتلك رسايل. تقدر تلغي الحظر في أي وقت من الإعدادات.') }}"
+                              data-confirm-yes="{{ __('بلوك') }}">
+                            @csrf
+                            <button class="ib {{ $isBlocked ? 'on' : '' }}" style="{{ $isBlocked ? '' : 'color:#fb7185' }}" title="{{ $isBlocked ? __('إلغاء الحظر') : __('بلوك') }}">
+                                <x-icon name="{{ $isBlocked ? 'check' : 'ban' }}" :size="20"/>
+                            </button>
+                        </form>
                         <form method="POST" action="{{ route('users.report', $profileUser) }}" onsubmit="event.preventDefault(); this.reason.value = prompt('{{ __('سبب البلاغ؟') }}') || ''; if (this.reason.value !== '') this.submit();">
                             @csrf
                             <input type="hidden" name="reason">

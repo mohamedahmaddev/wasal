@@ -160,5 +160,14 @@
     "في حاجة غلط حصلت عندنا. جرّب تاني بعد شوية.": "Something broke on our side. Try again in a moment.",
     "الموقع في صيانة": "Down for maintenance",
     "بنعمل تحديث سريع، جرّب تاني بعد دقيقة.": "We are doing a quick update. Try again in a minute.",
-    "رجوع للرئيسية": "Back to home"
+    "رجوع للرئيسية": "Back to home",
+    "الإعدادات": "Settings",
+    "الإعدادات - وصال": "Settings - Wasal",
+    "التحكم في حسابك ومن تشوفه ومن ما بتشوفهوش.": "Control your account and who you can and cannot see.",
+    "الحسابات المحظورة": "Blocked accounts",
+    "المحظورين مش بيشوفوا بوستاتك ومش بيوصلوك رسايل، ومش بيظهروا لك في الفيد ولا في البحث.": "Blocked people cannot see your posts or message you, and they do not show up in your feed or search.",
+    "إلغاء الحظر": "Unblock",
+    "مفيش حد محظور دلوقتي.": "Nobody is blocked right now.",
+    "تعمل بلوك لـ :name؟": "Block :name?",
+    "هيختفي من الفيد والبحث، ومش هيقدر يبعتلك رسايل. تقدر تلغي الحظر في أي وقت من الإعدادات.": "They will disappear from your feed and search, and cannot message you. You can undo it any time from Settings."
 }

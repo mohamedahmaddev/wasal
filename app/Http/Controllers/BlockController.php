@@ -3,26 +3,34 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class BlockController extends Controller
 {
-    public function toggle(Request $request, User $user): RedirectResponse
+    /** Block or unblock. Answers JSON for the in-place buttons, a redirect otherwise. */
+    public function toggle(Request $request, User $user): RedirectResponse|JsonResponse
     {
         $me = $request->user();
         abort_if($me->id === $user->id, 422);
 
         if ($me->hasBlocked($user)) {
             $me->blockedUsers()->detach($user->id);
-
-            return back()->with('status', __('اتفك البلوك.'));
+            $blocked = false;
+            $message = __('اتفك البلوك.');
+        } else {
+            $me->blockedUsers()->attach($user->id);
+            $me->following()->detach($user->id);
+            $user->following()->detach($me->id);
+            $blocked = true;
+            $message = __('اتعمله بلوك.');
         }
 
-        $me->blockedUsers()->attach($user->id);
-        $me->following()->detach($user->id);
-        $user->following()->detach($me->id);
+        if ($request->expectsJson()) {
+            return response()->json(['blocked' => $blocked, 'message' => $message]);
+        }
 
-        return back()->with('status', __('اتعمله بلوك.'));
+        return back()->with('status', $message);
     }
 }

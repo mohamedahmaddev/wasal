@@ -32,6 +32,7 @@
         <button type="button" onclick="openSearch()" title="{{ __('بحث') }}" aria-label="{{ __('بحث') }}"><x-icon name="search" :size="20"/></button>
         <button type="button" onclick="toggleTheme()" title="theme"><x-icon name="moon" class="theme-moon"/><x-icon name="sun" class="theme-sun" style="display:none"/></button>
         <a href="{{ route('lang.switch', $isAr ? 'en' : 'ar') }}" title="{{ $isAr ? 'English' : 'عربي' }}"><x-icon name="globe" :size="20"/></a>
+        <a href="{{ route('settings.index') }}" title="{{ __('الإعدادات') }}" aria-label="{{ __('الإعدادات') }}"><x-icon name="settings" :size="20"/></a>
         <form method="POST" action="{{ route('logout') }}">@csrf<button title="{{ __('خروج') }}"><x-icon name="logout" :size="20"/></button></form>
     </div>
 
@@ -327,13 +328,58 @@ document.addEventListener('click', async function (e) {
 
 const FOLLOW_ON = @json(__('متابعة'));
 const FOLLOW_OFF = @json(__('إلغاء المتابعة'));
+const BLOCK_ON = @json(__('بلوك'));
+const BLOCK_OFF = @json(__('إلغاء الحظر'));
+const SVG_BAN = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>';
+const SVG_CHECK = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
+
+// Small confirmation pill, used by the in-place actions.
+function wasalToast(msg) {
+    const host = document.getElementById('toasts');
+    if (! host || ! msg) return;
+    const el = document.createElement('div');
+    el.className = 'glass';
+    el.style.cssText = 'position:fixed;bottom:84px;inset-inline-start:16px;z-index:60;padding:10px 16px;border-radius:16px;font-size:14px;font-weight:600';
+    el.textContent = msg;
+    host.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2600);
+}
 
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     const d = f.dataset;
-    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.storyDelete === undefined && d.reportReview === undefined) return;
+    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.block === undefined && d.storyDelete === undefined && d.reportReview === undefined) return;
 
     e.preventDefault();
+
+    if (d.block !== undefined) {
+        const btn = f.querySelector('button');
+        try {
+            const res = await ajaxPost(f);
+            const type = res.headers.get('content-type') || '';
+            if (res.ok && type.includes('json')) {
+                const data = await res.json();
+                const row = f.closest('[data-block-row]');
+                if (row) {
+                    // Settings list: the row goes away, the empty state comes back.
+                    row.remove();
+                    if (! document.querySelector('#blocked [data-block-row]')) {
+                        const empty = document.getElementById('blocked-empty');
+                        if (empty) empty.classList.remove('hidden');
+                    }
+                } else if (btn) {
+                    btn.classList.toggle('on', !! data.blocked);
+                    btn.style.color = data.blocked ? '' : '#fb7185';
+                    btn.title = data.blocked ? BLOCK_OFF : BLOCK_ON;
+                    btn.innerHTML = data.blocked ? SVG_CHECK : SVG_BAN;
+                }
+                wasalToast(data.message);
+            } else {
+                f.submit();
+            }
+        } catch (err) { f.submit(); }
+        return;
+    }
 
     if (d.follow !== undefined) {
         const btn = f.querySelector('button');
