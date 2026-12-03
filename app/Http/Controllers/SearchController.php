@@ -12,10 +12,12 @@ class SearchController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
 
+        $blockedIds = $request->user()->blockedUserIds();
+
         $users = $q === ''
             ? collect()
-            : User::where('name', 'like', "%{$q}%")
-                ->orWhere('username', 'like', "%{$q}%")
+            : User::where(fn ($query) => $query->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+                ->whereNotIn('id', $blockedIds)
                 ->paginate(20);
 
         return view('feed.search', ['users' => $users, 'q' => $q]);

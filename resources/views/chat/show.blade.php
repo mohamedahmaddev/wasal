@@ -11,9 +11,13 @@
 
     <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50"></div>
 
-    <form method="POST" action="{{ route('chat.store', $partner) }}" class="border-t p-3 flex gap-2">
+    <form method="POST" action="{{ route('chat.store', $partner) }}" enctype="multipart/form-data" class="border-t p-3 flex gap-2 items-center">
         @csrf
-        <input name="body" required autocomplete="off" placeholder="{{ __('اكتب رسالة...') }}" class="flex-1 border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <label class="cursor-pointer text-gray-400 hover:text-teal-600 text-xl" title="{{ __('صورة') }}">
+            📎
+            <input type="file" name="image" accept="image/*" class="hidden" onchange="this.form.submit()">
+        </label>
+        <input name="body" autocomplete="off" placeholder="{{ __('اكتب رسالة...') }}" class="flex-1 border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
         <button class="bg-teal-700 text-white rounded-lg px-6 font-bold hover:bg-teal-800">{{ __('ابعت') }}</button>
     </form>
 </div>

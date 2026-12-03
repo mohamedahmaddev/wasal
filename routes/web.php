@@ -7,7 +7,11 @@ use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\HashtagController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\ProfileController;
@@ -33,6 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
 
     Route::post('stories', [StoryController::class, 'store'])->name('stories.store');
+    Route::get('stories/archive', [StoryController::class, 'archive'])->name('stories.archive');
     Route::get('stories/@{user:username}', [StoryController::class, 'show'])->name('stories.show');
     Route::delete('stories/{story}', [StoryController::class, 'destroy'])->name('stories.destroy');
 
@@ -46,6 +51,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
     Route::post('users/{user}/follow', [FollowController::class, 'toggle'])->name('users.follow');
+    Route::post('users/{user}/block', [BlockController::class, 'toggle'])->name('users.block');
+    Route::post('users/{user}/report', [ReportController::class, 'store'])->name('users.report');
+
+    Route::post('posts/{post}/repost', [PostController::class, 'repost'])->name('posts.repost');
+    Route::get('hashtags/{hashtag:name}', [HashtagController::class, 'show'])->name('hashtags.show');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
     Route::post('notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
@@ -63,3 +73,14 @@ Route::get('lang/{locale}', function (string $locale) {
 
     return back();
 })->name('lang.switch');
+
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('users', [DashboardController::class, 'users'])->name('users');
+    Route::post('users/{user}/toggle-admin', [DashboardController::class, 'toggleAdmin'])->name('users.toggle-admin');
+    Route::delete('users/{user}', [DashboardController::class, 'destroyUser'])->name('users.destroy');
+    Route::get('posts', [DashboardController::class, 'posts'])->name('posts');
+    Route::delete('posts/{post}', [DashboardController::class, 'destroyPost'])->name('posts.destroy');
+    Route::get('reports', [DashboardController::class, 'reports'])->name('reports');
+    Route::post('reports/{report}/review', [DashboardController::class, 'reviewReport'])->name('reports.review');
+});

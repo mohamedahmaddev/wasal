@@ -34,8 +34,13 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        // The first account ever registered becomes the admin.
+        if (! User::where('is_admin', true)->exists()) {
+            $user->forceFill(['is_admin' => true])->save();
+        }
+
         Auth::login($user);
 
-        return redirect()->route('feed')->with('status', 'أهلاً بيك في وصال! 🎉');
+        return redirect()->route('feed')->with('status', __('أهلاً بيك في وصال! 🎉'));
     }
 }

@@ -22,7 +22,21 @@
                             {{ auth()->user()->isFollowing($profileUser) ? __('إلغاء المتابعة') : __('متابعة') }}
                         </button>
                     </form>
-                    <a href="{{ route('chat.show', $profileUser) }}" class="bg-teal-50 text-teal-700 rounded-lg px-4 py-2 text-sm font-bold hover:bg-teal-100 text-center">💬 {{ __('رسالة') }}</a>
+                    @if(auth()->user()->canMessage($profileUser))
+                        <a href="{{ route('chat.show', $profileUser) }}" class="bg-teal-50 text-teal-700 rounded-lg px-4 py-2 text-sm font-bold hover:bg-teal-100 text-center">💬 {{ __('رسالة') }}</a>
+                    @endif
+                    <div class="flex gap-2 justify-center text-xs">
+                        <form method="POST" action="{{ route('users.block', $profileUser) }}">
+                            @csrf
+                            <button class="text-red-400 hover:underline">{{ __('بلوك') }}</button>
+                        </form>
+                        <span class="text-gray-300">|</span>
+                        <form method="POST" action="{{ route('users.report', $profileUser) }}" onsubmit="event.preventDefault(); this.reason.value = prompt('{{ __('سبب البلاغ؟') }}') || ''; if (this.reason.value !== '') this.submit();">
+                            @csrf
+                            <input type="hidden" name="reason">
+                            <button class="text-gray-400 hover:underline">{{ __('إبلاغ') }}</button>
+                        </form>
+                    </div>
                 @endif
             </div>
         </div>
@@ -31,6 +45,11 @@
             <a href="{{ route('profile.followers', $profileUser) }}"><span class="font-bold text-lg">{{ $profileUser->followers_count }}</span> <span class="text-gray-500 text-sm">{{ __('متابِع') }}</span></a>
             <a href="{{ route('profile.following', $profileUser) }}"><span class="font-bold text-lg">{{ $profileUser->following_count }}</span> <span class="text-gray-500 text-sm">{{ __('بيتابع') }}</span></a>
         </div>
+        @if(auth()->id() === $profileUser->id)
+            <div class="border-t mt-4 pt-3">
+                <a href="{{ route('stories.archive') }}" class="text-sm text-teal-700 hover:underline">🗂 {{ __('أرشيف الستوريات') }}</a>
+            </div>
+        @endif
     </div>
 
     @forelse($posts as $post)

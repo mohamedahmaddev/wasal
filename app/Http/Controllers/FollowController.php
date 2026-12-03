@@ -13,7 +13,11 @@ class FollowController extends Controller
     {
         $me = $request->user();
 
-        abort_if($me->id === $user->id, 422, 'مينفعش تعمل فولو لنفسك 😅');
+        abort_if($me->id === $user->id, 422, __('مينفعش تعمل فولو لنفسك 😅'));
+
+        if ($me->hasBlocked($user) || $user->hasBlocked($me)) {
+            return back()->with('status', __('مش متاح.'));
+        }
 
         if ($me->isFollowing($user)) {
             $me->following()->detach($user->id);
@@ -21,7 +25,7 @@ class FollowController extends Controller
             $me->following()->attach($user->id);
 
             $user->notify(new SocialActivity(
-                message: $me->name.' بدأ يتابعك ✨',
+                message: __(':name بدأ يتابعك ✨', ['name' => $me->name]),
                 url: route('profile.show', $me),
             ));
         }

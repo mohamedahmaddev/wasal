@@ -23,6 +23,11 @@ class Story extends Model
         return $query->where('created_at', '>=', now()->subHours(self::LIFETIME_HOURS));
     }
 
+    public function scopeArchived(Builder $query): Builder
+    {
+        return $query->where('created_at', '<', now()->subHours(self::LIFETIME_HOURS));
+    }
+
     public function imageUrl(): ?string
     {
         return $this->image ? Storage::disk('public')->url($this->image) : null;

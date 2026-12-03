@@ -13,9 +13,15 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function show(User $user): View
+    public function show(Request $request, User $user): View
     {
-        $posts = $user->posts()->with(['likes', 'comments.user', 'user'])->latest()->paginate(10);
+        $me = $request->user();
+
+        if ($me->id !== $user->id && ($me->hasBlocked($user) || $user->hasBlocked($me))) {
+            return view('profile.blocked', ['profileUser' => $user, 'iBlocked' => $me->hasBlocked($user)]);
+        }
+
+        $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])->latest()->paginate(10);
 
         return view('profile.show', [
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),
@@ -56,6 +62,8 @@ class ProfileController extends Controller
             'bio' => ['nullable', 'string', 'max:500'],
             'avatar' => ['nullable', 'image', 'max:5120'],
             'password' => ['nullable', 'confirmed', Password::defaults()],
+            'story_privacy' => ['required', Rule::in(['everyone', 'followers'])],
+            'message_privacy' => ['required', Rule::in(['everyone', 'followers', 'off'])],
         ]);
 
         if ($request->hasFile('avatar')) {
@@ -75,6 +83,6 @@ class ProfileController extends Controller
 
         $user->update($validated);
 
-        return redirect()->route('profile.show', $user)->with('status', 'البروفايل اتحدّث ✅');
+        return redirect()->route('profile.show', $user)->with('status', __('البروفايل اتحدّث ✅'));
     }
 }

@@ -29,6 +29,23 @@
         <div>
             <input type="password" name="password_confirmation" dir="ltr" placeholder="{{ __('تأكيد الباسورد') }}" class="w-full border rounded-lg px-3 py-2">
         </div>
+        <hr class="my-2">
+        <h2 class="text-lg font-bold text-gray-700">{{ __('إعدادات الخصوصية') }}</h2>
+        <div>
+            <label class="block text-sm text-gray-600 mb-1">{{ __('مين يشوف الستوريات بتاعتك') }}</label>
+            <select name="story_privacy" class="w-full border rounded-lg px-3 py-2">
+                <option value="everyone" {{ old('story_privacy', $user->story_privacy) === 'everyone' ? 'selected' : '' }}>{{ __('الكل') }}</option>
+                <option value="followers" {{ old('story_privacy', $user->story_privacy) === 'followers' ? 'selected' : '' }}>{{ __('المتابعين بس') }}</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm text-gray-600 mb-1">{{ __('مين يقدر يبعتلك رسايل') }}</label>
+            <select name="message_privacy" class="w-full border rounded-lg px-3 py-2">
+                <option value="everyone" {{ old('message_privacy', $user->message_privacy) === 'everyone' ? 'selected' : '' }}>{{ __('الكل') }}</option>
+                <option value="followers" {{ old('message_privacy', $user->message_privacy) === 'followers' ? 'selected' : '' }}">{{ __('المتابعين بس') }}</option>
+                <option value="off" {{ old('message_privacy', $user->message_privacy) === 'off' ? 'selected' : '' }}>{{ __('محدش') }}</option>
+            </select>
+        </div>
         <button class="w-full bg-teal-700 text-white rounded-lg py-2 font-bold hover:bg-teal-800">{{ __('حفظ') }}</button>
     </form>
 </div>

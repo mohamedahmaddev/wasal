@@ -15,9 +15,9 @@ class FeedController extends Controller
     {
         $user = $request->user();
 
-        $authorIds = $user->following()->pluck('users.id')->push($user->id);
+        $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds());
 
-        $posts = Post::with(['user', 'likes', 'comments.user'])
+        $posts = Post::with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
             ->whereIn('user_id', $authorIds)
             ->latest()
             ->paginate(10);
@@ -26,15 +26,17 @@ class FeedController extends Controller
             ->whereIn('user_id', $authorIds)
             ->latest()
             ->get()
+            ->filter(fn (Story $story) => $user->canViewStoriesOf($story->user))
             ->groupBy('user_id');
 
         return view('feed.index', compact('posts', 'stories'));
     }
 
     /** Explore: latest posts from everyone. */
-    public function explore(): View
+    public function explore(Request $request): View
     {
-        $posts = Post::with(['user', 'likes', 'comments.user'])
+        $posts = Post::with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+            ->whereNotIn('user_id', $request->user()->blockedUserIds())
             ->latest()
             ->paginate(10);
 

@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'body', 'image'])]
+#[Fillable(['user_id', 'body', 'image', 'repost_of_id'])]
 class Post extends Model
 {
     use HasFactory;
@@ -32,6 +33,43 @@ class Post extends Model
     public function isLikedBy(?User $user): bool
     {
         return $user !== null && $this->likes()->where('user_id', $user->id)->exists();
+    }
+
+    public function hashtags(): BelongsToMany
+    {
+        return $this->belongsToMany(Hashtag::class)->withTimestamps();
+    }
+
+    /** The original post when this post is a repost. */
+    public function repostOf(): BelongsTo
+    {
+        return $this->belongsTo(Post::class, 'repost_of_id');
+    }
+
+    /** Reposts of this post. */
+    public function reposts(): HasMany
+    {
+        return $this->hasMany(Post::class, 'repost_of_id');
+    }
+
+    /** Extract #hashtags from a body (Arabic and Latin). */
+    public static function extractHashtags(string $body): array
+    {
+        preg_match_all('/#([\p{L}\p{N}_]+)/u', $body, $matches);
+
+        return array_unique(array_map(fn (string $tag) => mb_strtolower($tag), $matches[1]));
+    }
+
+    /** Body with clickable hashtags, safe for {!! !!} output. */
+    public function linkedBody(): string
+    {
+        $linked = preg_replace_callback('/#([\p{L}\p{N}_]+)/u', function (array $m) {
+            $url = route('hashtags.show', ['hashtag' => $m[1]]);
+
+            return '<a href="'.e($url).'" class="text-teal-700 hover:underline">#'.e($m[1]).'</a>';
+        }, e($this->body ?? ''));
+
+        return nl2br($linked);
     }
 
     public function imageUrl(): ?string

@@ -27,7 +27,7 @@ class AuthenticatedSessionController extends Controller
 
         if (! Auth::attempt([$field => $credentials['login'], 'password' => $credentials['password']], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'login' => 'بيانات الدخول مش صحيحة.',
+                'login' => __('بيانات الدخول مش صحيحة.'),
             ]);
         }
 

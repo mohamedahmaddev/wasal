@@ -11,7 +11,7 @@
                 <div class="font-bold text-gray-800">{{ $conversation['partner']->name }}</div>
                 <div class="text-sm text-gray-500 truncate">
                     @if($conversation['last'])
-                        {{ $conversation['last']->sender_id === auth()->id() ? __('انت').': ' : '' }}{{ $conversation['last']->body }}
+                        {{ $conversation['last']->sender_id === auth()->id() ? __('انت').': ' : '' }}{{ $conversation['last']->body ?: ($conversation['last']->image ? '📷 '.__('صورة') : '') }}
                     @endif
                 </div>
             </div>

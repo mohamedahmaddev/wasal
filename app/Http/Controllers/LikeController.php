@@ -22,7 +22,7 @@ class LikeController extends Controller
 
             if ($post->user_id !== $user->id) {
                 $post->user->notify(new SocialActivity(
-                    message: $user->name.' عمل لايك للبوست بتاعك ❤️',
+                    message: __(':name عمل لايك للبوست بتاعك ❤️', ['name' => $user->name]),
                     url: route('posts.show', $post),
                 ));
             }

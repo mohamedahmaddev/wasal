@@ -30,6 +30,9 @@
                         <span class="absolute -top-2 -start-3 bg-red-500 text-xs rounded-full px-1.5">{{ auth()->user()->unreadNotifications->count() }}</span>
                     @endif
                 </a>
+                @if(auth()->user()->is_admin)
+                    <a href="{{ route('admin.dashboard') }}" class="hover:underline">🛠 {{ __('الأدمن') }}</a>
+                @endif
                 <a href="{{ route('lang.switch', app()->getLocale() === 'ar' ? 'en' : 'ar') }}" class="bg-teal-600 rounded px-2 py-1 hover:bg-teal-500 font-bold">
                     {{ app()->getLocale() === 'ar' ? 'EN' : 'عربي' }}
                 </a>

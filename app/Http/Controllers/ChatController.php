@@ -39,6 +39,14 @@ class ChatController extends Controller
         $me = $request->user();
         abort_if($me->id === $user->id, 404);
 
+        $hasConversation = Message::where(fn ($q) => $q->where('sender_id', $me->id)->where('receiver_id', $user->id))
+            ->orWhere(fn ($q) => $q->where('sender_id', $user->id)->where('receiver_id', $me->id))
+            ->exists();
+
+        if (! $me->canMessage($user) && ! $hasConversation) {
+            return redirect()->route('profile.show', $user)->with('status', __('المستخدم ده مش بيستقبل رسايل.'));
+        }
+
         Message::where('sender_id', $user->id)
             ->where('receiver_id', $me->id)
             ->whereNull('read_at')
@@ -69,14 +77,22 @@ class ChatController extends Controller
         $me = $request->user();
         abort_if($me->id === $user->id, 404);
 
+        abort_unless($me->canMessage($user), 403);
+
         $validated = $request->validate([
-            'body' => ['required', 'string', 'max:2000'],
+            'body' => ['nullable', 'string', 'max:2000', 'required_without:image'],
+            'image' => ['nullable', 'image', 'max:5120', 'required_without:body'],
         ]);
+
+        $path = $request->hasFile('image')
+            ? $request->file('image')->store('chat', 'public')
+            : null;
 
         Message::create([
             'sender_id' => $me->id,
             'receiver_id' => $user->id,
-            'body' => $validated['body'],
+            'body' => $validated['body'] ?? null,
+            'image' => $path,
         ]);
 
         return back();

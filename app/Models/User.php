@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar'])]
+#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'story_privacy', 'message_privacy'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -24,6 +24,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
         ];
     }
 
@@ -62,6 +63,71 @@ class User extends Authenticatable
     public function isFollowing(User $user): bool
     {
         return $this->following()->where('followed_id', $user->id)->exists();
+    }
+
+    /** Users this user has blocked. */
+    public function blockedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'blocks', 'blocker_id', 'blocked_id')->withTimestamps();
+    }
+
+    public function hasBlocked(User $user): bool
+    {
+        return $this->blockedUsers()->where('blocked_id', $user->id)->exists();
+    }
+
+    public function isBlockedBy(User $user): bool
+    {
+        return $user->hasBlocked($this);
+    }
+
+    /** IDs of users blocked in either direction (for feed filtering). */
+    public function blockedUserIds(): \Illuminate\Support\Collection
+    {
+        return \Illuminate\Support\Facades\DB::table('blocks')
+            ->where('blocker_id', $this->id)->pluck('blocked_id')
+            ->merge(\Illuminate\Support\Facades\DB::table('blocks')->where('blocked_id', $this->id)->pluck('blocker_id'))
+            ->unique();
+    }
+
+    /** Can this user view $user's stories? */
+    public function canViewStoriesOf(User $user): bool
+    {
+        if ($this->id === $user->id) {
+            return true;
+        }
+
+        if ($this->hasBlocked($user) || $user->hasBlocked($this)) {
+            return false;
+        }
+
+        if ($user->story_privacy === 'followers') {
+            return $user->followers()->where('follower_id', $this->id)->exists();
+        }
+
+        return true;
+    }
+
+    /** Can this user send messages to $user? */
+    public function canMessage(User $user): bool
+    {
+        if ($this->id === $user->id) {
+            return false;
+        }
+
+        if ($this->hasBlocked($user) || $user->hasBlocked($this)) {
+            return false;
+        }
+
+        if ($user->message_privacy === 'everyone') {
+            return true;
+        }
+
+        if ($user->message_privacy === 'followers') {
+            return $user->followers()->where('follower_id', $this->id)->exists();
+        }
+
+        return false;
     }
 
     public function avatarUrl(): string
