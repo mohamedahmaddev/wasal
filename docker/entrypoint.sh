@@ -4,6 +4,36 @@ set -e
 cd /var/www/html
 
 [ -f .env ] || cp .env.example .env
+
+# The .env file wins over the container's own environment in Laravel's loader, so
+# every value that matters at runtime is written into .env from the real process
+# environment (Render's dashboard variables). Without this the placeholders that
+# ship in .env.example would quietly take over.
+set_env() {
+    key="$1"; value="$2"
+    [ -n "$value" ] || return 0
+    if grep -q "^${key}=" .env; then
+        # Values are alphanumeric secrets, so a plain replacement is safe.
+        awk -v k="$key" -v v="$value" 'BEGIN{FS=OFS="="} $1==k{print k"="v; next} {print}' .env > .env.tmp && mv .env.tmp .env
+    else
+        printf '%s=%s\n' "$key" "$value" >> .env
+    fi
+}
+
+set_env APP_ENV "${APP_ENV:-production}"
+set_env APP_DEBUG "${APP_DEBUG:-false}"
+set_env APP_URL "${APP_URL:-}"
+set_env BROADCAST_CONNECTION "${BROADCAST_CONNECTION:-reverb}"
+set_env ADMIN_EMAIL "${ADMIN_EMAIL:-}"
+set_env ADMIN_USERNAME "${ADMIN_USERNAME:-}"
+set_env ADMIN_NAME "${ADMIN_NAME:-}"
+set_env REVERB_APP_ID "${REVERB_APP_ID:-}"
+set_env REVERB_APP_KEY "${REVERB_APP_KEY:-}"
+set_env REVERB_APP_SECRET "${REVERB_APP_SECRET:-}"
+set_env REVERB_HOST "${REVERB_HOST:-127.0.0.1}"
+set_env REVERB_PORT "${REVERB_PORT:-8080}"
+set_env REVERB_SCHEME "${REVERB_SCHEME:-http}"
+
 php artisan key:generate --force
 
 mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
