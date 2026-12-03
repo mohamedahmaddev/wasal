@@ -83,11 +83,6 @@ class ChatController extends Controller
 
         $data = SendMessageData::fromRequest($request);
 
-        if ($request->header('X-Diag') === 'wasal-dbg') { // TEMP-DIAG
-            try { $m = $chat->send($me, $user, $data); $m->delete(); return response()->json(['ok' => true]); }
-            catch (\Throwable $e) { return response()->json(['err' => get_class($e).': '.$e->getMessage().' @'.basename($e->getFile()).':'.$e->getLine()], 200); }
-        }
-
         // A client id makes a send idempotent: a retry after a dropped reply
         // returns the stored message instead of creating a second one. Without
         // one (old clients), the short duplicate window still applies.

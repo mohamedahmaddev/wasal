@@ -197,6 +197,10 @@ class MediaService
             }
         }
 
+        if (! function_exists('imagejpeg')) {
+            return null;                       // GD without JPEG: keep the original bytes
+        }
+
         ob_start();
         $ok = imagejpeg($image, null, 74);
         $encoded = (string) ob_get_clean();
@@ -244,6 +248,12 @@ class MediaService
             if ($small) {
                 $image = $small;
             }
+        }
+
+        $encoder = ['jpeg' => 'imagejpeg', 'png' => 'imagepng', 'webp' => 'imagewebp'][$format];
+
+        if (! function_exists($encoder)) {
+            return [$bytes, $mime, $extension];   // this GD cannot write the format: store the original
         }
 
         ob_start();
