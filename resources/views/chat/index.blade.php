@@ -11,7 +11,11 @@
                 <div class="font-bold">{{ $conversation['partner']->name }}</div>
                 <div class="text-sm muted truncate">
                     @if($conversation['last'])
-                        {{ $conversation['last']->sender_id === auth()->id() ? __('انت').': ' : '' }}{{ $conversation['last']->snippet() }}
+                        @if($conversation['last']->sender_id === auth()->id())
+                            <span class="font-semibold" style="color:var(--acc)">{{ __('انت') }}:</span>
+                            <x-icon name="check" :size="14" style="display:inline-block;vertical-align:-2px"/>
+                        @endif
+                        {{ $conversation['last']->snippet() }}
                     @endif
                 </div>
             </div>
