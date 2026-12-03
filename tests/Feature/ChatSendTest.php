@@ -96,4 +96,32 @@ class ChatSendTest extends TestCase
 
         $this->assertSame(2, Message::count());
     }
+
+    public function test_a_voice_note_is_stored_and_rendered(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $file = \Illuminate\Http\UploadedFile::fake()->create('voice.webm', 40, 'audio/webm');
+
+        $response = $this->actingAs($me)
+            ->postJson('/chat/@'.$partner->username, ['kind' => 'voice', 'audio' => $file])
+            ->assertOk();
+
+        $message = Message::first();
+        $this->assertSame('voice', $message->kind);
+        $this->assertNull($message->body);
+        $this->assertNotNull($message->audio);
+        $this->assertStringContainsString('<audio', (string) $response->json('html'));
+    }
+
+    public function test_a_voice_note_without_a_file_is_rejected(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        $this->actingAs($me)
+            ->postJson('/chat/@'.$partner->username, ['kind' => 'voice'])
+            ->assertStatus(422);
+    }
 }

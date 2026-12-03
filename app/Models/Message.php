@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'kind', 'read_at'])]
+#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'audio', 'kind', 'read_at'])]
 class Message extends Model
 {
     protected function casts(): array
@@ -22,6 +22,11 @@ class Message extends Model
     public function imageUrl(): ?string
     {
         return $this->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->image) : null;
+    }
+
+    public function audioUrl(): ?string
+    {
+        return $this->audio ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->audio) : null;
     }
 
     public function receiver(): BelongsTo

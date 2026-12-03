@@ -3,7 +3,9 @@
         @if($message->image)
             <img src="{{ $message->imageUrl() }}" class="rounded-2xl max-w-full mb-1" alt="">
         @endif
-        @if($message->kind === 'like')
+        @if($message->kind === 'voice' && $message->audio)
+            <audio controls preload="none" src="{{ $message->audioUrl() }}" style="max-width:220px;height:36px"></audio>
+        @elseif($message->kind === 'like')
             <div style="font-size:26px;line-height:1.1">👍</div>
         @elseif($message->body)
             <div class="whitespace-pre-line">{{ $message->body }}</div>

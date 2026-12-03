@@ -10,17 +10,22 @@ final readonly class SendMessageData
     public function __construct(
         public ?string $body = null,
         public ?UploadedFile $image = null,
+        public ?UploadedFile $audio = null,
         public string $kind = 'text',
     ) {}
 
     public static function fromRequest(SendMessageRequest $request): self
     {
         $validated = $request->validated();
-        $kind = ($validated['kind'] ?? 'text') === 'like' ? 'like' : 'text';
+        $audio = $request->file('audio');
+
+        // The recording decides the kind: a voice note never carries text.
+        $kind = $audio ? 'voice' : ((($validated['kind'] ?? 'text') === 'like') ? 'like' : 'text');
 
         return new self(
-            $kind === 'like' ? null : ($validated['body'] ?? null),
+            $kind === 'text' ? ($validated['body'] ?? null) : null,
             $request->file('image'),
+            $audio,
             $kind,
         );
     }

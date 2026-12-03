@@ -24,6 +24,10 @@ class ChatService
     {
         $body = is_string($body) ? trim($body) : null;
 
+        if ($kind === 'voice') {
+            return null;                       // a recording is never a duplicate of a tap
+        }
+
         if ($kind !== 'like' && ($body === null || $body === '')) {
             return null;
         }
@@ -43,9 +47,10 @@ class ChatService
         $message = $this->messages->create([
             'sender_id' => $sender->id,
             'receiver_id' => $receiver->id,
-            'body' => $data->kind === 'like' ? null : $data->body,
+            'body' => $data->kind === 'text' ? $data->body : null,
             'kind' => $data->kind,
             'image' => $this->media->store($data->image, 'chat'),
+            'audio' => $this->media->store($data->audio, 'chat/voice'),
         ]);
 
         // The message is already saved at this point. A socket server that is

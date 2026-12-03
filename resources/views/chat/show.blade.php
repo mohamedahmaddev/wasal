@@ -14,8 +14,15 @@
 
     <button id="jump" type="button" class="ib grad hidden" style="position:absolute; inset-inline-end:16px; bottom:88px; width:36px; height:36px; color:var(--onacc); z-index:5" title="{{ __('أحدث الرسائل') }}"><x-icon name="down" :size="18"/></button>
 
+    <div id="voice-preview" class="hidden p-3 flex items-center gap-2" style="border-top:1px solid var(--line)">
+        <audio id="voice-audio" controls style="height:36px;max-width:220px"></audio>
+        <button id="voice-cancel" type="button" class="ib" title="{{ __('امسح') }}"><x-icon name="x" :size="18"/></button>
+        <button id="voice-send" type="button" class="ib grad" style="color:var(--onacc)" title="{{ __('ابعت') }}"><x-icon name="send" :size="18"/></button>
+    </div>
+
     <form id="send-form" method="POST" action="{{ route('chat.store', $partner) }}" enctype="multipart/form-data" class="p-3 flex gap-2 items-center" style="border-top:1px solid var(--line)">
         @csrf
+        <button id="mic-btn" type="button" class="ib" style="display:none" title="{{ __('تسجيل صوتي') }}"><x-icon name="mic" :size="20"/></button>
         <label class="ib cursor-pointer" title="{{ __('صورة') }}"><x-icon name="image" :size="20"/>
             <input id="send-image" type="file" name="image" accept="image/*" class="hidden">
         </label>
@@ -203,14 +210,11 @@
     input.addEventListener('input', syncButton);
     syncButton();
 
-    async function submitMessage() {
+    async function submitMessage(data) {
         if (sending) return;               // one send at a time: double taps are ignored
 
         sending = true;
         button.disabled = true;
-
-        const data = new FormData(form);
-        if (isLike()) data.set('kind', 'like');
 
         try {
             const res = await fetch(form.action, {
@@ -225,6 +229,7 @@
                 lastId = Math.max(lastId, parseInt(payload.id, 10) || 0);
                 input.value = '';               // the box empties itself after sending
                 file.value = '';
+                if (voiceBlob === null) resetVoice();
             } else if (res.status !== 422) {
                 // Anything unexpected falls back to a normal submit: the message
                 // must never disappear silently.
@@ -245,7 +250,73 @@
 
     form.addEventListener('submit', function (event) {
         event.preventDefault();
-        submitMessage();
+
+        const data = new FormData(form);
+        if (isLike()) data.set('kind', 'like');
+        submitMessage(data);
+    });
+
+    // Voice notes: record, listen back, then send. The browser only shows the
+    // microphone when it can actually record.
+    const mic = document.getElementById('mic-btn');
+    const preview = document.getElementById('voice-preview');
+    const voiceAudio = document.getElementById('voice-audio');
+    const voiceSend = document.getElementById('voice-send');
+    const voiceCancel = document.getElementById('voice-cancel');
+    let recorder = null;
+    let chunks = [];
+    let voiceBlob = null;
+
+    if (mic && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        mic.style.display = '';
+    }
+
+    function resetVoice() {
+        voiceBlob = null;
+        chunks = [];
+        voiceAudio.removeAttribute('src');
+        preview.classList.add('hidden');
+        mic.classList.remove('rec');
+    }
+
+    mic.addEventListener('click', async function () {
+        if (recorder && recorder.state === 'recording') {
+            recorder.stop();
+            return;
+        }
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+            chunks = [];
+            recorder = new MediaRecorder(stream);
+            recorder.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+            recorder.onstop = function () {
+                stream.getTracks().forEach(function (t) { t.stop(); });
+                voiceBlob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
+                voiceAudio.src = URL.createObjectURL(voiceBlob);
+                preview.classList.remove('hidden');
+                mic.classList.remove('rec');
+            };
+            recorder.start();
+            mic.classList.add('rec');
+        } catch (e) {
+            alert(@json(__('مش قادر أوصل للمايك.')));
+        }
+    });
+
+    voiceCancel.addEventListener('click', function () {
+        if (recorder && recorder.state === 'recording') recorder.stop();
+        resetVoice();
+    });
+
+    voiceSend.addEventListener('click', function () {
+        if (! voiceBlob) return;
+
+        const data = new FormData(form);
+        data.set('kind', 'voice');
+        data.set('audio', voiceBlob, 'voice.webm');
+        resetVoice();
+        submitMessage(data);
     });
 
     // Picking an image submits straight away, through the same background path.

@@ -104,3 +104,6 @@ html body form input:not([type=hidden]),html body form textarea{min-width:0}
 @media(max-width:767px){.story-frame{height:calc(100dvh - 210px);max-width:none;border-radius:24px}}
 .add-story{display:flex;width:56px;height:56px;border-radius:99px;align-items:center;justify-content:center;border:2px dashed var(--acc);color:var(--acc);background:var(--soft);transition:all .2s}
 .add-story:hover{background:color-mix(in srgb,var(--acc) 14%,transparent);transform:translateY(-1px)}
+
+.rec{background:#e5484d!important;color:#fff!important;animation:recpulse 1.2s ease-in-out infinite}
+@keyframes recpulse{50%{opacity:.5}}
