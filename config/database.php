@@ -97,6 +97,11 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Neon's pooled endpoint keeps server-side prepared statements
+            // across a schema change and then fails every query with "cached
+            // plan must not change result type". Interpolating on the client
+            // avoids that whole class of error.
+            'options' => [PDO::ATTR_EMULATE_PREPARES => true],
         ],
 
         'sqlsrv' => [
