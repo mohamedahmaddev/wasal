@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Data\PostStoryData;
 use App\Models\Story;
 use App\Models\User;
 use App\Repositories\Contracts\StoryRepositoryInterface;
-use Illuminate\Http\UploadedFile;
 
 class StoryService
 {
@@ -14,12 +14,11 @@ class StoryService
         private MediaService $media,
     ) {}
 
-    /** @param array{body?: string|null} $data */
-    public function create(User $author, array $data, ?UploadedFile $image = null): Story
+    public function create(User $author, PostStoryData $data): Story
     {
         return $this->stories->create($author, [
-            'image' => $this->media->store($image, 'stories'),
-            'body' => $data['body'] ?? null,
+            'image' => $this->media->store($data->image, 'stories'),
+            'body' => $data->body,
         ]);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePostRequest;
+use App\Data\CreatePostData;
 use App\Services\PostService;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
@@ -13,7 +14,7 @@ class PostController extends Controller
 {
     public function store(StorePostRequest $request, PostService $posts): RedirectResponse
     {
-        $posts->create($request->user(), $request->validated()['body'], $request->file('image'));
+        $posts->create($request->user(), CreatePostData::fromRequest($request));
 
         return back()->with('status', __('البوست اتنشر ✅'));
     }

@@ -6,6 +6,7 @@ use App\Http\Requests\SendMessageRequest;
 use App\Models\User;
 use App\Repositories\Contracts\MessageRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Data\SendMessageData;
 use App\Services\ChatService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +67,7 @@ class ChatController extends Controller
 
         abort_unless($me->canMessage($user), 403);
 
-        $chat->send($me, $user, $request->validated(), $request->file('image'));
+        $chat->send($me, $user, SendMessageData::fromRequest($request));
 
         return back();
     }

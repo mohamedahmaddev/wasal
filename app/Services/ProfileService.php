@@ -2,31 +2,32 @@
 
 namespace App\Services;
 
+use App\Data\UpdateProfileData;
 use App\Models\User;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 
 class ProfileService
 {
     public function __construct(private MediaService $media) {}
 
-    /** @param array<string, mixed> $data */
-    public function update(User $user, array $data, ?UploadedFile $avatar = null): User
+    public function update(User $user, UpdateProfileData $data): User
     {
-        if ($avatar) {
+        $attributes = $data->attributes;
+
+        if ($data->avatar) {
             $this->media->delete($user->avatar);
-            $data['avatar'] = $this->media->store($avatar, 'avatars');
+            $attributes['avatar'] = $this->media->store($data->avatar, 'avatars');
         } else {
-            unset($data['avatar']);
+            unset($attributes['avatar']);
         }
 
-        if (empty($data['password'])) {
-            unset($data['password']);
+        if (empty($attributes['password'])) {
+            unset($attributes['password']);
         } else {
-            $data['password'] = Hash::make($data['password']);
+            $attributes['password'] = Hash::make($attributes['password']);
         }
 
-        $user->update($data);
+        $user->update($attributes);
 
         return $user;
     }

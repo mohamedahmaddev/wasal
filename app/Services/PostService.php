@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
+use App\Data\CreatePostData;
 use App\Events\PostReposted;
 use App\Models\Post;
 use App\Models\User;
 use App\Repositories\Contracts\PostRepositoryInterface;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 
 class PostService
@@ -16,14 +16,14 @@ class PostService
         private MediaService $media,
     ) {}
 
-    public function create(User $author, string $body, ?UploadedFile $image = null): Post
+    public function create(User $author, CreatePostData $data): Post
     {
         $post = $this->posts->create($author, [
-            'body' => $body,
-            'image' => $this->media->store($image, 'posts'),
+            'body' => $data->body,
+            'image' => $this->media->store($data->image, 'posts'),
         ]);
 
-        $this->posts->syncHashtags($post, Post::extractHashtags($body));
+        $this->posts->syncHashtags($post, Post::extractHashtags($data->body));
         Cache::forget('trending');
 
         return $post;

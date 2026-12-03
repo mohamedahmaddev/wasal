@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Data\SendMessageData;
 use App\Models\Message;
 use App\Models\User;
 use App\Repositories\Contracts\MessageRepositoryInterface;
-use Illuminate\Http\UploadedFile;
 
 class ChatService
 {
@@ -14,14 +14,13 @@ class ChatService
         private MediaService $media,
     ) {}
 
-    /** @param array{body?: string|null} $data */
-    public function send(User $sender, User $receiver, array $data, ?UploadedFile $image = null): Message
+    public function send(User $sender, User $receiver, SendMessageData $data): Message
     {
         return $this->messages->create([
             'sender_id' => $sender->id,
             'receiver_id' => $receiver->id,
-            'body' => $data['body'] ?? null,
-            'image' => $this->media->store($image, 'chat'),
+            'body' => $data->body,
+            'image' => $this->media->store($data->image, 'chat'),
         ]);
     }
 }

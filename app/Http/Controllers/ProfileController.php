@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
+use App\Data\UpdateProfileData;
 use App\Services\ProfileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,7 +53,7 @@ class ProfileController extends Controller
 
     public function update(UpdateProfileRequest $request, ProfileService $profiles): RedirectResponse
     {
-        $user = $profiles->update($request->user(), $request->validated(), $request->file('avatar'));
+        $user = $profiles->update($request->user(), UpdateProfileData::fromRequest($request));
 
         return redirect()->route('profile.show', $user)->with('status', __('البروفايل اتحدّث ✅'));
     }

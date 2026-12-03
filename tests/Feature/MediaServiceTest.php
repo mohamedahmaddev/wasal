@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Data\UpdateProfileData;
 use App\Models\User;
 use App\Services\MediaService;
 use App\Services\ProfileService;
@@ -46,11 +47,11 @@ class MediaServiceTest extends TestCase
         $user = User::factory()->create(['avatar' => 'avatars/old.jpg']);
         Storage::disk('public')->put('avatars/old.jpg', 'x');
 
-        app(ProfileService::class)->update($user, [
+        app(ProfileService::class)->update($user, new UpdateProfileData([
             'name' => 'اسم جديد',
             'story_privacy' => 'everyone',
             'message_privacy' => 'everyone',
-        ], UploadedFile::fake()->image('new.png'));
+        ], UploadedFile::fake()->image('new.png')));
 
         Storage::disk('public')->assertMissing('avatars/old.jpg');
         $this->assertNotSame('avatars/old.jpg', $user->fresh()->avatar);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreStoryRequest;
 use App\Models\Story;
 use App\Repositories\Contracts\StoryRepositoryInterface;
+use App\Data\PostStoryData;
 use App\Services\StoryService;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +32,7 @@ class StoryController extends Controller
 
     public function store(StoreStoryRequest $request, StoryService $stories): RedirectResponse
     {
-        $stories->create($request->user(), $request->validated(), $request->file('image'));
+        $stories->create($request->user(), PostStoryData::fromRequest($request));
 
         return back()->with('status', __('الستوري اتنشرت ✨'));
     }
