@@ -47,7 +47,11 @@ done
 grep -qE '^APP_KEY=base64:' .env || php artisan key:generate --force
 
 mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
-touch "${DB_DATABASE:-database/database.sqlite}"
+# SQLite is the fallback when no Postgres URL is configured; with DB_URL set the
+# data lives outside the container and survives restarts.
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+    touch "${DB_DATABASE:-database/database.sqlite}"
+fi
 
 php artisan migrate --force
 php artisan db:seed --force
