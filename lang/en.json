@@ -170,5 +170,9 @@
     "مفيش حد محظور دلوقتي.": "Nobody is blocked right now.",
     "تعمل بلوك لـ :name؟": "Block :name?",
     "هيختفي من الفيد والبحث، ومش هيقدر يبعتلك رسايل. تقدر تلغي الحظر في أي وقت من الإعدادات.": "They will disappear from your feed and search, and cannot message you. You can undo it any time from Settings.",
-    "فيه بوستات جديدة — اضغط للتحديث": "New posts - tap to refresh"
+    "فيه بوستات جديدة — اضغط للتحديث": "New posts - tap to refresh",
+    "تعمل ريبوست؟": "Repost?",
+    "تحب تضيف تعليق؟ (اختياري)": "Add a comment? (optional)",
+    "إلغاء الريبوست": "Undo repost",
+    "تمت إعادة النشر 🔁": "Reposted 🔁"
 }

@@ -333,6 +333,57 @@ const BLOCK_OFF = @json(__('إلغاء الحظر'));
 const SVG_BAN = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>';
 const SVG_CHECK = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
 
+// Optional caption before a repost. Resolves to the text, '' for none, null when cancelled.
+function repostDialog() {
+    return new Promise(function (resolve) {
+        if (document.getElementById('repost-sheet')) return resolve(null);
+        const wrap = document.createElement('div');
+        wrap.id = 'repost-sheet';
+        wrap.className = 'wd-backdrop';
+        const sheet = document.createElement('div');
+        sheet.className = 'wd-sheet';
+        const h = document.createElement('div');
+        h.className = 'font-bold';
+        h.style.margin = '0 4px 10px';
+        h.textContent = @json(__('تعمل ريبوست؟'));
+        const ta = document.createElement('textarea');
+        ta.rows = 3;
+        ta.placeholder = @json(__('تحب تضيف تعليق؟ (اختياري)'));
+        ta.style.cssText = 'width:100%;border-radius:16px;padding:12px;resize:none';
+        ta.maxLength = 500;
+        const acts = document.createElement('div');
+        acts.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'wd-btn primary';
+        go.style.flex = '1';
+        go.textContent = @json(__('ريبوست'));
+        const no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'wd-btn';
+        no.style.flex = '1';
+        no.textContent = @json(__('إلغاء'));
+        acts.appendChild(go);
+        acts.appendChild(no);
+        sheet.appendChild(h);
+        sheet.appendChild(ta);
+        sheet.appendChild(acts);
+        wrap.appendChild(sheet);
+        document.body.appendChild(wrap);
+        ta.focus();
+        function done(value) {
+            wrap.remove();
+            document.removeEventListener('keydown', onKey);
+            resolve(value);
+        }
+        function onKey(e) { if (e.key === 'Escape') done(null); }
+        document.addEventListener('keydown', onKey);
+        wrap.addEventListener('click', function (e) { if (e.target === wrap) done(null); });
+        go.addEventListener('click', function () { done(ta.value.trim()); });
+        no.addEventListener('click', function () { done(null); });
+    });
+}
+
 // Small confirmation pill, used by the in-place actions.
 function wasalToast(msg) {
     const host = document.getElementById('toasts');
@@ -434,15 +485,29 @@ document.addEventListener('submit', async function (e) {
 
     if (d.repost !== undefined) {
         const btn = f.querySelector('button');
+
+        // A fresh repost asks for an optional caption first (quote-repost).
+        if (d.repostCaption === '1' && ! f.dataset.captionDone) {
+            const caption = await repostDialog();
+            if (caption === null) return;               // cancelled
+            f.querySelector('[name=body]').value = caption;
+            f.dataset.captionDone = '1';
+        }
+
         try {
             const res = await ajaxPost(f);
             if (res.ok) {
                 const data = await res.json();
-                if (typeof data.reposted === 'boolean') btn.classList.toggle('on', data.reposted);
+                if (typeof data.reposted === 'boolean') {
+                    btn.classList.toggle('on', data.reposted);
+                    f.dataset.repostCaption = data.reposted ? '0' : '1';
+                    f.title = data.reposted ? @json(__('إلغاء الريبوست')) : @json(__('ريبوست'));
+                }
                 setCount(btn.querySelector('.count'), data.count);
+                wasalToast(data.message || (data.reposted ? @json(__('تمت إعادة النشر 🔁')) : @json(__('شيلت الريبوست.'))));
             } else if (res.status === 422) {
                 const data = await res.json().catch(() => ({}));
-                if (data.message) alert(data.message);
+                if (data.message) wasalToast(data.message);
             }
         } catch (err) {}
         return;

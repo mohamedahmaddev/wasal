@@ -29,7 +29,9 @@ class PostController extends Controller
 
     public function repost(Request $request, Post $post, PostService $posts): RedirectResponse|JsonResponse
     {
-        $result = $posts->toggleRepost($request->user(), $post);
+        $validated = $request->validate(['body' => ['nullable', 'string', 'max:500']]);
+
+        $result = $posts->toggleRepost($request->user(), $post, $validated['body'] ?? null);
 
         if ($request->wantsJson()) {
             $target = $post->repost_of_id ? $post->repostOf : $post;
@@ -37,6 +39,7 @@ class PostController extends Controller
             return response()->json([
                 'reposted' => $result !== 'removed',
                 'count' => $target->reposts()->count(),
+                'message' => $result === 'removed' ? __('شيلت الريبوست.') : __('تمت إعادة النشر 🔁'),
             ]);
         }
 

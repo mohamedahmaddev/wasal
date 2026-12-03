@@ -40,7 +40,7 @@ class PostService
     }
 
     /** @return 'created'|'removed' */
-    public function toggleRepost(User $user, Post $post): string
+    public function toggleRepost(User $user, Post $post, ?string $caption = null): string
     {
         if ($post->repost_of_id) {
             $post = $post->repostOf;
@@ -58,7 +58,8 @@ class PostService
 
         abort_if($post->user_id === $user->id, 422, __('مينفعش تعمل ريبوست لبوستك.'));
 
-        $repost = $this->posts->createRepost($user, $post);
+        $caption = trim((string) $caption);
+        $repost = $this->posts->createRepost($user, $post, $caption === '' ? [] : ['body' => $caption]);
 
         PostReposted::dispatch($post, $repost, $user);
         PostEngagement::dispatch($post->id, $user->id);

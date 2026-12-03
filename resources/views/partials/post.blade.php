@@ -39,7 +39,12 @@
         </form>
         <a href="{{ route('posts.show', $post->original()) }}" class="ab"><x-icon name="comment" :size="18"/><span class="ccount">{{ $post->original()->comments->count() }}</span></a>
         @if(auth()->id() !== $post->original()->user_id)
-            <form method="POST" action="{{ route('posts.repost', $post->original()) }}" data-repost>@csrf<button class="ab {{ $post->original()->reposts->contains('user_id', auth()->id()) ? 'on' : '' }}"><x-icon name="repeat" :size="18"/><span class="count">{{ $post->original()->reposts->count() }}</span></button></form>
+            @php($mine = $post->original()->reposts->contains('user_id', auth()->id()))
+            <form method="POST" action="{{ route('posts.repost', $post->original()) }}" data-repost data-repost-caption="{{ $mine ? '0' : '1' }}" title="{{ $mine ? __('إلغاء الريبوست') : __('ريبوست') }}">
+                @csrf
+                <input type="hidden" name="body" value="">
+                <button class="ab {{ $mine ? 'on' : '' }}"><x-icon name="repeat" :size="18"/><span class="count">{{ $post->original()->reposts->count() }}</span></button>
+            </form>
         @else
             <span class="ab" style="opacity:.6;cursor:default"><x-icon name="repeat" :size="18"/><span class="count">{{ $post->original()->reposts->count() }}</span></span>
         @endif
