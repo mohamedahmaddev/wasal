@@ -1,7 +1,46 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\CommentController;
+use App\Http\Controllers\FeedController;
+use App\Http\Controllers\FollowController;
+use App\Http\Controllers\LikeController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PostController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::middleware('guest')->group(function () {
+    Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::get('/', [FeedController::class, 'index'])->name('feed');
+    Route::get('explore', [FeedController::class, 'explore'])->name('explore');
+    Route::get('search', SearchController::class)->name('search');
+
+    Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+    Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+
+    Route::post('posts/{post}/like', [LikeController::class, 'toggle'])->name('posts.like');
+    Route::post('posts/{post}/comments', [CommentController::class, 'store'])->name('posts.comments.store');
+    Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+
+    Route::post('users/{user}/follow', [FollowController::class, 'toggle'])->name('users.follow');
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+    Route::post('notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+
+    Route::get('profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('@{user:username}/followers', [ProfileController::class, 'followers'])->name('profile.followers');
+    Route::get('@{user:username}/following', [ProfileController::class, 'following'])->name('profile.following');
 });

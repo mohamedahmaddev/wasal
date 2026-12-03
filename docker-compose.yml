@@ -1,0 +1,12 @@
+services:
+  wasal:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DB_DATABASE: /var/www/html/storage/database.sqlite
+    volumes:
+      - wasal_storage:/var/www/html/storage
+
+volumes:
+  wasal_storage:
