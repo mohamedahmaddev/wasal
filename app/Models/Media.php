@@ -10,6 +10,12 @@ class Media extends Model
 
     protected $fillable = ['folder', 'mime', 'byte_size', 'data'];
 
+    /** Bytes go in base64-encoded: a NUL byte breaks an inlined SQL string. */
+    public function setDataAttribute(?string $value): void
+    {
+        $this->attributes['data'] = base64_encode((string) $value);
+    }
+
     protected $hidden = ['data'];
 
     protected function casts(): array
@@ -17,15 +23,14 @@ class Media extends Model
         return ['byte_size' => 'integer'];
     }
 
-    /** Raw bytes, whichever way the driver hands bytea back. */
     public function bytes(): string
     {
-        $data = $this->getRawOriginal('data');
+        $raw = $this->getRawOriginal('data');
 
-        if (is_resource($data)) {
-            $data = stream_get_contents($data);
+        if (is_resource($raw)) {
+            $raw = stream_get_contents($raw);
         }
 
-        return (string) $data;
+        return (string) base64_decode((string) $raw, true);
     }
 }
