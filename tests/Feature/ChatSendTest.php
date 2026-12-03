@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Message;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ChatSendTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** @return array{0: User, 1: User} */
+    private function pair(): array
+    {
+        return [
+            User::factory()->create(['message_privacy' => 'everyone']),
+            User::factory()->create(['message_privacy' => 'everyone']),
+        ];
+    }
+
+    public function test_sending_without_javascript_still_redirects(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        $this->actingAs($me)
+            ->post('/chat/@'.$partner->username, ['body' => 'مرحبا'])
+            ->assertRedirect();
+
+        $this->assertSame(1, Message::count());
+    }
+
+    public function test_a_background_send_answers_with_the_message_markup(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        $response = $this->actingAs($me)
+            ->postJson('/chat/@'.$partner->username, ['body' => 'مرحبا يا صاحبي'])
+            ->assertOk()
+            ->assertJsonStructure(['html', 'id']);
+
+        $this->assertStringContainsString('مرحبا يا صاحبي', (string) $response->json('html'));
+        $this->assertSame(Message::first()->id, $response->json('id'));
+    }
+
+    public function test_a_double_submit_is_stored_once(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        $this->actingAs($me)->postJson('/chat/@'.$partner->username, ['body' => 'مرة واحدة']);
+        $this->actingAs($me)->postJson('/chat/@'.$partner->username, ['body' => 'مرة واحدة']);
+
+        $this->assertSame(1, Message::count());
+    }
+
+    public function test_an_empty_box_sends_a_like(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        $this->actingAs($me)
+            ->postJson('/chat/@'.$partner->username, ['kind' => 'like'])
+            ->assertOk();
+
+        $message = Message::first();
+        $this->assertSame('like', $message->kind);
+        $this->assertNull($message->body);
+    }
+
+    public function test_a_like_is_not_repeated_by_a_double_tap(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        $this->actingAs($me)->postJson('/chat/@'.$partner->username, ['kind' => 'like']);
+        $this->actingAs($me)->postJson('/chat/@'.$partner->username, ['kind' => 'like']);
+
+        $this->assertSame(1, Message::count());
+    }
+
+    public function test_a_completely_empty_message_is_rejected(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        $this->actingAs($me)
+            ->postJson('/chat/@'.$partner->username, ['body' => '   '])
+            ->assertStatus(422);
+    }
+
+    public function test_the_same_text_after_a_while_is_a_new_message(): void
+    {
+        [$me, $partner] = $this->pair();
+
+        $this->actingAs($me)->postJson('/chat/@'.$partner->username, ['body' => 'تمام']);
+        $this->travel(10)->seconds();
+        $this->actingAs($me)->postJson('/chat/@'.$partner->username, ['body' => 'تمام']);
+
+        $this->assertSame(2, Message::count());
+    }
+}

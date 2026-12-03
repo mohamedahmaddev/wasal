@@ -15,16 +15,47 @@ class ChatService
         private MediaService $media,
     ) {}
 
+    /**
+     * A double tap on send can post the same message twice before the first
+     * reply lands. An identical message from the same sender within a few
+     * seconds counts as the same message, not a new one.
+     */
+    public function recentDuplicate(User $sender, User $receiver, ?string $body, string $kind = 'text'): ?Message
+    {
+        $body = is_string($body) ? trim($body) : null;
+
+        if ($kind !== 'like' && ($body === null || $body === '')) {
+            return null;
+        }
+
+        return Message::query()
+            ->where('sender_id', $sender->id)
+            ->where('receiver_id', $receiver->id)
+            ->where('kind', $kind)
+            ->when($body === null, fn ($q) => $q->whereNull('body'), fn ($q) => $q->where('body', $body))
+            ->where('created_at', '>=', now()->subSeconds(5))
+            ->latest('id')
+            ->first();
+    }
+
     public function send(User $sender, User $receiver, SendMessageData $data): Message
     {
         $message = $this->messages->create([
             'sender_id' => $sender->id,
             'receiver_id' => $receiver->id,
-            'body' => $data->body,
+            'body' => $data->kind === 'like' ? null : $data->body,
+            'kind' => $data->kind,
             'image' => $this->media->store($data->image, 'chat'),
         ]);
 
-        MessageSent::dispatch($message);
+        // The message is already saved at this point. A socket server that is
+        // down or slow must never turn a delivered message into an error page;
+        // the receiver still gets it from the poller.
+        try {
+            MessageSent::dispatch($message);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return $message;
     }

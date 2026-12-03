@@ -34,11 +34,11 @@
             @csrf
             <button class="ab like {{ $post->original()->isLikedBy(auth()->user()) ? 'on' : '' }}"><x-icon name="heart" :size="18"/><span class="count">{{ $post->original()->likes->count() }}</span></button>
         </form>
-        <a href="{{ route('posts.show', $post->original()) }}" class="ab"><x-icon name="comment" :size="18"/>{{ $post->original()->comments->count() }}</a>
+        <a href="{{ route('posts.show', $post->original()) }}" class="ab"><x-icon name="comment" :size="18"/><span class="ccount">{{ $post->original()->comments->count() }}</span></a>
         @if(auth()->id() !== $post->original()->user_id)
-            <form method="POST" action="{{ route('posts.repost', $post->original()) }}">@csrf<button class="ab"><x-icon name="repeat" :size="18"/>{{ $post->original()->reposts->count() }}</button></form>
+            <form method="POST" action="{{ route('posts.repost', $post->original()) }}" data-repost>@csrf<button class="ab {{ $post->original()->reposts->contains('user_id', auth()->id()) ? 'on' : '' }}"><x-icon name="repeat" :size="18"/><span class="count">{{ $post->original()->reposts->count() }}</span></button></form>
         @else
-            <span class="ab" style="opacity:.6;cursor:default"><x-icon name="repeat" :size="18"/>{{ $post->original()->reposts->count() }}</span>
+            <span class="ab" style="opacity:.6;cursor:default"><x-icon name="repeat" :size="18"/><span class="count">{{ $post->original()->reposts->count() }}</span></span>
         @endif
     </div>
 
@@ -46,7 +46,7 @@
         @foreach((($showAll ?? false) ? $post->original()->comments : $post->original()->comments->take(3)) as $comment)
             @include('partials.comment', ['comment' => $comment, 'post' => $post->original()])
         @endforeach
-        <form method="POST" action="{{ route('posts.comments.store', $post->original()) }}" class="flex gap-2 items-center">
+        <form method="POST" action="{{ route('posts.comments.store', $post->original()) }}" data-comment class="flex gap-2 items-center">
             @csrf
             <input name="body" required placeholder="{{ __('اكتب تعليق...') }}" class="flex-1 text-sm" style="border-radius:999px">
             <button class="ib grad" style="color:var(--onacc)" title="{{ __('تعليق') }}"><x-icon name="send" :size="18"/></button>

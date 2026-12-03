@@ -6,13 +6,14 @@ use App\Http\Requests\StoreCommentRequest;
 use App\Events\CommentPosted;
 use App\Models\Comment;
 use App\Models\Post;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class CommentController extends Controller
 {
-    public function store(StoreCommentRequest $request, Post $post): RedirectResponse
+    public function store(StoreCommentRequest $request, Post $post): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
 
@@ -23,14 +24,30 @@ class CommentController extends Controller
 
         CommentPosted::dispatch($comment, $request->user());
 
+        // The comment box posts in the background and drops the new comment
+        // into the list, so the page never reloads.
+        if ($request->wantsJson()) {
+            return response()->json([
+                'html' => view('partials.comment', ['comment' => $comment, 'post' => $post])->render(),
+                'id' => $comment->id,
+                'count' => $post->comments()->count(),
+            ]);
+        }
+
         return back();
     }
 
-    public function destroy(Request $request, Comment $comment): RedirectResponse
+    public function destroy(Request $request, Comment $comment): RedirectResponse|JsonResponse
     {
         Gate::authorize('delete', $comment);
 
+        $post = $comment->post;
+
         $comment->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json(['deleted' => true, 'count' => $post?->comments()->count() ?? 0]);
+        }
 
         return back();
     }

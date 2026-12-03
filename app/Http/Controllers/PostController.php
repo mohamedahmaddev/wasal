@@ -6,6 +6,7 @@ use App\Http\Requests\StorePostRequest;
 use App\Data\CreatePostData;
 use App\Services\PostService;
 use App\Models\Post;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,9 +27,18 @@ class PostController extends Controller
         return view('posts.show', compact('post'));
     }
 
-    public function repost(Request $request, Post $post, PostService $posts): RedirectResponse
+    public function repost(Request $request, Post $post, PostService $posts): RedirectResponse|JsonResponse
     {
         $result = $posts->toggleRepost($request->user(), $post);
+
+        if ($request->wantsJson()) {
+            $target = $post->repost_of_id ? $post->repostOf : $post;
+
+            return response()->json([
+                'reposted' => $result !== 'removed',
+                'count' => $target->reposts()->count(),
+            ]);
+        }
 
         return back()->with('status', $result === 'removed' ? __('شيلت الريبوست.') : __('عملت ريبوست 🔁'));
     }

@@ -8,6 +8,7 @@ use App\Repositories\Contracts\MessageRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Data\SendMessageData;
 use App\Services\ChatService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Http\Request;
@@ -73,14 +74,26 @@ class ChatController extends Controller
         return view('partials.messages', ['messages' => $messages, 'me' => $me]);
     }
 
-    public function store(SendMessageRequest $request, User $user, ChatService $chat): RedirectResponse
+    public function store(SendMessageRequest $request, User $user, ChatService $chat): RedirectResponse|JsonResponse
     {
         $me = $request->user();
         abort_if($me->id === $user->id, 404);
 
         abort_unless($me->canMessage($user), 403);
 
-        $chat->send($me, $user, SendMessageData::fromRequest($request));
+        $data = SendMessageData::fromRequest($request);
+
+        $message = $chat->recentDuplicate($me, $user, $data->body, $data->kind)
+            ?? $chat->send($me, $user, $data);
+
+        // Sending used to redirect, which reloaded the whole chat page. The page
+        // now posts in the background and gets back just this message's markup.
+        if ($request->wantsJson()) {
+            return response()->json([
+                'html' => view('partials.message', ['message' => $message, 'me' => $me])->render(),
+                'id' => $message->id,
+            ]);
+        }
 
         return back();
     }

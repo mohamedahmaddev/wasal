@@ -98,16 +98,100 @@
 function syncThemeIcons(){const l=document.documentElement.dataset.theme==='light';document.querySelectorAll('.theme-moon').forEach(e=>e.style.display=l?'none':'');document.querySelectorAll('.theme-sun').forEach(e=>e.style.display=l?'':'none');}
 function toggleTheme(){const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;localStorage.setItem('theme',n);syncThemeIcons();}
 syncThemeIcons();
-document.addEventListener('submit', function (e) {
+// Small actions (like, repost, comment) post in the background and update the
+// page in place: nothing here reloads the page.
+function ajaxPost(form) {
+    return fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+    });
+}
+
+function setCount(node, value) {
+    if (node && typeof value === 'number') node.textContent = value;
+}
+
+document.addEventListener('submit', async function (e) {
     const f = e.target;
-    if (f.dataset.like === undefined) return;
+    const d = f.dataset;
+    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined) return;
+
     e.preventDefault();
-    const btn = f.querySelector('button');
-    const on = btn.classList.toggle('on');
-    const n = btn.querySelector('.count');
-    n.textContent = Math.max(0, parseInt(n.textContent || '0') + (on ? 1 : -1));
-    const s = btn.querySelector('svg'); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop');
-    fetch(f.action, {method:'POST', body:new FormData(f), headers:{'X-Requested-With':'XMLHttpRequest'}});
+
+    if (d.like !== undefined) {
+        const btn = f.querySelector('button');
+        const count = btn.querySelector('.count');
+        const on = btn.classList.toggle('on');
+        setCount(count, Math.max(0, parseInt(count.textContent || '0', 10) + (on ? 1 : -1)));
+        const svg = btn.querySelector('svg');
+        if (svg) { svg.classList.remove('pop'); void svg.offsetWidth; svg.classList.add('pop'); }
+        try {
+            const res = await ajaxPost(f);
+            if (res.ok) {
+                const data = await res.json();
+                if (typeof data.liked === 'boolean') btn.classList.toggle('on', data.liked);
+                setCount(count, data.count);
+            }
+        } catch (err) {}
+        return;
+    }
+
+    if (d.repost !== undefined) {
+        const btn = f.querySelector('button');
+        try {
+            const res = await ajaxPost(f);
+            if (res.ok) {
+                const data = await res.json();
+                if (typeof data.reposted === 'boolean') btn.classList.toggle('on', data.reposted);
+                setCount(btn.querySelector('.count'), data.count);
+            } else if (res.status === 422) {
+                const data = await res.json().catch(() => ({}));
+                if (data.message) alert(data.message);
+            }
+        } catch (err) {}
+        return;
+    }
+
+    if (d.comment !== undefined) {
+        const input = f.querySelector('[name=body]');
+        if (! input.value.trim()) return;
+        try {
+            const res = await ajaxPost(f);
+            if (res.ok) {
+                const data = await res.json();
+                f.insertAdjacentHTML('beforebegin', data.html);
+                input.value = '';
+                const article = f.closest('article');
+                setCount(article && article.querySelector('.ccount'), data.count);
+            } else {
+                f.submit();                     // never lose what was typed
+                return;
+            }
+        } catch (err) {
+            f.submit();
+            return;
+        }
+        input.focus();
+        return;
+    }
+
+    if (d.commentDelete !== undefined) {
+        const row = f.closest('[data-comment-id]');
+        const article = f.closest('article');       // read before the row leaves the page
+        try {
+            const res = await ajaxPost(f);
+            if (res.ok) {
+                const data = await res.json();
+                if (row) row.remove();
+                setCount(article && article.querySelector('.ccount'), data.count);
+            } else {
+                f.submit();
+            }
+        } catch (err) {
+            f.submit();
+        }
+    }
 });
 </script>
 @stack('scripts')

@@ -15,8 +15,9 @@ class SendMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['nullable', 'string', 'max:2000', 'required_without:image'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120', 'required_without:body'],
+            'body' => ['nullable', 'string', 'max:2000', 'required_without_all:image,kind'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120', 'required_without_all:body,kind'],
+            'kind' => ['nullable', 'in:text,like'],
         ];
     }
 }
