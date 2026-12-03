@@ -14,6 +14,9 @@
                 <div class="text-xs muted" dir="ltr">{{ '@'.$post->original()->user->username }} · {{ $post->original()->created_at->diffForHumans() }}</div>
             </div>
         </a>
+        @if(!empty($post->suggested) && auth()->id() !== $post->user_id)
+            <span class="tag">{{ __('مقترح لك') }}</span>
+        @endif
         @if(auth()->id() === $post->user_id)
             <form method="POST" action="{{ route('posts.destroy', $post) }}" data-confirm="{{ __('تمسح البوست؟') }}" data-confirm-text="{{ __('هيتمسح معاه التعليقات واللايكات.') }}">
                 @csrf @method('DELETE')

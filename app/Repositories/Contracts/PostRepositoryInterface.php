@@ -29,4 +29,14 @@ interface PostRepositoryInterface
     public function timelineFor(User $user, int $perPage = 10): LengthAwarePaginator;
 
     public function exploreFor(User $user, int $perPage = 10): LengthAwarePaginator;
+
+    /**
+     * Ranked home feed: a score per post, not a fixed order.
+     *
+     * score = (affinity + engagement) * recency decay
+     *  - affinity: 1.5 your own posts, 1.0 people you follow, 0.35 everyone else (suggestions)
+     *  - engagement: log1p(likes + 2*comments + 3*reposts)
+     *  - decay: exp(-hours / 36) so a two-day-old post keeps about a quarter of its weight
+     */
+    public function rankedFor(User $user, int $perPage = 10): LengthAwarePaginator;
 }

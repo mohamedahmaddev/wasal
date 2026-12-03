@@ -34,6 +34,8 @@ final class Icons
  'camera' => '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
  'chev-l' => '<path d="m15 6-6 6 6 6"/>',
  'chev-r' => '<path d="m9 6 6 6-6 6"/>',
+ 'sparkles' => '<path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+ 'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
  'compass' => '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
  'hash' => '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
  'flag' => '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',

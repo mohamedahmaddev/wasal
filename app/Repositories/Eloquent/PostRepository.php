@@ -7,10 +7,15 @@ use App\Models\Post;
 use App\Models\User;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class PostRepository implements PostRepositoryInterface
 {
+    /** @var array<int, string> */
+    private const POOL = 300;
+
     /** @var array<int, string> */
     private const FEED_RELATIONS = ['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'];
 
@@ -72,6 +77,82 @@ class PostRepository implements PostRepositoryInterface
         return Post::with(self::FEED_RELATIONS)
             ->whereNotIn('user_id', $user->blockedUserIds())
             ->latest()->paginate($perPage);
+    }
+
+    public function rankedFor(User $user, int $perPage = 10): LengthAwarePaginator
+    {
+        $blocked = $user->blockedUserIds();
+        $followed = $user->following()->pluck('users.id')->all();
+
+        // Candidate pool: recent posts from everyone you can see. Ranking inside
+        // this window is what keeps an old viral post from sitting on top forever.
+        $pool = $this->rankCandidates($user, $blocked, now()->subDays(14), self::POOL);
+        if ($pool->count() < $perPage) {
+            $pool = $this->rankCandidates($user, $blocked, null, self::POOL);
+        }
+
+        $now = now();
+        $scored = $pool->map(function (Post $post) use ($user, $followed, $now) {
+            $affinity = $post->user_id === $user->id ? 1.5 : (in_array($post->user_id, $followed, true) ? 1.0 : 0.35);
+            $engagement = log1p($post->likes_count + 2 * $post->comments_count + 3 * $post->reposts_count);
+            $hours = max(0, $post->created_at->diffInMinutes($now) / 60);
+
+            $post->feed_score = round(($affinity + $engagement) * exp(-$hours / 36), 6);
+            $post->suggested = $post->user_id !== $user->id && ! in_array($post->user_id, $followed, true);
+
+            return $post;
+        })->sortByDesc('feed_score')->values();
+
+        // Author diversity: at most two posts in a row from the same account.
+        $ordered = [];
+        $pending = $scored->all();
+        $lastAuthor = null;
+        $run = 0;
+        while ($pending !== []) {
+            $pickedKey = null;
+            foreach ($pending as $key => $candidate) {
+                if ($candidate->user_id !== $lastAuthor || $run < 2) {
+                    $pickedKey = $key;
+                    break;
+                }
+            }
+            if ($pickedKey === null) {
+                $pickedKey = array_key_first($pending);
+            }
+            $candidate = $pending[$pickedKey];
+            unset($pending[$pickedKey]);
+            $ordered[] = $candidate;
+            $run = $candidate->user_id === $lastAuthor ? $run + 1 : 1;
+            $lastAuthor = $candidate->user_id;
+        }
+
+        $page = Paginator::resolveCurrentPage();
+        // Only this page's posts get the relations the card needs; the rest of
+        // the pool was scored from counts alone.
+        $pageItems = (new \Illuminate\Database\Eloquent\Collection(array_slice($ordered, ($page - 1) * $perPage, $perPage)));
+        if ($pageItems->isNotEmpty()) {
+            $pageItems->load(self::FEED_RELATIONS);
+        }
+
+        $paginator = new Paginator($pageItems, count($ordered), $perPage, $page, [
+            'path' => Paginator::resolveCurrentPath(),
+            'query' => request()->query(),
+        ]);
+
+        return $paginator;
+    }
+
+    /** @param Collection<int, int|string> $blocked */
+    private function rankCandidates(User $user, Collection $blocked, ?\DateTimeInterface $since, int $limit): Collection
+    {
+        return Post::query()
+            ->select('id', 'user_id', 'body', 'image', 'repost_of_id', 'created_at')
+            ->withCount(['likes', 'comments', 'reposts'])
+            ->whereNotIn('user_id', $blocked)
+            ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->latest()
+            ->limit($limit)
+            ->get();
     }
 
     public function forFeed(int $limit = 20): Collection

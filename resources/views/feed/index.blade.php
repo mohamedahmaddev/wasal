@@ -20,6 +20,15 @@
         </form>
     </div>
 
+    <div class="flex items-center gap-2" role="tablist" aria-label="{{ __('ترتيب الفيد') }}">
+        <a href="{{ route('feed') }}" class="ab {{ ($sort ?? 'top') === 'top' ? 'grad' : '' }}" role="tab" aria-selected="{{ ($sort ?? 'top') === 'top' ? 'true' : 'false' }}">
+            <x-icon name="sparkles" :size="16"/>{{ __('الأهم ليك') }}
+        </a>
+        <a href="{{ route('feed', ['sort' => 'latest']) }}" class="ab {{ ($sort ?? 'top') === 'latest' ? 'grad' : '' }}" role="tab" aria-selected="{{ ($sort ?? 'top') === 'latest' ? 'true' : 'false' }}">
+            <x-icon name="clock" :size="16"/>{{ __('الأحدث') }}
+        </a>
+    </div>
+
     @forelse($posts as $post)
         @include('partials.post', ['post' => $post])
     @empty
@@ -30,6 +39,6 @@
         </div>
     @endforelse
 
-    {{ $posts->links() }}
+    {{ $posts->withQueryString()->links() }}
 </div>
 @endsection

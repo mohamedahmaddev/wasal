@@ -14,18 +14,24 @@ class FeedController extends Controller
         private StoryRepositoryInterface $stories,
     ) {}
 
-    /** Timeline: posts by the user and the people they follow. */
+    /**
+     * Home feed. Default is the ranked feed; ?sort=latest switches to a plain
+     * chronological timeline of the people you follow.
+     */
     public function index(Request $request): View
     {
         $user = $request->user();
         $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds())->all();
 
-        $posts = $this->posts->timelineFor($user);
+        $sort = $request->query('sort') === 'latest' ? 'latest' : 'top';
+        $posts = $sort === 'latest'
+            ? $this->posts->timelineFor($user)->withQueryString()
+            : $this->posts->rankedFor($user);
         $stories = $this->stories->activeForUsers($authorIds)
             ->filter(fn ($story) => $user->canViewStoriesOf($story->user))
             ->groupBy('user_id');
 
-        return view('feed.index', compact('posts', 'stories'));
+        return view('feed.index', compact('posts', 'stories', 'sort'));
     }
 
     /** Explore: latest posts from everyone. */
