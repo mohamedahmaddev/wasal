@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
 use App\Data\UpdateProfileData;
 use App\Services\ProfileService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,6 +50,20 @@ class ProfileController extends Controller
     public function edit(Request $request): View
     {
         return view('profile.edit', ['user' => $request->user()]);
+    }
+
+    /** Avatar only: the edit page uploads it as soon as it is picked. */
+    public function avatar(Request $request, ProfileService $profiles): JsonResponse
+    {
+        $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:12288']]);
+
+        $user = $profiles->updateAvatar($request->user(), $request->file('avatar'));
+
+        return response()->json([
+            'url' => $user->avatarUrl(),
+            'thumb' => \App\Services\MediaService::thumbUrlFor($user->avatar),
+            'message' => __('اتغيرت صورتك ✅'),
+        ]);
     }
 
     public function update(UpdateProfileRequest $request, ProfileService $profiles): RedirectResponse

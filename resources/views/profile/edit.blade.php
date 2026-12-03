@@ -15,10 +15,10 @@
         @csrf @method('PUT')
 
         <div class="flex items-center gap-4">
-            <img src="{{ $user->avatarUrl() }}" class="w-16 h-16 rounded-full object-cover" alt="">
+            <img src="{{ $user->avatarUrl() }}" id="avatar-preview" data-avatar class="w-16 h-16 rounded-full object-cover" alt="">
             <label class="ab" style="cursor:pointer">
                 <x-icon name="image" :size="16"/>{{ __('غيّر الصورة') }}
-                <input type="file" name="avatar" accept="image/*" class="hidden">
+                <input type="file" name="avatar" id="avatar-input" accept="image/*" class="hidden">
             </label>
         </div>
 
@@ -75,4 +75,48 @@
         <button class="btn w-full"><x-icon name="check" :size="18"/>{{ __('حفظ') }}</button>
     </form>
 </div>
+<script>
+(function () {
+    const input = document.getElementById('avatar-input');
+    const csrf = document.querySelector('meta[name=csrf-token]').content;
+    const url = @json(route('profile.avatar'));
+
+    input.addEventListener('change', async function () {
+        const file = this.files && this.files[0];
+        if (! file) return;
+
+        const data = new FormData();
+        data.append('avatar', file);
+        data.append('_token', csrf);
+
+        const preview = document.getElementById('avatar-preview');
+        if (preview) preview.style.opacity = '.5';
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                body: data,
+                headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+            });
+            const body = await res.json().catch(() => ({}));
+
+            if (res.ok && body.url) {
+                // Every avatar on the page changes at once: no reload.
+                document.querySelectorAll('[data-avatar]').forEach(function (img) {
+                    img.src = body.thumb || body.url;
+                });
+                if (window.wasalToast) wasalToast(body.message);
+            } else if (window.wasalToast) {
+                const first = body.errors ? Object.values(body.errors)[0][0] : (body.message || @json(__('مش قادر أرفع الصورة.')));
+                wasalToast(first);
+            }
+        } catch (e) {
+            if (window.wasalToast) wasalToast(@json(__('مش قادر أرفع الصورة.')));
+        } finally {
+            if (preview) preview.style.opacity = '';
+            this.value = '';
+        }
+    });
+})();
+</script>
 @endsection

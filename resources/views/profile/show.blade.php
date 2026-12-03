@@ -42,6 +42,7 @@
                     @endif
                 </div>
             </div>
+            <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="w-24 h-24 rounded-full object-cover mx-auto -mt-16 border-4" style="border-color:var(--bg)" alt="">
             <h1 class="text-2xl font-bold mt-3 truncate">{{ $profileUser->name }}</h1>
             <div class="muted text-sm"><span dir="ltr">{{ '@'.$profileUser->username }}</span></div>
             @if($profileUser->bio)<p class="mt-3 muted leading-7">{{ $profileUser->bio }}</p>@endif

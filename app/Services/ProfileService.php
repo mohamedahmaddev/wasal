@@ -44,6 +44,16 @@ class ProfileService
         }
     }
 
+    /** Replace the avatar in one step (the edit page calls this on file pick). */
+    public function updateAvatar(User $user, \Illuminate\Http\UploadedFile $file): User
+    {
+        $old = $user->avatar;
+        $user->forceFill(['avatar' => $this->media->store($file, 'avatars')])->save();
+        $this->media->delete($old);
+
+        return $user;
+    }
+
     public function update(User $user, UpdateProfileData $data): User
     {
         $attributes = $data->attributes;

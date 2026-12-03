@@ -79,6 +79,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar')->middleware('throttle:20,1');
     Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('@{user:username}/followers', [ProfileController::class, 'followers'])->name('profile.followers');
     Route::get('@{user:username}/following', [ProfileController::class, 'following'])->name('profile.following');

@@ -16,6 +16,7 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 COPY docker/entrypoint.sh /entrypoint.sh
 COPY docker/nginx.conf.template /var/www/html/docker/nginx.conf.template
+COPY docker/php.ini /usr/local/etc/php/conf.d/wasal.ini
 RUN chmod +x /entrypoint.sh
 
 EXPOSE 8080
