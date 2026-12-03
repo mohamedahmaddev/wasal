@@ -25,22 +25,22 @@ class SendSocialNotification implements ShouldQueue
             $event instanceof PostLiked => $this->notify(
                 $event->post->user, $event->actor,
                 __(':name عمل لايك للبوست بتاعك ❤️', ['name' => $event->actor->name]),
-                route('posts.show', $event->post),
+                route('posts.show', $event->post, false),
             ),
             $event instanceof CommentPosted => $this->notify(
                 $event->comment->post->user, $event->actor,
                 __(':name علّق على البوست بتاعك 💬', ['name' => $event->actor->name]),
-                route('posts.show', $event->comment->post),
+                route('posts.show', $event->comment->post, false),
             ),
             $event instanceof PostReposted => $this->notify(
                 $event->post->user, $event->actor,
                 __(':name عمل ريبوست للبوست بتاعك 🔁', ['name' => $event->actor->name]),
-                route('posts.show', $event->post),
+                route('posts.show', $event->post, false),
             ),
             $event instanceof UserFollowed => $this->notify(
                 $event->followed, $event->follower,
                 __(':name بدأ يتابعك ✨', ['name' => $event->follower->name]),
-                route('profile.show', $event->follower),
+                route('profile.show', $event->follower, false),
             ),
         };
     }
