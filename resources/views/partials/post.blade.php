@@ -48,7 +48,8 @@
         @endforeach
         <form method="POST" action="{{ route('posts.comments.store', $post->original()) }}" data-comment class="flex gap-2 items-center">
             @csrf
-            <input name="body" required placeholder="{{ __('اكتب تعليق...') }}" class="flex-1 text-sm" style="border-radius:999px">
+            <input name="body" placeholder="{{ __('اكتب تعليق...') }}" class="flex-1 text-sm" style="border-radius:999px">
+            <button type="button" data-mic class="ib" style="display:none" title="{{ __('تسجيل صوتي') }}"><x-icon name="mic" :size="16"/></button>
             <button class="ib grad" style="color:var(--onacc)" title="{{ __('تعليق') }}"><x-icon name="send" :size="18"/></button>
         </form>
     </div>

@@ -112,6 +112,71 @@ function setCount(node, value) {
     if (node && typeof value === 'number') node.textContent = value;
 }
 
+// Voice comments: tap the microphone in a comment box to record, tap again to
+// stop, and the recording posts itself the same way a text comment does.
+let commentRec = null;
+let commentChunks = [];
+let commentStream = null;
+let commentForm = null;
+
+if (window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    document.querySelectorAll('[data-mic]').forEach(function (b) { b.style.display = ''; });
+}
+
+document.addEventListener('click', async function (e) {
+    const mic = e.target.closest('[data-mic]');
+    if (! mic) return;
+
+    const form = mic.closest('form[data-comment]');
+    if (! form) return;
+
+    if (commentRec && commentRec.state === 'recording' && commentForm === form) {
+        commentRec.stop();
+        return;
+    }
+
+    try {
+        commentStream = await navigator.mediaDevices.getUserMedia({audio: true});
+        commentForm = form;
+        commentChunks = [];
+        commentRec = new MediaRecorder(commentStream);
+
+        commentRec.ondataavailable = function (ev) { if (ev.data.size) commentChunks.push(ev.data); };
+
+        commentRec.onstop = async function () {
+            commentStream.getTracks().forEach(function (t) { t.stop(); });
+            mic.classList.remove('rec');
+
+            const data = new FormData(form);
+            data.set('audio', new Blob(commentChunks, {type: commentRec.mimeType || 'audio/webm'}), 'voice.webm');
+
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    body: data,
+                    headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+                });
+
+                if (res.ok) {
+                    const payload = await res.json();
+                    form.insertAdjacentHTML('beforebegin', payload.html);
+                    const article = form.closest('article');
+                    setCount(article && article.querySelector('.ccount'), payload.count);
+                } else {
+                    form.submit();
+                }
+            } catch (err) {
+                form.submit();
+            }
+        };
+
+        commentRec.start();
+        mic.classList.add('rec');
+    } catch (err) {
+        alert(@json(__('مش قادر أوصل للمايك.')));
+    }
+});
+
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     const d = f.dataset;
