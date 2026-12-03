@@ -24,7 +24,7 @@ class CommentController extends Controller
         if ($post->user_id !== $request->user()->id) {
             $post->user->notify(new SocialActivity(
                 message: $request->user()->name.' علّق على البوست بتاعك 💬',
-                url: route('profile.show', $post->user),
+                url: route('profile.show', $request->user()),
             ));
         }
 

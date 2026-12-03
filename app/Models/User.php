@@ -62,7 +62,7 @@ class User extends Authenticatable
     public function avatarUrl(): string
     {
         return $this->avatar
-            ? Storage::url($this->avatar)
+            ? Storage::disk('public')->url($this->avatar)
             : 'https://ui-avatars.com/api/?name='.urlencode($this->name).'&background=0d9488&color=fff';
     }
 }

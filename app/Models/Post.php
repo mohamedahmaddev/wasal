@@ -36,6 +36,6 @@ class Post extends Model
 
     public function imageUrl(): ?string
     {
-        return $this->image ? Storage::url($this->image) : null;
+        return $this->image ? Storage::disk('public')->url($this->image) : null;
     }
 }
