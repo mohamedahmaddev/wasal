@@ -50,4 +50,29 @@ class SearchController extends Controller
             'q' => $q,
         ]);
     }
+
+    /** Fast suggestions for the search box in the nav bar. */
+    public function suggest(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $q = ltrim($q, '#@');
+        if (mb_strlen($q) < 1) {
+            return response()->json(['users' => [], 'hashtags' => [], 'posts' => []]);
+        }
+
+        $blocked = $request->user()->blockedUserIds();
+        $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
+
+        $users = User::where(fn ($w) => $w->where('name', 'like', $like)->orWhere('username', 'like', $like))
+            ->whereNotIn('id', $blocked)->orderByRaw('CASE WHEN username LIKE ? THEN 0 ELSE 1 END', [$q.'%'])->limit(5)->get()
+            ->map(fn (User $u) => ['name' => $u->name, 'username' => $u->username, 'avatar' => $u->avatarUrl(), 'url' => route('profile.show', $u)]);
+
+        $tags = Hashtag::where('name', 'like', $like)->withCount('posts')->orderByDesc('posts_count')->limit(5)->get()
+            ->map(fn (Hashtag $h) => ['name' => $h->name, 'count' => $h->posts_count, 'url' => route('hashtags.show', $h)]);
+
+        $posts = Post::where('body', 'like', $like)->whereNotIn('user_id', $blocked)->with('user')->latest()->limit(4)->get()
+            ->map(fn (Post $p) => ['text' => \Illuminate\Support\Str::limit(preg_replace('/\\s+/u', ' ', (string) $p->body), 70), 'by' => $p->user?->name, 'url' => route('posts.show', $p)]);
+
+        return response()->json(['users' => $users, 'hashtags' => $tags, 'posts' => $posts]);
+    }
 }

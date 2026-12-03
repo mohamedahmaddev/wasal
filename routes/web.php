@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [FeedController::class, 'index'])->name('feed');
     Route::get('explore', [FeedController::class, 'explore'])->name('explore');
     Route::get('search', SearchController::class)->name('search');
+    Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
 
     Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');
     Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
@@ -53,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('stories/{story}', [StoryController::class, 'destroy'])->name('stories.destroy');
 
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::get('chat/unread', fn (\Illuminate\Http\Request $r) => response()->json(['count' => app(\App\Repositories\Contracts\MessageRepositoryInterface::class)->unreadCountFor($r->user())]))->name('chat.unread')->middleware('throttle:60,1');
     Route::get('chat/@{user:username}', [ChatController::class, 'show'])->name('chat.show');
     Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages')->middleware('throttle:60,1');
     Route::post('chat/@{user:username}/messages/delete', [ChatController::class, 'destroyMany'])->name('chat.delete')->middleware('throttle:30,1');

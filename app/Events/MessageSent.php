@@ -35,6 +35,7 @@ class MessageSent implements ShouldBroadcastNow
             'id' => $this->message->id,
             'sender_id' => $this->message->sender_id,
             'receiver_id' => $this->message->receiver_id,
+            'receiver_unread' => Message::where('receiver_id', $this->message->receiver_id)->whereNull('read_at')->count(),
             'body' => $this->message->body,
             'image' => $this->message->imageUrl(),
             'created_at' => $this->message->created_at?->toIso8601String(),

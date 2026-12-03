@@ -65,6 +65,35 @@
         });
     }
 
+    // Messages: the chat icon badge follows the websocket too.
+    function setChatBadge(count) {
+        document.querySelectorAll('[data-nav="chat.index"]').forEach(function (link) {
+            let dot = link.querySelector('.dot');
+            if (count > 0) {
+                if (! dot) {
+                    dot = document.createElement('span');
+                    dot.className = 'dot';
+                    link.appendChild(dot);
+                }
+                dot.textContent = count;
+            } else if (dot) {
+                dot.remove();
+            }
+        });
+    }
+    window.wasalChatBadge = setChatBadge;
+
+    api.subscribe('chat.' + meId, 'App\\Events\\MessageSent', function (payload) {
+        if (payload.receiver_id !== meId) return;       // my own send or my reaction on their message
+        const openWithSender = location.pathname.indexOf('/chat/@') === 0;
+        if (! openWithSender) { setChatBadge(payload.receiver_unread); return; }
+        // Reading this conversation right now: the page marks it read, so ask for the real count.
+        setTimeout(function () {
+            fetch(@json(route('chat.unread')), {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}})
+                .then(function (r) { return r.json(); }).then(function (d) { setChatBadge(d.count); }).catch(function () {});
+        }, 1800);
+    });
+
     api.subscribe('user.' + meId, 'App\\Events\\NotificationCreated', function (payload) {
         setBadge(payload.unread_count);
 

@@ -29,6 +29,7 @@
         <span class="text-xl md:text-2xl font-bold grad-text">{{ __('وصال') }}</span>
     </a>
     <div class="glass pill fixed top-4 {{ $isAr ? 'left-4' : 'right-4' }} z-50" style="padding:5px">
+        <button type="button" onclick="openSearch()" title="{{ __('بحث') }}" aria-label="{{ __('بحث') }}"><x-icon name="search" :size="20"/></button>
         <button type="button" onclick="toggleTheme()" title="theme"><x-icon name="moon" class="theme-moon"/><x-icon name="sun" class="theme-sun" style="display:none"/></button>
         <a href="{{ route('lang.switch', $isAr ? 'en' : 'ar') }}" title="{{ $isAr ? 'English' : 'عربي' }}"><x-icon name="globe" :size="20"/></a>
         <form method="POST" action="{{ route('logout') }}">@csrf<button title="{{ __('خروج') }}"><x-icon name="logout" :size="20"/></button></form>
@@ -153,6 +154,97 @@ document.addEventListener('submit', async function (e) {
     if (f.requestSubmit) f.requestSubmit(); else f.submit();
     setTimeout(function () { delete f.dataset.confirmed; }, 1500);
 }, true);
+
+// Nav-bar search: type and people, hashtags and posts appear as you go.
+window.openSearch = function () {
+    if (document.getElementById('nav-search')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'nav-search';
+    wrap.className = 'wd-backdrop';
+    wrap.style.alignItems = 'flex-start';
+    wrap.style.paddingTop = '72px';
+    const sheet = document.createElement('div');
+    sheet.className = 'wd-sheet';
+    sheet.style.width = 'min(560px,100%)';
+    const form = document.createElement('form');
+    form.method = 'GET';
+    form.action = @json(route('search'));
+    form.className = 'field-wrap';
+    form.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+    const input = document.createElement('input');
+    input.name = 'q';
+    input.className = 'field';
+    input.autocomplete = 'off';
+    input.placeholder = @json(__('دوّر على ناس، هاشتاجات، بوستات...'));
+    form.appendChild(input);
+    const out = document.createElement('div');
+    out.style.marginTop = '10px';
+    sheet.appendChild(form);
+    sheet.appendChild(out);
+    wrap.appendChild(sheet);
+    function close() { document.removeEventListener('keydown', onKey); wrap.remove(); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+    document.body.appendChild(wrap);
+    input.focus();
+
+    const L = {people: @json(__('ناس')), tags: @json(__('هاشتاجات')), posts: @json(__('بوستات')), none: @json(__('مفيش نتيجة.')), all: @json(__('كل النتائج'))};
+    function head(t) { const h = document.createElement('div'); h.className = 'muted text-xs font-bold'; h.style.margin = '10px 4px 4px'; h.textContent = t; return h; }
+    function row(href, left, title, sub) {
+        const a = document.createElement('a');
+        a.href = href;
+        a.className = 'flex items-center gap-3';
+        a.style.cssText = 'padding:8px 6px;border-radius:14px;min-height:44px';
+        if (left) a.appendChild(left);
+        const box = document.createElement('div');
+        box.style.minWidth = '0';
+        const t = document.createElement('div'); t.className = 'font-bold truncate'; t.textContent = title; box.appendChild(t);
+        if (sub) { const s = document.createElement('div'); s.className = 'muted text-xs truncate'; s.textContent = sub; box.appendChild(s); }
+        a.appendChild(box);
+        return a;
+    }
+    let timer = null, seq = 0;
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (! q) { out.textContent = ''; return; }
+        timer = setTimeout(async function () {
+            const mine = ++seq;
+            try {
+                const res = await fetch(@json(route('search.suggest')) + '?q=' + encodeURIComponent(q), {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}});
+                if (! res.ok || mine !== seq) return;
+                const d = await res.json();
+                out.textContent = '';
+                if (d.users.length) {
+                    out.appendChild(head(L.people));
+                    d.users.forEach(function (u) {
+                        const img = document.createElement('img'); img.src = u.avatar; img.className = 'rounded-full object-cover'; img.style.cssText = 'width:36px;height:36px;flex:none'; img.alt = '';
+                        out.appendChild(row(u.url, img, u.name, '@' + u.username));
+                    });
+                }
+                if (d.hashtags.length) {
+                    out.appendChild(head(L.tags));
+                    d.hashtags.forEach(function (h) {
+                        const ic = document.createElement('div'); ic.textContent = '#'; ic.className = 'grad'; ic.style.cssText = 'width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700';
+                        out.appendChild(row(h.url, ic, '#' + h.name, h.count + ' ' + L.posts));
+                    });
+                }
+                if (d.posts.length) {
+                    out.appendChild(head(L.posts));
+                    d.posts.forEach(function (p) { out.appendChild(row(p.url, null, p.text, p.by)); });
+                }
+                if (! d.users.length && ! d.hashtags.length && ! d.posts.length) {
+                    const n = document.createElement('div'); n.className = 'muted text-center'; n.style.padding = '16px'; n.textContent = L.none; out.appendChild(n);
+                }
+                const all = document.createElement('a');
+                all.href = form.action + '?q=' + encodeURIComponent(q);
+                all.className = 'wd-btn primary'; all.style.marginTop = '10px'; all.textContent = L.all;
+                out.appendChild(all);
+            } catch (e) {}
+        }, 220);
+    });
+};
 
 // Small actions (like, repost, comment) post in the background and update the
 // page in place: nothing here reloads the page.
