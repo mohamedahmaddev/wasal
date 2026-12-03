@@ -146,5 +146,19 @@
     "ناس ممكن تعرفهم": "People you may know",
     "نبذة (بايو)": "Bio",
     "وصال": "Wasal",
-    "وصل البلاغ، هنراجعه. ✅": "Report received, we'll review it. ✅"
+    "وصل البلاغ، هنراجعه. ✅": "Report received, we'll review it. ✅",
+    "الصفحة مش موجودة": "Page not found",
+    "اللينك اللي بتحاول تفتحه مش موجود أو اتمسح.": "The link you are trying to open does not exist or was removed.",
+    "مش مسموح": "Not allowed",
+    "مالكش صلاحية تعمل الحاجة دي.": "You do not have permission to do this.",
+    "الصفحة قديمة": "Page expired",
+    "الصفحة قعدت مفتوحة وقت طويل، فالأمان رفض الإرسال. حدّث الصفحة وحاول تاني.": "This page stayed open too long, so the security check rejected the submit. Refresh and try again.",
+    "حدّث الصفحة": "Refresh the page",
+    "بتبعت كتير أوي": "Too many requests",
+    "عملت الحاجة دي كتير بسرعة. استنى شوية صغيرة وحاول تاني.": "You did that too many times, too fast. Wait a moment and try again.",
+    "حصلت مشكلة": "Something went wrong",
+    "في حاجة غلط حصلت عندنا. جرّب تاني بعد شوية.": "Something broke on our side. Try again in a moment.",
+    "الموقع في صيانة": "Down for maintenance",
+    "بنعمل تحديث سريع، جرّب تاني بعد دقيقة.": "We are doing a quick update. Try again in a minute.",
+    "رجوع للرئيسية": "Back to home"
 }
