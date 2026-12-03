@@ -1,7 +1,7 @@
 <div class="flex {{ $message->sender_id === $me->id ? 'justify-end' : 'justify-start' }}" data-msg-id="{{ $message->id }}">
     <div class="bubble {{ $message->sender_id === $me->id ? 'me' : '' }}">
         @if($message->image)
-            <img src="{{ $message->imageUrl() }}" class="rounded-2xl max-w-full mb-1" alt="">
+            <img src="{{ $message->imageUrl() }}" class="rounded-2xl max-w-full mb-1" alt="" data-lightbox>
         @endif
         @if($message->kind === 'voice' && $message->audio)
             <audio controls preload="none" src="{{ $message->audioUrl() }}" style="max-width:220px;height:36px"></audio>

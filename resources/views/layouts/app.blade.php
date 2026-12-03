@@ -324,6 +324,39 @@ document.addEventListener('submit', async function (e) {
         }
     }
 });
+
+// Tap a photo to see it full screen; tap anywhere or press Esc to close.
+(function () {
+    const overlay = document.createElement('div');
+    overlay.id = 'lightbox';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(4,6,20,.92);backdrop-filter:blur(6px);padding:16px;cursor:zoom-out';
+    overlay.innerHTML = '<img alt="" style="max-width:100%;max-height:100%;border-radius:16px;box-shadow:0 30px 80px -20px rgba(0,0,0,.8)">' +
+        '<button aria-label="close" style="position:absolute;top:16px;inset-inline-end:16px;width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:22px;line-height:1;border:0;cursor:pointer">&times;</button>';
+    document.body.appendChild(overlay);
+
+    function close() {
+        overlay.style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    function open(src) {
+        overlay.querySelector('img').src = src;
+        overlay.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') close();
+    });
+
+    document.addEventListener('click', (e) => {
+        const img = e.target.closest('img.postimg, [data-lightbox] img, img[data-lightbox]');
+        if (! img || ! img.src) return;
+        e.preventDefault();
+        open(img.dataset.full || img.src);
+    });
+})();
 </script>
 @stack('scripts')
 </body>
