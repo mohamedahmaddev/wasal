@@ -687,7 +687,7 @@
         actions.push({label: T.cancel, value: null});
         const scope = await window.wasalDialog({
             title: rows.length > 1 ? T.delMany : T.delOne,
-            text: canAll ? T.forAllNote + ' ' + T.forMeNote : T.forMeNote,
+            text: canAll ? T.forMe + ': ' + T.forMeNote + '\n' + T.forAll + ': ' + T.forAllNote : T.forMe + ': ' + T.forMeNote,
             actions: actions,
         });
         if (! scope) return;

@@ -151,3 +151,5 @@ html body form input:not([type=hidden]),html body form textarea{min-width:0}
 #reply-bar{border-top:1px solid var(--line);padding:8px 12px;display:none;align-items:center;gap:10px}
 #reply-bar.on{display:flex}
 #reply-bar .reply-quote{flex:1;margin:0;min-width:0}
+
+.wd-text{white-space:pre-line}
