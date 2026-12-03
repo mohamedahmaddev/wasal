@@ -2,9 +2,9 @@
 
 namespace App\View\Composers;
 
-use App\Models\Hashtag;
-use App\Models\Message;
-use App\Models\User;
+use App\Repositories\Contracts\HashtagRepositoryInterface;
+use App\Repositories\Contracts\MessageRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
@@ -14,6 +14,12 @@ use Illuminate\View\View;
  */
 class LayoutComposer
 {
+    public function __construct(
+        private MessageRepositoryInterface $messages,
+        private HashtagRepositoryInterface $hashtags,
+        private UserRepositoryInterface $users,
+    ) {}
+
     public function compose(View $view): void
     {
         $user = auth()->user();
@@ -25,7 +31,7 @@ class LayoutComposer
         }
 
         $cur = request()->route()?->getName() ?? '';
-        $unreadMessages = Message::where('receiver_id', $user->id)->whereNull('read_at')->count();
+        $unreadMessages = $this->messages->unreadCountFor($user);
         $unreadNotes = $user->unreadNotifications()->count();
 
         $view->with([
@@ -39,11 +45,8 @@ class LayoutComposer
                 ['notifications', 'bell', $cur === 'notifications', $unreadNotes],
                 [null, 'user', str_starts_with($cur, 'profile') || str_starts_with($cur, 'stories'), 0],
             ],
-            'trending' => Cache::remember('trending', now()->addMinutes(5), fn () => Hashtag::withCount('posts')
-                ->orderByDesc('posts_count')->limit(6)->get()),
-            'suggest' => Cache::remember("suggest:{$user->id}", now()->addMinutes(2), fn () => User::where('id', '!=', $user->id)
-                ->whereNotIn('id', $user->following()->pluck('users.id'))
-                ->inRandomOrder()->limit(4)->get()),
+            'trending' => Cache::remember('trending', now()->addMinutes(5), fn () => $this->hashtags->trending(6)),
+            'suggest' => Cache::remember("suggest:{$user->id}", now()->addMinutes(2), fn () => $this->users->suggestionsFor($user, 4)),
         ]);
     }
 }

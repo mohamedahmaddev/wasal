@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Repositories\Contracts;
+
+use App\Models\Message;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+interface MessageRepositoryInterface
+{
+    /** @param array<string, mixed> $attributes */
+    public function create(array $attributes): Message;
+
+    public function conversation(User $a, User $b, int $limit = 200): Collection;
+
+    public function hasConversation(User $a, User $b): bool;
+
+    public function lastBetween(User $a, User $b): ?Message;
+
+    public function markRead(User $from, User $to): void;
+
+    public function unreadCountFor(User $user): int;
+
+    public function unreadFrom(User $from, User $to): int;
+
+    /** @return Collection<int, int> */
+    public function partnerIds(User $user): Collection;
+}

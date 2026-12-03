@@ -3,35 +3,32 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SendMessageRequest;
-use App\Models\Message;
-use App\Services\ChatService;
 use App\Models\User;
+use App\Repositories\Contracts\MessageRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\ChatService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ChatController extends Controller
 {
+    public function __construct(
+        private MessageRepositoryInterface $messages,
+        private UserRepositoryInterface $users,
+    ) {}
+
     public function index(Request $request): View
     {
         $me = $request->user();
 
-        $partnerIds = Message::where('sender_id', $me->id)->pluck('receiver_id')
-            ->merge(Message::where('receiver_id', $me->id)->pluck('sender_id'))
-            ->unique();
-
-        $conversations = User::whereIn('id', $partnerIds)->get()->map(function (User $partner) use ($me) {
-            $last = Message::where(fn ($q) => $q->where('sender_id', $me->id)->where('receiver_id', $partner->id))
-                ->orWhere(fn ($q) => $q->where('sender_id', $partner->id)->where('receiver_id', $me->id))
-                ->latest()->first();
-
-            $unread = Message::where('sender_id', $partner->id)
-                ->where('receiver_id', $me->id)
-                ->whereNull('read_at')
-                ->count();
-
-            return ['partner' => $partner, 'last' => $last, 'unread' => $unread];
-        })->sortByDesc(fn ($c) => $c['last']?->created_at);
+        $conversations = $this->users->byIds($this->messages->partnerIds($me)->all())
+            ->map(fn (User $partner) => [
+                'partner' => $partner,
+                'last' => $this->messages->lastBetween($me, $partner),
+                'unread' => $this->messages->unreadFrom($partner, $me),
+            ])
+            ->sortByDesc(fn (array $c) => $c['last']?->created_at);
 
         return view('chat.index', ['conversations' => $conversations]);
     }
@@ -41,18 +38,11 @@ class ChatController extends Controller
         $me = $request->user();
         abort_if($me->id === $user->id, 404);
 
-        $hasConversation = Message::where(fn ($q) => $q->where('sender_id', $me->id)->where('receiver_id', $user->id))
-            ->orWhere(fn ($q) => $q->where('sender_id', $user->id)->where('receiver_id', $me->id))
-            ->exists();
-
-        if (! $me->canMessage($user) && ! $hasConversation) {
+        if (! $me->canMessage($user) && ! $this->messages->hasConversation($me, $user)) {
             return redirect()->route('profile.show', $user)->with('status', __('المستخدم ده مش بيستقبل رسايل.'));
         }
 
-        Message::where('sender_id', $user->id)
-            ->where('receiver_id', $me->id)
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
+        $this->messages->markRead($user, $me);
 
         return view('chat.show', ['partner' => $user]);
     }
@@ -61,17 +51,12 @@ class ChatController extends Controller
     {
         $me = $request->user();
 
-        Message::where('sender_id', $user->id)
-            ->where('receiver_id', $me->id)
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
+        $this->messages->markRead($user, $me);
 
-        $messages = Message::with('sender')
-            ->where(fn ($q) => $q->where('sender_id', $me->id)->where('receiver_id', $user->id))
-            ->orWhere(fn ($q) => $q->where('sender_id', $user->id)->where('receiver_id', $me->id))
-            ->oldest()->get();
-
-        return view('partials.messages', ['messages' => $messages, 'me' => $me]);
+        return view('partials.messages', [
+            'messages' => $this->messages->conversation($me, $user),
+            'me' => $me,
+        ]);
     }
 
     public function store(SendMessageRequest $request, User $user, ChatService $chat): RedirectResponse
@@ -81,9 +66,7 @@ class ChatController extends Controller
 
         abort_unless($me->canMessage($user), 403);
 
-        $validated = $request->validated();
-
-        $chat->send($me, $user, $validated, $request->file('image'));
+        $chat->send($me, $user, $request->validated(), $request->file('image'));
 
         return back();
     }

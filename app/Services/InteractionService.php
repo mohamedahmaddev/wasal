@@ -6,41 +6,40 @@ use App\Events\PostLiked;
 use App\Events\UserFollowed;
 use App\Models\Post;
 use App\Models\User;
+use App\Repositories\Contracts\PostRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use Illuminate\Support\Facades\Cache;
 
 class InteractionService
 {
+    public function __construct(
+        private PostRepositoryInterface $posts,
+        private UserRepositoryInterface $users,
+    ) {}
+
     /** @return bool true when the like was added, false when it was removed */
     public function toggleLike(Post $post, User $user): bool
     {
-        $like = $post->likes()->where('user_id', $user->id)->first();
+        $liked = $this->posts->toggleLike($post, $user);
 
-        if ($like) {
-            $like->delete();
-
-            return false;
+        if ($liked) {
+            PostLiked::dispatch($post, $user);
         }
 
-        $post->likes()->create(['user_id' => $user->id]);
-        PostLiked::dispatch($post, $user);
-
-        return true;
+        return $liked;
     }
 
     /** @return bool true when followed, false when unfollowed */
     public function toggleFollow(User $follower, User $target): bool
     {
-        if ($follower->isFollowing($target)) {
-            $follower->following()->detach($target->id);
-            Cache::forget("suggest:{$follower->id}");
+        $following = $this->users->toggleFollow($follower, $target);
 
-            return false;
+        Cache::forget("suggest:{$follower->id}");
+
+        if ($following) {
+            UserFollowed::dispatch($follower, $target);
         }
 
-        $follower->following()->attach($target->id);
-        Cache::forget("suggest:{$follower->id}");
-        UserFollowed::dispatch($follower, $target);
-
-        return true;
+        return $following;
     }
 }

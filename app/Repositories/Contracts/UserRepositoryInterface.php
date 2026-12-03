@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Repositories\Contracts;
+
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+interface UserRepositoryInterface
+{
+    public function suggestionsFor(User $user, int $limit = 4): Collection;
+
+    /** @param array<int, int> $ids */
+    public function byIds(array $ids): Collection;
+
+    public function toggleFollow(User $follower, User $target): bool;
+}

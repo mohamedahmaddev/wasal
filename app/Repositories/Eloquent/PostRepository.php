@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Repositories\Eloquent;
+
+use App\Models\Hashtag;
+use App\Models\Post;
+use App\Models\User;
+use App\Repositories\Contracts\PostRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+
+class PostRepository implements PostRepositoryInterface
+{
+    /** @var array<int, string> */
+    private const FEED_RELATIONS = ['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'];
+
+    public function create(User $author, array $attributes): Post
+    {
+        return $author->posts()->create($attributes);
+    }
+
+    public function delete(Post $post): void
+    {
+        $post->delete();
+    }
+
+    public function findRepost(User $user, Post $post): ?Post
+    {
+        return Post::where('user_id', $user->id)->where('repost_of_id', $post->id)->first();
+    }
+
+    public function createRepost(User $user, Post $post, array $attributes = []): Post
+    {
+        return Post::create($attributes + [
+            'user_id' => $user->id,
+            'body' => '',
+            'repost_of_id' => $post->id,
+        ]);
+    }
+
+    public function syncHashtags(Post $post, array $names): void
+    {
+        $ids = collect($names)->map(fn (string $name) => Hashtag::firstOrCreate(['name' => $name])->id);
+
+        $post->hashtags()->sync($ids);
+    }
+
+    public function toggleLike(Post $post, User $user): bool
+    {
+        $like = $post->likes()->where('user_id', $user->id)->first();
+
+        if ($like) {
+            $like->delete();
+
+            return false;
+        }
+
+        $post->likes()->create(['user_id' => $user->id]);
+
+        return true;
+    }
+
+    public function timelineFor(User $user, int $perPage = 10): LengthAwarePaginator
+    {
+        $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds());
+
+        return Post::with(self::FEED_RELATIONS)->whereIn('user_id', $authorIds)->latest()->paginate($perPage);
+    }
+
+    public function exploreFor(User $user, int $perPage = 10): LengthAwarePaginator
+    {
+        return Post::with(self::FEED_RELATIONS)
+            ->whereNotIn('user_id', $user->blockedUserIds())
+            ->latest()->paginate($perPage);
+    }
+
+    public function forFeed(int $limit = 20): Collection
+    {
+        return Post::with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user'])
+            ->latest()->limit($limit)->get();
+    }
+}

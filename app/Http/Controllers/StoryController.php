@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreStoryRequest;
 use App\Models\Story;
+use App\Repositories\Contracts\StoryRepositoryInterface;
 use App\Services\StoryService;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -13,21 +14,19 @@ use Illuminate\View\View;
 
 class StoryController extends Controller
 {
+    public function __construct(private StoryRepositoryInterface $stories) {}
+
     public function show(Request $request, User $user): View
     {
         abort_unless($request->user()->canViewStoriesOf($user), 403);
 
-        $stories = $user->stories()->active()->oldest()->get();
-
-        return view('stories.show', ['profileUser' => $user, 'stories' => $stories]);
+        return view('stories.show', ['profileUser' => $user, 'stories' => $this->stories->activeFor($user)]);
     }
 
     /** The owner's expired stories, Instagram-style archive. */
     public function archive(Request $request): View
     {
-        $stories = $request->user()->stories()->archived()->latest()->get();
-
-        return view('stories.archive', ['stories' => $stories]);
+        return view('stories.archive', ['stories' => $this->stories->archivedFor($request->user())]);
     }
 
     public function store(StoreStoryRequest $request, StoryService $stories): RedirectResponse
