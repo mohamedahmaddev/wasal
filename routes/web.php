@@ -25,6 +25,9 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1');
 });
 
+// Uploads stored in the database are public files, like the old storage link.
+Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show'])->whereNumber('media')->name('media.show');
+
 Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 

@@ -11,7 +11,7 @@ class Comment extends Model
 {
     public function audioUrl(): ?string
     {
-        return $this->audio ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->audio) : null;
+        return \App\Services\MediaService::urlFor($this->audio);
     }
 
     public function user(): BelongsTo

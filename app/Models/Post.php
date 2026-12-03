@@ -90,6 +90,6 @@ class Post extends Model
 
     public function imageUrl(): ?string
     {
-        return $this->image ? Storage::disk('public')->url($this->image) : null;
+        return \App\Services\MediaService::urlFor($this->image);
     }
 }

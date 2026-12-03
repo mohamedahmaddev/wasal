@@ -21,12 +21,12 @@ class Message extends Model
 
     public function imageUrl(): ?string
     {
-        return $this->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->image) : null;
+        return \App\Services\MediaService::urlFor($this->image);
     }
 
     public function audioUrl(): ?string
     {
-        return $this->audio ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->audio) : null;
+        return \App\Services\MediaService::urlFor($this->audio);
     }
 
     public function receiver(): BelongsTo
