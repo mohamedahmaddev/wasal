@@ -1,0 +1,3 @@
+# ai.txt - AI training and usage policy for Wasal
+User-agent: *
+Disallow: /

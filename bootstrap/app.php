@@ -12,10 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(prepend: [
+            \App\Http\Middleware\BlockBots::class,
+        ]);
+
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\SecurityHeaders::class,
-            \Illuminate\Routing\Middleware\ThrottleRequests::class.':120,1',
+            \Illuminate\Routing\Middleware\ThrottleRequests::class.':global',
         ]);
 
         $middleware->alias([

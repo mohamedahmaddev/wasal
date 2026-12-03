@@ -27,6 +27,15 @@
             <label class="block text-sm text-gray-600 mb-1">{{ __('تأكيد الباسورد') }}</label>
             <input type="password" name="password_confirmation" required dir="ltr" class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
         </div>
+        {{-- Anti-bot: honeypot (invisible to humans), timing token, math challenge --}}
+        <div style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden" aria-hidden="true">
+            <label>{{ __('موقعك الإلكتروني') }} <input name="website" value="" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <input type="hidden" name="form_started" value="{{ $formStarted }}">
+        <div>
+            <label class="block text-sm text-gray-600 mb-1">{{ __('تحقق بشري: كام') }} {{ $captchaQuestion }} = ؟</label>
+            <input name="captcha" required inputmode="numeric" pattern="[0-9]*" dir="ltr" class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
+        </div>
         <button class="w-full bg-teal-700 text-white rounded-lg py-2 font-bold hover:bg-teal-800">{{ __('سجّل') }}</button>
     </form>
 
