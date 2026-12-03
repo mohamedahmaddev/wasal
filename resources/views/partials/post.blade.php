@@ -1,4 +1,4 @@
-<article class="glass p-5 fade-up">
+<article class="glass p-5 fade-up" data-post-id="{{ $post->original()->id }}">
     @if($post->repostOf)
         <div class="text-xs mb-3 font-semibold flex items-center gap-2" style="color:var(--acc)">
             <x-icon name="repeat" :size="16"/>

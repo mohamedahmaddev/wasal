@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\PostEngagement;
 use App\Events\PostLiked;
 use App\Events\UserFollowed;
 use App\Models\Post;
@@ -25,6 +26,8 @@ class InteractionService
         if ($liked) {
             PostLiked::dispatch($post, $user);
         }
+
+        PostEngagement::dispatch($post->id, $user->id);
 
         return $liked;
     }

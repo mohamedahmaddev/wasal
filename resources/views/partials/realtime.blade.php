@@ -40,6 +40,15 @@
         document.dispatchEvent(new CustomEvent('wasal:socket', {detail: api.connected}));
     });
 
+    // Public channels (a post's live counts, the new-post ping) need no auth.
+    api.subscribePublic = function (name, event, handler) {
+        try {
+            return api.pusher.subscribe(name).bind(event, handler);
+        } catch (e) {
+            return false;
+        }
+    };
+
     api.subscribe = function (name, event, handler) {
         try {
             return api.pusher.subscribe('private-' + name).bind(event, handler);
@@ -92,6 +101,36 @@
             fetch(@json(route('chat.unread')), {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}})
                 .then(function (r) { return r.json(); }).then(function (d) { setChatBadge(d.count); }).catch(function () {});
         }, 1800);
+    });
+
+    // A post's counts move for everyone looking at it.
+    document.querySelectorAll('[data-post-id]').forEach(function (card) {
+        const id = card.getAttribute('data-post-id');
+        api.subscribePublic('post.' + id, 'App\\Events\\PostEngagement', function (payload) {
+            if (payload.actor_id === meId) return;      // my own click already showed
+            const like = card.querySelector('[data-like] .count');
+            const comments = card.querySelector('.ccount');
+            const reposts = card.querySelector('[data-repost] .count');
+            if (like) like.textContent = payload.likes;
+            if (comments) comments.textContent = payload.comments;
+            if (reposts) reposts.textContent = payload.reposts;
+        });
+    });
+
+    // A new post: offer a refresh instead of silently sitting on old content.
+    api.subscribePublic('feed', 'App\\Events\\FeedPostCreated', function (payload) {
+        if (payload.author_id === meId) return;
+        if (location.pathname !== '/') return;
+        const main = document.querySelector('main');
+        if (! main || document.getElementById('new-posts')) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.id = 'new-posts';
+        b.className = 'btn';
+        b.style.cssText = 'position:sticky;top:76px;z-index:40;margin:0 auto;display:flex;width:max-content';
+        b.textContent = @json(__('فيه بوستات جديدة — اضغط للتحديث'));
+        b.addEventListener('click', function () { location.reload(); });
+        main.prepend(b);
     });
 
     api.subscribe('user.' + meId, 'App\\Events\\NotificationCreated', function (payload) {

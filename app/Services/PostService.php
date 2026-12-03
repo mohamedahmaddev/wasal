@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Data\CreatePostData;
+use App\Events\FeedPostCreated;
+use App\Events\PostEngagement;
 use App\Events\PostReposted;
 use App\Models\Post;
 use App\Models\User;
@@ -26,6 +28,8 @@ class PostService
         $this->posts->syncHashtags($post, Post::extractHashtags($data->body));
         Cache::forget('trending_ids');
 
+        FeedPostCreated::dispatch($post);
+
         return $post;
     }
 
@@ -47,6 +51,8 @@ class PostService
         if ($existing) {
             $this->posts->delete($existing);
 
+            PostEngagement::dispatch($post->id, $user->id);
+
             return 'removed';
         }
 
@@ -55,6 +61,8 @@ class PostService
         $repost = $this->posts->createRepost($user, $post);
 
         PostReposted::dispatch($post, $repost, $user);
+        PostEngagement::dispatch($post->id, $user->id);
+        FeedPostCreated::dispatch($repost);
 
         return 'created';
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCommentRequest;
 use App\Events\CommentPosted;
+use App\Events\PostEngagement;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Services\MediaService;
@@ -27,6 +28,7 @@ class CommentController extends Controller
         ]);
 
         CommentPosted::dispatch($comment, $request->user());
+        PostEngagement::dispatch($post->id, $request->user()->id);
 
         // The comment box posts in the background and drops the new comment
         // into the list, so the page never reloads.
@@ -48,6 +50,10 @@ class CommentController extends Controller
         $post = $comment->post;
 
         $comment->delete();
+
+        if ($post) {
+            PostEngagement::dispatch($post->id, $request->user()->id);
+        }
 
         if ($request->wantsJson()) {
             return response()->json(['deleted' => true, 'count' => $post?->comments()->count() ?? 0]);
