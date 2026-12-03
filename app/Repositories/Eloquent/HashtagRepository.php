@@ -17,4 +17,14 @@ class HashtagRepository implements HashtagRepositoryInterface
     {
         return Hashtag::withCount('posts')->orderByDesc('posts_count')->limit($limit)->get();
     }
+
+    public function trendingIds(int $limit = 6): array
+    {
+        return Hashtag::withCount('posts')->orderByDesc('posts_count')->limit($limit)->pluck('id')->all();
+    }
+
+    public function byIds(array $ids): Collection
+    {
+        return Hashtag::withCount('posts')->whereIn('id', $ids)->orderByDesc('posts_count')->get();
+    }
 }

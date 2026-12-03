@@ -24,7 +24,7 @@ class PostService
         ]);
 
         $this->posts->syncHashtags($post, Post::extractHashtags($data->body));
-        Cache::forget('trending');
+        Cache::forget('trending_ids');
 
         return $post;
     }

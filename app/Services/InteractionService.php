@@ -34,7 +34,7 @@ class InteractionService
     {
         $following = $this->users->toggleFollow($follower, $target);
 
-        Cache::forget("suggest:{$follower->id}");
+        Cache::forget("suggest_ids:{$follower->id}");
 
         if ($following) {
             UserFollowed::dispatch($follower, $target);

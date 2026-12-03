@@ -15,6 +15,13 @@ class UserRepository implements UserRepositoryInterface
             ->inRandomOrder()->limit($limit)->get();
     }
 
+    public function suggestionIdsFor(User $user, int $limit = 4): array
+    {
+        return User::where('id', '!=', $user->id)
+            ->whereNotIn('id', $user->following()->pluck('users.id'))
+            ->inRandomOrder()->limit($limit)->pluck('id')->all();
+    }
+
     public function byIds(array $ids): Collection
     {
         return User::whereIn('id', $ids)->get();

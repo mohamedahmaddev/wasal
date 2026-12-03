@@ -45,8 +45,10 @@ class LayoutComposer
                 ['notifications', 'bell', $cur === 'notifications', $unreadNotes],
                 [null, 'user', str_starts_with($cur, 'profile') || str_starts_with($cur, 'stories'), 0],
             ],
-            'trending' => Cache::remember('trending', now()->addMinutes(5), fn () => $this->hashtags->trending(6)),
-            'suggest' => Cache::remember("suggest:{$user->id}", now()->addMinutes(2), fn () => $this->users->suggestionsFor($user, 4)),
+            // Only ids are cached: Eloquent models do not survive serialisation
+            // across cache stores, and the rows are cheap to fetch by key.
+            'trending' => $this->hashtags->byIds(Cache::remember('trending_ids', now()->addMinutes(5), fn () => $this->hashtags->trendingIds(6))),
+            'suggest' => $this->users->byIds(Cache::remember("suggest_ids:{$user->id}", now()->addMinutes(2), fn () => $this->users->suggestionIdsFor($user, 4))),
         ]);
     }
 }
