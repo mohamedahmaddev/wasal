@@ -55,6 +55,28 @@ class MediaDatabaseTest extends TestCase
         $this->assertSame(1067, $info[1]);
     }
 
+    public function test_a_user_cannot_fill_the_whole_quota(): void
+    {
+        config(['wasal.media_user_cap_bytes' => 1024]);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+
+        (new MediaService)->store(UploadedFile::fake()->image('big.jpg', 900, 900), 'posts');
+    }
+
+    public function test_an_upload_records_its_owner(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        (new MediaService)->store(UploadedFile::fake()->image('photo.jpg', 200, 200), 'posts');
+
+        $this->assertSame($user->id, Media::first()->user_id);
+    }
+
     public function test_deleting_an_upload_removes_the_row(): void
     {
         $media = new MediaService;

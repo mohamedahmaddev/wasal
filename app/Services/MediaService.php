@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Media;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 
 /**
@@ -39,6 +40,8 @@ class MediaService
 
         [$bytes, $mime, $extension] = $this->prepare($file);
 
+        $this->guardQuota(strlen($bytes));
+
         if (self::driver() === 'disk') {
             $path = trim($folder, '/').'/'.Str::random(32).'.'.$extension;
             Storage::disk('public')->put($path, $bytes);
@@ -47,6 +50,7 @@ class MediaService
         }
 
         $media = Media::create([
+            'user_id' => auth()->id(),
             'folder' => $folder,
             'mime' => $mime,
             'byte_size' => strlen($bytes),
@@ -96,6 +100,34 @@ class MediaService
         }
 
         return null;
+    }
+
+    /**
+     * Uploads live in the free database, so one account cannot fill it up:
+     * every user gets a cap, and the whole table has a bigger one.
+     */
+    private function guardQuota(int $incoming): void
+    {
+        $perUser = (int) config('wasal.media_user_cap_bytes', 50 * 1024 * 1024);
+        $total = (int) config('wasal.media_total_cap_bytes', 400 * 1024 * 1024);
+
+        if ($total > 0 && (int) Media::sum('byte_size') + $incoming > $total) {
+            throw ValidationException::withMessages([
+                'image' => __('مساحة المرفقات على السيرفر خلصت، جرّب تاني بعد شوية.'),
+            ]);
+        }
+
+        $userId = auth()->id();
+
+        if ($perUser > 0 && $userId) {
+            $used = (int) Media::where('user_id', $userId)->sum('byte_size');
+
+            if ($used + $incoming > $perUser) {
+                throw ValidationException::withMessages([
+                    'image' => __('وصلت للحد الأقصى لحجم المرفقات بتاعتك (:mb ميجا). امسح حاجة قديمة وجرّب تاني.', ['mb' => round($perUser / 1048576)]),
+                ]);
+            }
+        }
     }
 
     /** @return array{0: string, 1: string, 2: string} bytes, mime, extension */

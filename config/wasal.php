@@ -8,4 +8,11 @@ return [
      * disk     - storage/app/public, served through the storage symlink
      */
     'media_driver' => env('MEDIA_DRIVER', 'database'),
+
+    /*
+     * Quotas for database-backed uploads, in bytes. 0 disables a cap.
+     * 50 MB per account, 400 MB for the whole table on the free plan.
+     */
+    'media_user_cap_bytes' => (int) env('MEDIA_USER_CAP_BYTES', 50 * 1024 * 1024),
+    'media_total_cap_bytes' => (int) env('MEDIA_TOTAL_CAP_BYTES', 400 * 1024 * 1024),
 ];

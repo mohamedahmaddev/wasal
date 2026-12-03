@@ -8,7 +8,7 @@ class Media extends Model
 {
     protected $table = 'media';
 
-    protected $fillable = ['folder', 'mime', 'byte_size', 'data'];
+    protected $fillable = ['user_id', 'folder', 'mime', 'byte_size', 'data'];
 
     /** Bytes go in base64-encoded: a NUL byte breaks an inlined SQL string. */
     public function setDataAttribute(?string $value): void
