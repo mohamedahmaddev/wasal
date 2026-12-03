@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -37,10 +38,41 @@ class HumanCheck
             self::reject($request);
         }
 
+        // Cloudflare Turnstile token, verified server-side.
+        if (! self::turnstileOk($request)) {
+            self::reject($request);
+        }
+
         // Math challenge stored server-side in the session.
         $answer = $request->session()->pull('human_check_answer');
         if ($answer === null || (int) $request->input('captcha') !== (int) $answer) {
             self::reject($request);
+        }
+    }
+
+    private static function turnstileOk(Request $request): bool
+    {
+        $secret = config('services.turnstile.secret_key');
+        if (! $secret) {
+            return true;
+        }
+
+        $token = (string) $request->input('cf-turnstile-response');
+        if ($token === '') {
+            return false;
+        }
+
+        try {
+            $res = Http::asForm()->timeout(5)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+                'secret' => $secret,
+                'response' => $token,
+                'remoteip' => $request->ip(),
+            ]);
+
+            return (bool) $res->json('success');
+        } catch (\Throwable $e) {
+            // Fail closed: if the verifier is unreachable we do not let it through.
+            return false;
         }
     }
 

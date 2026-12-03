@@ -36,6 +36,8 @@
             <label class="block text-sm text-gray-600 mb-1">{{ __('تحقق بشري: كام') }} {{ $captchaQuestion }} = ؟</label>
             <input name="captcha" required inputmode="numeric" pattern="[0-9]*" dir="ltr" class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
         </div>
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+        <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"></div>
         <button class="w-full bg-teal-700 text-white rounded-lg py-2 font-bold hover:bg-teal-800">{{ __('سجّل') }}</button>
     </form>
 
