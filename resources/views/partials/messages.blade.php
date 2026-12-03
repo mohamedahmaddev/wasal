@@ -1,5 +1,5 @@
 @foreach($messages as $message)
-    <div class="flex {{ $message->sender_id === $me->id ? 'justify-end' : 'justify-start' }}">
+    <div class="flex {{ $message->sender_id === $me->id ? 'justify-end' : 'justify-start' }}" data-msg-id="{{ $message->id }}">
         <div class="bubble {{ $message->sender_id === $me->id ? 'me' : '' }}">
             @if($message->image)
                 <img src="{{ $message->imageUrl() }}" class="rounded-2xl max-w-full mb-1" alt="">

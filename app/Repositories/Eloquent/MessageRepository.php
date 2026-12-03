@@ -22,6 +22,15 @@ class MessageRepository implements MessageRepositoryInterface
             ->oldest()->limit($limit)->get();
     }
 
+    public function after(User $a, User $b, int $afterId): Collection
+    {
+        return Message::with('sender')
+            ->where('id', '>', $afterId)
+            ->where(fn ($q) => $q->where('sender_id', $a->id)->where('receiver_id', $b->id))
+            ->orWhere(fn ($q) => $q->where('id', '>', $afterId)->where('sender_id', $b->id)->where('receiver_id', $a->id))
+            ->oldest()->get();
+    }
+
     public function hasConversation(User $a, User $b): bool
     {
         return Message::where(fn ($q) => $q->where('sender_id', $a->id)->where('receiver_id', $b->id))

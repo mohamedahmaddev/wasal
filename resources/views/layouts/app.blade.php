@@ -15,7 +15,7 @@
 <header class="topbar px-3 mb-4">
     <div class="glass pill desk">
         @foreach($nav as [$r, $ic, $on, $n])
-            <a href="{{ $r ? route($r) : route('profile.show', auth()->user()) }}" class="{{ $on ? 'on' : '' }}">
+            <a href="{{ $r ? route($r) : route('profile.show', auth()->user()) }}" class="{{ $on ? 'on' : '' }}" data-nav="{{ $r ?? 'profile' }}">
                 <x-icon :name="$ic"/>@if($n)<span class="dot">{{ $n }}</span>@endif
             </a>
         @endforeach
@@ -79,9 +79,11 @@
 
 <nav class="glass tabbar">
     @foreach($nav as [$r, $ic, $on, $n])
-        <a href="{{ $r ? route($r) : route('profile.show', auth()->user()) }}" class="{{ $on ? 'on' : '' }}"><x-icon :name="$ic"/>@if($n)<span class="dot">{{ $n }}</span>@endif</a>
+        <a href="{{ $r ? route($r) : route('profile.show', auth()->user()) }}" class="{{ $on ? 'on' : '' }}" data-nav="{{ $r ?? 'profile' }}"><x-icon :name="$ic"/>@if($n)<span class="dot">{{ $n }}</span>@endif</a>
     @endforeach
 </nav>
+<div id="toasts"></div>
+@include('partials.realtime')
 @else
     <div class="fixed top-4 {{ $isAr ? 'left-4' : 'right-4' }} z-50 glass pill" style="padding:5px">
         <button type="button" onclick="toggleTheme()"><x-icon name="moon" class="theme-moon"/><x-icon name="sun" class="theme-sun" style="display:none"/></button>

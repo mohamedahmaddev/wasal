@@ -13,6 +13,8 @@ interface MessageRepositoryInterface
 
     public function conversation(User $a, User $b, int $limit = 200): Collection;
 
+    public function after(User $a, User $b, int $afterId): Collection;
+
     public function hasConversation(User $a, User $b): bool;
 
     public function lastBetween(User $a, User $b): ?Message;

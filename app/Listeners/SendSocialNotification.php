@@ -6,6 +6,7 @@ use App\Events\CommentPosted;
 use App\Events\PostLiked;
 use App\Events\PostReposted;
 use App\Events\UserFollowed;
+use App\Events\NotificationCreated;
 use App\Models\User;
 use App\Notifications\SocialActivity;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -51,5 +52,7 @@ class SendSocialNotification implements ShouldQueue
         }
 
         $owner->notify(new SocialActivity(message: $message, url: $url));
+
+        NotificationCreated::dispatch($owner->id, $message, $url, $owner->unreadNotifications()->count());
     }
 }

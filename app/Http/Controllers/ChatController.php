@@ -9,6 +9,7 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Data\SendMessageData;
 use App\Services\ChatService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -48,16 +49,23 @@ class ChatController extends Controller
         return view('chat.show', ['partner' => $user]);
     }
 
-    public function messages(Request $request, User $user): View
+    public function messages(Request $request, User $user): View|Response
     {
         $me = $request->user();
+        $after = (int) $request->query('after', 0);
 
         $this->messages->markRead($user, $me);
 
-        return view('partials.messages', [
-            'messages' => $this->messages->conversation($me, $user),
-            'me' => $me,
-        ]);
+        $messages = $after > 0
+            ? $this->messages->after($me, $user, $after)
+            : $this->messages->conversation($me, $user);
+
+        // Cheap answer for the poller: nothing new, no body, no view render.
+        if ($after > 0 && $messages->isEmpty()) {
+            return response()->noContent();
+        }
+
+        return view('partials.messages', ['messages' => $messages, 'me' => $me]);
     }
 
     public function store(SendMessageRequest $request, User $user, ChatService $chat): RedirectResponse

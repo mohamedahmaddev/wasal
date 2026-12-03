@@ -23,16 +23,102 @@
 </div>
 
 <script>
+(function () {
     const box = document.getElementById('messages');
     const url = @json(route('chat.messages', $partner));
+    const meId = @json(auth()->id());
 
-    async function loadMessages() {
-        const res = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
-        box.innerHTML = await res.text();
-        box.scrollTop = box.scrollHeight;
+    let lastId = 0;
+    let timer = null;
+    let socketConnected = false;
+    let delay = 5000;                 // first fallback poll after 5s
+    const ACTIVE = 5000;              // while a socket is down and the tab is visible
+    const IDLE_MAX = 60000;           // backoff ceiling when nothing arrives
+    const SAFETY = 60000;             // slow safety poll while the socket is healthy
+
+    function newestId() {
+        const nodes = box.querySelectorAll('[data-msg-id]');
+        return nodes.length ? parseInt(nodes[nodes.length - 1].dataset.msgId, 10) : 0;
     }
 
-    loadMessages();
-    setInterval(loadMessages, 5000);
+    // Images arrive after the markup, so the height is still growing when the
+    // first scroll runs: scroll again once the new rows have laid out.
+    function scrollDown() {
+        box.scrollTop = box.scrollHeight;
+        setTimeout(function () { box.scrollTop = box.scrollHeight; }, 300);
+    }
+
+    function append(html) {
+        box.insertAdjacentHTML('beforeend', html);
+        scrollDown();
+    }
+
+    async function poll() {
+        timer = null;
+        if (document.hidden) return;   // no traffic while the tab is in the background
+
+        try {
+            const res = await fetch(url + (lastId ? '?after=' + lastId : ''), {
+                headers: {'X-Requested-With': 'XMLHttpRequest'},
+            });
+
+            if (res.status === 204) {
+                // Nothing new: back off up to the ceiling.
+                delay = Math.min(Math.round(delay * 1.7), IDLE_MAX);
+            } else if (res.ok) {
+                append(await res.text());
+                lastId = newestId();
+                delay = socketConnected ? SAFETY : ACTIVE;
+            }
+        } catch (e) {
+            delay = Math.min(delay * 2, IDLE_MAX);   // network trouble: slow down, keep trying
+        }
+
+        schedule();
+    }
+
+    function schedule() {
+        if (timer || document.hidden) return;
+        timer = setTimeout(poll, delay);
+    }
+
+    // Socket: instant delivery. The event only triggers a fetch, so the server
+    // keeps owning the markup and the polling path stays identical. The shared
+    // connection lives in partials/realtime.blade.php, which loads after this.
+    function wireSocket() {
+        const api = window.wasal;
+        if (! api || ! api.subscribe) return;      // no socket: polling carries the page
+
+        socketConnected = api.connected;
+        document.addEventListener('wasal:socket', function (e) {
+            socketConnected = e.detail;
+            delay = socketConnected ? SAFETY : ACTIVE;
+            if (socketConnected) poll();           // catch up on whatever was missed
+        });
+
+        api.subscribe('chat.' + meId, 'App\\Events\\MessageSent', function () {
+            if (timer) { clearTimeout(timer); timer = null; }
+            delay = 1000;                          // react right away, then normal cadence
+            poll();
+        });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            if (timer) { clearTimeout(timer); timer = null; }
+        } else {
+            delay = socketConnected ? SAFETY : ACTIVE;
+            poll();                                // catch up the moment the tab is back
+        }
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', wireSocket);
+    } else {
+        wireSocket();
+    }
+
+    poll();                                    // initial load
+})();
 </script>
 @endsection
