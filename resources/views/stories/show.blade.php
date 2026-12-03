@@ -67,11 +67,55 @@
     var timeEl = document.getElementById('storyTime');
     var idx = 0;
 
+    var DURATION = 6000;          // one story stays up for six seconds
+    var raf = null;
+    var startedAt = 0;
+
     function paint(i) {
         idx = Math.max(0, Math.min(slides.length - 1, i));
-        segs.forEach(function (s, n) { s.style.width = n <= idx ? '100%' : '0%'; });
+        segs.forEach(function (s, n) { s.style.width = n < idx ? '100%' : '0%'; });
         if (timeEl && slides[idx]) timeEl.textContent = slides[idx].dataset.time || '';
+        restartTimer();
     }
+
+    // Stories move on their own, the way they do on every other app: the active
+    // segment fills over six seconds and the next one opens.
+    function restartTimer() {
+        if (raf) cancelAnimationFrame(raf);
+        raf = null;
+        startedAt = 0;
+
+        if (! segs[idx] || document.hidden) return;
+
+        function step(ts) {
+            if (! startedAt) startedAt = ts;
+
+            var progress = Math.min(1, (ts - startedAt) / DURATION);
+            segs[idx].style.width = (progress * 100) + '%';
+
+            if (progress >= 1) {
+                if (idx < slides.length - 1) {
+                    go(idx + 1);
+                } else {
+                    segs[idx].style.width = '100%';
+                }
+                return;
+            }
+
+            raf = requestAnimationFrame(step);
+        }
+
+        raf = requestAnimationFrame(step);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            if (raf) cancelAnimationFrame(raf);
+            raf = null;
+        } else {
+            restartTimer();
+        }
+    });
 
     function go(i) {
         paint(i);
