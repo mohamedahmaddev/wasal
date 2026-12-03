@@ -105,5 +105,26 @@ class DemoContentSeeder extends Seeder
             'reported_id' => $youssef->id,
             'reason' => 'بلاغ تجريبي للاختبار',
         ]);
+
+        // A couple of conversations with the admin account, so the chat page and
+        // the conversation list have something in them on a fresh install.
+        $admin = User::where('username', 'mohamed')->first();
+
+        if ($admin) {
+            $thread = [
+                [$sara, $admin, 'أهلاً محمد، جربت الموقع الجديد؟', 55],
+                [$admin, $sara, 'أهلاً سارة، جربته وتمام جدًا 👌', 50],
+                [$sara, $admin, 'الشات بيوصل لحظي فعلًا، جامد', 45],
+                [$admin, $sara, 'لو في أي حاجة مش عاجباكي قوليلي', 40],
+                [$ahmed, $admin, 'مبروك على الإطلاق يا هندسة 🎉', 30],
+            ];
+
+            foreach ($thread as [$from, $to, $body, $minutesAgo]) {
+                Message::firstOrCreate(
+                    ['sender_id' => $from->id, 'receiver_id' => $to->id, 'body' => $body],
+                    ['created_at' => now()->subMinutes($minutesAgo), 'updated_at' => now()->subMinutes($minutesAgo)],
+                );
+            }
+        }
     }
 }
