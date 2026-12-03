@@ -19,6 +19,11 @@ class Message extends Model
         return $this->belongsTo(User::class, 'sender_id');
     }
 
+    public function imageThumbUrl(): ?string
+    {
+        return \App\Services\MediaService::thumbUrlFor($this->image);
+    }
+
     public function imageUrl(): ?string
     {
         return \App\Services\MediaService::urlFor($this->image);

@@ -88,6 +88,11 @@ class Post extends Model
         return nl2br($linked);
     }
 
+    public function imageThumbUrl(): ?string
+    {
+        return \App\Services\MediaService::thumbUrlFor($this->image);
+    }
+
     public function imageUrl(): ?string
     {
         return \App\Services\MediaService::urlFor($this->image);

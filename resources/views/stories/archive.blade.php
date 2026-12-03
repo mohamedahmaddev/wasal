@@ -23,7 +23,7 @@
             @foreach($stories as $story)
                 <article class="glass overflow-hidden" style="position:relative;aspect-ratio:9/14">
                     @if($story->image)
-                        <img src="{{ $story->imageUrl() }}" class="w-full h-full object-cover" alt="" loading="lazy" data-lightbox>
+                        <img src="{{ $story->imageThumbUrl() }}" data-full="{{ $story->imageUrl() }}" class="w-full h-full object-cover" alt="" loading="lazy" data-lightbox>
                     @else
                         <div class="w-full h-full" style="background-image:linear-gradient(160deg,var(--ga),var(--gb))"></div>
                     @endif

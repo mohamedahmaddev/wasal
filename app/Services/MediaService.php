@@ -23,6 +23,8 @@ class MediaService
 {
     public const MAX_IMAGE_SIDE = 1600;
 
+    public const THUMB_SIDE = 640;
+
     public const IMAGE_QUALITY = 82;
 
     public static function driver(): string
@@ -57,6 +59,23 @@ class MediaService
             'data' => $bytes,
         ]);
 
+        // Images also get a small copy: the feed should not download 1600px.
+        if (str_starts_with($mime, 'image/') && ! str_contains($mime, 'gif')) {
+            $thumbBytes = $this->shrink($bytes, self::THUMB_SIDE);
+
+            if ($thumbBytes !== null && strlen($thumbBytes) < strlen($bytes)) {
+                $thumb = Media::create([
+                    'user_id' => auth()->id(),
+                    'folder' => $folder,
+                    'mime' => $mime,
+                    'byte_size' => strlen($thumbBytes),
+                    'data' => $thumbBytes,
+                ]);
+
+                $media->forceFill(['thumb_id' => $thumb->id])->save();
+            }
+        }
+
         return 'media:'.$media->id;
     }
 
@@ -67,6 +86,12 @@ class MediaService
         }
 
         if ($id = self::idFrom($path)) {
+            $media = Media::find($id);
+
+            if ($media && $media->thumb_id) {
+                Media::whereKey($media->thumb_id)->delete();
+            }
+
             Media::whereKey($id)->delete();
 
             return;
@@ -91,6 +116,22 @@ class MediaService
         }
 
         return Storage::disk('public')->url($path);
+    }
+
+    /** The small copy of an image upload, falling back to the original. */
+    public static function thumbUrlFor(?string $path): ?string
+    {
+        if (! $id = self::idFrom($path)) {
+            return self::urlFor($path);
+        }
+
+        $media = Media::find($id);
+
+        if ($media && $media->thumb_id) {
+            return route('media.show', $media->thumb_id);
+        }
+
+        return route('media.show', $id);
     }
 
     public static function idFrom(?string $path): ?int
@@ -128,6 +169,39 @@ class MediaService
                 ]);
             }
         }
+    }
+
+    /** Re-encode an image so its longest side is at most $side pixels. */
+    private function shrink(string $bytes, int $side): ?string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $image = @imagecreatefromstring($bytes);
+
+        if (! $image) {
+            return null;
+        }
+
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $longest = max($width, $height);
+
+        if ($longest > $side) {
+            $scale = $side / $longest;
+            $small = imagescale($image, (int) round($width * $scale), (int) round($height * $scale), IMG_BICUBIC);
+
+            if ($small) {
+                $image = $small;
+            }
+        }
+
+        ob_start();
+        $ok = imagejpeg($image, null, 74);
+        $encoded = (string) ob_get_clean();
+
+        return $ok && $encoded !== '' ? $encoded : null;
     }
 
     /** @return array{0: string, 1: string, 2: string} bytes, mime, extension */

@@ -28,6 +28,11 @@ class Story extends Model
         return $query->where('created_at', '<', now()->subHours(self::LIFETIME_HOURS));
     }
 
+    public function imageThumbUrl(): ?string
+    {
+        return \App\Services\MediaService::thumbUrlFor($this->image);
+    }
+
     public function imageUrl(): ?string
     {
         return \App\Services\MediaService::urlFor($this->image);

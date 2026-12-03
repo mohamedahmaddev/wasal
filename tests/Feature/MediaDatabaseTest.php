@@ -25,9 +25,11 @@ class MediaDatabaseTest extends TestCase
         $path = (new MediaService)->store(UploadedFile::fake()->image('photo.jpg', 800, 600), 'posts');
 
         $this->assertStringStartsWith('media:', $path);
-        $this->assertSame(1, Media::count());
+        // The original plus the small copy the feed uses.
+        $this->assertSame(2, Media::count());
 
-        $media = Media::first();
+        $media = Media::find(MediaService::idFrom($path));
+        $this->assertNotNull($media->thumb_id);
         $this->assertSame('image/jpeg', $media->mime);
         $this->assertGreaterThan(0, $media->byte_size);
 
@@ -50,9 +52,14 @@ class MediaDatabaseTest extends TestCase
 
         $this->assertStringStartsWith('media:', $path);
 
-        $info = getimagesizefromstring(Media::first()->bytes());
+        $original = Media::find(MediaService::idFrom($path));
+        $info = getimagesizefromstring($original->bytes());
         $this->assertSame(1600, $info[0]);
         $this->assertSame(1067, $info[1]);
+
+        $thumb = getimagesizefromstring(Media::find($original->thumb_id)->bytes());
+        $this->assertSame(640, $thumb[0]);
+        $this->assertLessThan($original->byte_size, Media::find($original->thumb_id)->byte_size);
     }
 
     public function test_a_user_cannot_fill_the_whole_quota(): void
@@ -84,7 +91,7 @@ class MediaDatabaseTest extends TestCase
 
         $media->delete($path);
 
-        $this->assertSame(0, Media::count());
+        $this->assertSame(0, Media::count());   // the small copy goes with it
     }
 
     public function test_a_post_image_shows_up_through_the_media_route(): void
