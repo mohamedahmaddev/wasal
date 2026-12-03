@@ -109,3 +109,45 @@ html body form input:not([type=hidden]),html body form textarea{min-width:0}
 
 .rec{background:#e5484d!important;color:#fff!important;animation:recpulse 1.2s ease-in-out infinite}
 @keyframes recpulse{50%{opacity:.5}}
+
+/* chat: replies, reactions, selection, sheets, confirm dialog */
+.msg-row{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.msg-row .sel-dot{display:none;position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);background:transparent}
+.sel-mode .msg-row{padding-inline-start:34px}
+.sel-mode .msg-row .sel-dot{display:block}
+.msg-row.sel .sel-dot{background-image:linear-gradient(135deg,var(--ga),var(--gb));border-color:transparent}
+.msg-row.sel .sel-dot::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--onacc);font-size:13px;font-weight:700}
+.msg-row.sel .bubble{outline:2px solid var(--acc)}
+.reply-quote{display:block;border-inline-start:3px solid currentColor;padding:3px 9px;margin-bottom:6px;border-radius:8px;background:rgba(0,0,0,.14);font-size:12px;line-height:1.35;color:inherit;opacity:.92}
+.reply-quote b{display:block;font-weight:700}
+.reply-quote span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.rx-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.rx-chip{display:inline-flex;align-items:center;gap:3px;background:var(--glass2);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:15px;min-height:30px;color:var(--text);cursor:pointer}
+.rx-chip i{font-style:normal;font-size:12px;font-weight:700}
+.rx-chip.mine{outline:2px solid var(--acc)}
+.flash-hl .bubble{animation:flashhl 1.2s ease}
+@keyframes flashhl{0%,60%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:none}}
+.wd-backdrop{position:fixed;inset:0;z-index:200;background:rgba(5,6,20,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:wdfade .15s ease}
+.wd-backdrop.center{align-items:center}
+@keyframes wdfade{from{opacity:0}to{opacity:1}}
+.wd-sheet{width:min(440px,100%);background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:26px;padding:16px;box-shadow:var(--shadow);max-height:80vh;overflow:auto;background-image:linear-gradient(var(--glass),var(--glass))}
+.wd-title{font-weight:700;font-size:17px;margin-bottom:4px}
+.wd-text{color:var(--muted);font-size:14px;margin-bottom:12px}
+.wd-actions{display:flex;flex-direction:column;gap:8px}
+.wd-btn{min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--text);font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 18px}
+.wd-btn.danger{background:#e11d48;border-color:#e11d48;color:#fff}
+.wd-btn.primary{background-image:linear-gradient(135deg,var(--ga),var(--gb));border:0;color:var(--onacc)}
+.rx-pick{display:flex;gap:6px;justify-content:space-between;margin-bottom:12px}
+.rx-pick button{width:44px;height:44px;border-radius:50%;font-size:24px;background:var(--soft);border:1px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.rx-pick button.mine{outline:2px solid var(--acc)}
+.emo-tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}
+.emo-tabs button{flex:none;width:40px;height:40px;border-radius:12px;font-size:20px;background:var(--soft);border:0;cursor:pointer}
+.emo-tabs button.on{outline:2px solid var(--acc)}
+.emo-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:38vh;overflow:auto}
+.emo-grid button{font-size:24px;height:42px;background:transparent;border:0;border-radius:10px;cursor:pointer}
+.emo-grid button:hover{background:var(--soft)}
+#sel-bar{position:absolute;top:0;inset-inline:0;z-index:6;display:none;align-items:center;gap:8px;padding:12px 14px;background:var(--bg);background-image:linear-gradient(var(--glass2),var(--glass2));border-bottom:1px solid var(--line)}
+.sel-mode #sel-bar{display:flex}
+#reply-bar{border-top:1px solid var(--line);padding:8px 12px;display:none;align-items:center;gap:10px}
+#reply-bar.on{display:flex}
+#reply-bar .reply-quote{flex:1;margin:0;min-width:0}

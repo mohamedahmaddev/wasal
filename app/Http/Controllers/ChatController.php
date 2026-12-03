@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SendMessageRequest;
+use App\Events\MessageSent;
+use App\Models\Message;
+use App\Models\MessageReaction;
 use App\Models\User;
 use App\Repositories\Contracts\MessageRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
@@ -66,12 +69,113 @@ class ChatController extends Controller
             ? $this->messages->after($me, $user, $after)
             : $this->messages->conversation($me, $user);
 
+        // Older messages that changed since the poller last looked: a reaction,
+        // a delete, a read receipt. They come back as fresh markup and the page
+        // swaps them in place.
+        $since = (int) $request->query('since', 0);
+        if ($after > 0 && $since > 0) {
+            $changed = $this->messages->changedSince($me, $user, $after, \Illuminate\Support\Carbon::createFromTimestamp($since));
+            $messages = $changed->concat($messages)->sortBy('id')->values();
+        }
+
         // Cheap answer for the poller: nothing new, no body, no view render.
         if ($after > 0 && $messages->isEmpty()) {
             return response()->noContent();
         }
 
         return view('partials.messages', ['messages' => $messages, 'me' => $me]);
+    }
+
+    private function inConversation(Request $request, User $user, Message $message): void
+    {
+        $me = $request->user();
+        $ok = ($message->sender_id === $me->id && $message->receiver_id === $user->id && ! $message->hidden_for_sender)
+            || ($message->sender_id === $user->id && $message->receiver_id === $me->id && ! $message->hidden_for_receiver);
+
+        abort_unless($ok, 404);
+    }
+
+    private function announce(Message $message): void
+    {
+        // Both people's open chats react to this and fetch the change.
+        try {
+            MessageSent::dispatch($message);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Add, change or remove my reaction on one message. */
+    public function react(Request $request, User $user, Message $message): JsonResponse
+    {
+        $me = $request->user();
+        $this->inConversation($request, $user, $message);
+        abort_if($message->deleted_at !== null, 422);
+
+        $emoji = (string) $request->input('emoji', '');
+        $valid = $emoji !== ''
+            && mb_strlen($emoji) <= 16
+            && preg_match('/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\x{200D}\x{FE0F}\x{20E3}\x{1F1E6}-\x{1F1FF}#*0-9]+$/u', $emoji);
+        abort_unless($valid, 422);
+
+        $mine = MessageReaction::where('message_id', $message->id)->where('user_id', $me->id)->first();
+
+        if ($mine && $mine->emoji === $emoji) {
+            $mine->delete();                       // same emoji again takes it back
+        } elseif ($mine) {
+            $mine->update(['emoji' => $emoji]);
+        } else {
+            MessageReaction::create(['message_id' => $message->id, 'user_id' => $me->id, 'emoji' => $emoji]);
+        }
+
+        $message->touch();
+        $message->load(['sender', 'reactions', 'replyTo']);
+        $this->announce($message);
+
+        return response()->json([
+            'id' => $message->id,
+            'html' => view('partials.message', ['message' => $message, 'me' => $me])->render(),
+        ]);
+    }
+
+    /**
+     * Delete several messages: "me" hides them only for the person asking,
+     * "all" turns the sender's own messages into a "deleted" placeholder for
+     * both sides. Nobody can delete for everyone what the other person sent.
+     */
+    public function destroyMany(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer'],
+            'scope' => ['required', 'in:me,all'],
+        ]);
+
+        $messages = Message::query()->whereIn('id', $data['ids'])->get()
+            ->filter(fn (Message $m) => ($m->sender_id === $me->id && $m->receiver_id === $user->id)
+                || ($m->sender_id === $user->id && $m->receiver_id === $me->id));
+
+        $done = [];
+        $html = [];
+
+        foreach ($messages as $m) {
+            if ($data['scope'] === 'all') {
+                if ($m->sender_id !== $me->id || $m->deleted_at) {
+                    continue;
+                }
+                $m->forceFill(['deleted_at' => now(), 'body' => null, 'image' => null, 'audio' => null, 'kind' => 'text', 'reply_to_id' => null])->save();
+                MessageReaction::where('message_id', $m->id)->delete();
+                $m->load(['sender', 'reactions', 'replyTo']);
+                $html[$m->id] = view('partials.message', ['message' => $m, 'me' => $me])->render();
+                $this->announce($m);
+            } else {
+                $m->forceFill([$m->sender_id === $me->id ? 'hidden_for_sender' : 'hidden_for_receiver' => true])->save();
+            }
+            $done[] = $m->id;
+        }
+
+        return response()->json(['ids' => $done, 'scope' => $data['scope'], 'html' => (object) $html]);
     }
 
     public function store(SendMessageRequest $request, User $user, ChatService $chat): RedirectResponse|JsonResponse

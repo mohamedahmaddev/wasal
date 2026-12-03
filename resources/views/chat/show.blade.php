@@ -10,6 +10,12 @@
         </a>
     </div>
 
+    <div id="sel-bar">
+        <button id="sel-cancel" type="button" class="ib" title="{{ __('إلغاء') }}"><x-icon name="x" :size="18"/></button>
+        <span id="sel-count" class="font-bold flex-1"></span>
+        <button id="sel-delete" type="button" class="ib" style="color:#fb7185" title="{{ __('مسح') }}"><x-icon name="trash" :size="20"/></button>
+    </div>
+
     <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3">@include('partials.messages', ['messages' => $messages, 'me' => auth()->user()])</div>
 
     <button id="jump" type="button" class="ib grad hidden" style="position:absolute; inset-inline-end:16px; bottom:88px; width:36px; height:36px; color:var(--onacc); z-index:5" title="{{ __('أحدث الرسائل') }}"><x-icon name="down" :size="18"/></button>
@@ -18,6 +24,11 @@
         <audio id="voice-audio" controls style="height:36px;max-width:220px"></audio>
         <button id="voice-cancel" type="button" class="ib" title="{{ __('امسح') }}"><x-icon name="x" :size="18"/></button>
         <button id="voice-send" type="button" class="ib grad" style="color:var(--onacc)" title="{{ __('ابعت') }}"><x-icon name="send" :size="18"/></button>
+    </div>
+
+    <div id="reply-bar">
+        <div class="reply-quote"><b id="reply-name"></b><span id="reply-text"></span></div>
+        <button id="reply-cancel" type="button" class="ib" style="width:36px;height:36px" title="{{ __('إلغاء') }}"><x-icon name="x" :size="16"/></button>
     </div>
 
     <div id="img-tray" class="hidden p-3 flex gap-3 overflow-x-auto" style="border-top:1px solid var(--line)"></div>
@@ -53,6 +64,12 @@
     // Pending bubbles (sent, not yet confirmed) live at the very end and are
     // never counted as the newest server message.
     function confirmed() { return box.querySelectorAll('[data-msg-id]:not([data-pending])'); }
+
+    function maxRev() {
+        let max = 0;
+        confirmed().forEach(function (n) { max = Math.max(max, parseInt(n.dataset.rev, 10) || 0); });
+        return max;
+    }
 
     function newestId() {
         let max = 0;
@@ -115,8 +132,16 @@
 
         let added = false;
         rows.querySelectorAll('[data-msg-id]').forEach(function (node) {
-            if (box.querySelector('[data-msg-id="' + node.dataset.msgId + '"]:not([data-pending])')) {
+            const old = box.querySelector('[data-msg-id="' + node.dataset.msgId + '"]:not([data-pending])');
+            if (old) {
                 if (node.dataset.clientId) dropPending(node.dataset.clientId);
+                // Same message again: swap it only when it really changed
+                // (a reaction, a delete, a read receipt), and never while a
+                // local change to it is still on its way to the server.
+                if (old.dataset.busy) return;
+                if ((parseInt(node.dataset.rev, 10) || 0) <= (parseInt(old.dataset.rev, 10) || 0)) return;
+                if (old.classList.contains('sel')) node.classList.add('sel');
+                old.replaceWith(node);
                 return;
             }
             const cid = node.dataset.clientId;
@@ -126,10 +151,11 @@
             added = true;
         });
 
-        if (! added) return;
+        if (! added) return false;
 
         if (stick) scrollDown(true);
         else jump.classList.remove('hidden');   // a new message waits below
+        return true;
     }
 
     function dropPending(cid) {
@@ -156,7 +182,7 @@
         polling = true;
 
         try {
-            const res = await fetch(url + (lastId ? '?after=' + lastId : ''), {
+            const res = await fetch(url + (lastId ? '?after=' + lastId + '&since=' + maxRev() : ''), {
                 headers: {'X-Requested-With': 'XMLHttpRequest'},
             });
 
@@ -164,9 +190,9 @@
                 // Nothing new: back off up to the ceiling.
                 delay = Math.min(Math.round(delay * 1.7), IDLE_MAX);
             } else if (res.ok) {
-                append(await res.text());
+                const grew = append(await res.text());
                 lastId = newestId();
-                delay = socketConnected ? SAFETY : ACTIVE;
+                delay = socketConnected ? SAFETY : (grew ? ACTIVE : Math.min(Math.round(delay * 1.7), IDLE_MAX));
             }
         } catch (e) {
             delay = Math.min(delay * 2, IDLE_MAX);   // network trouble: slow down, keep trying
@@ -269,12 +295,13 @@
     }
 
     function pendingNode(item) {
-        const row = el('div', 'flex justify-end');
+        const row = el('div', 'msg-row flex justify-end');
         row.dataset.msgId = '999999999999';
         row.dataset.pending = '1';
         row.dataset.clientId = item.clientId;
         const bubble = el('div', 'bubble me');
         bubble.style.opacity = '.65';
+        if (item.reply) bubble.appendChild(quoteEl(item.reply));
         if (item.image) {
             const img = el('img', 'rounded-2xl max-w-full mb-1');
             img.src = URL.createObjectURL(item.image);
@@ -334,6 +361,7 @@
         if (item.kind === 'like') d.set('kind', 'like');
         if (item.kind === 'voice') { d.set('kind', 'voice'); d.set('audio', item.audio, 'voice.webm'); }
         if (item.body) d.set('body', item.body);
+        if (item.reply) d.set('reply_to_id', item.reply.id);
         if (item.image) d.set('image', item.image);
         return d;
     }
@@ -363,6 +391,7 @@
 
     function enqueue(item, retry) {
         if (! retry) {
+            if (replyTo && item.kind !== 'like') { item.reply = replyTo; clearReply(); }
             box.appendChild(pendingNode(item));
             scrollDown(true);
         }
@@ -448,6 +477,344 @@
         syncButton();
         input.focus();                        // typing flow: keyboard stays up
     });
+
+    // ---- Reply, reactions, delete and multi-select ----
+    const PARTNER = @json($partner->name);
+    const reactUrl = function (id) { return @json(url('chat/@'.$partner->username.'/messages')) + '/' + id + '/react'; };
+    const deleteUrl = @json(route('chat.delete', $partner));
+    const T = {
+        you: @json(__('انت')), reply: @json(__('رد')), del: @json(__('مسح')), cancel: @json(__('إلغاء')),
+        delOne: @json(__('تمسح الرسالة؟')), delMany: @json(__('تمسح الرسايل دي؟')),
+        forMe: @json(__('مسح عندي بس')), forAll: @json(__('مسح عند الكل')),
+        forMeNote: @json(__('الطرف التاني هيفضل شايفها.')), forAllNote: @json(__('هتختفي عند الاتنين وهتبان "رسالة اتمسحت".')),
+        picked: @json(__('محدد')), deletedMsg: @json(__('رسالة اتمسحت')),
+        failedReact: @json(__('معرفتش أبعت الرياكشن.')), failedDel: @json(__('المسح ما تمش، جرّب تاني.')),
+    };
+    const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+    const EMOJI = [
+        ['😀', '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫡 🤭 🫢 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 🤖 🎃'],
+        ['👋', '👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 👀 👁️ 👅 👄 🧠 🫀 🫁 🦷 🦴 👶 🧒 👦 👧 🧑 👨 👩 🧔 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷'],
+        ['❤️', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ☮️ ✝️ ☪️ 🕉️ ✡️ 🔯 ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⭐ 🌟 ✨ ⚡ 🔥 💥 🌈 ☀️ 🌙 ☁️ ❄️ ☔ 💧 🌊'],
+        ['🐶', '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🪱 🐛 🦋 🐌 🐞 🐜 🕷️ 🐢 🐍 🦎 🐙 🦑 🦐 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🐊 🐅 🐆 🦓 🐘 🦒 🐪 🌵 🌴 🌳 🌲 🌹 🌸 🌼 🌻 🍀 🍁'],
+        ['🍔', '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🥦 🥕 🌽 🌶️ 🥔 🍞 🥐 🧀 🍗 🍖 🌭 🍔 🍟 🍕 🌮 🌯 🥙 🍳 🥘 🍲 🍜 🍝 🍣 🍤 🍙 🍚 🍦 🍩 🍪 🎂 🍰 🍫 🍬 🍭 🍯 ☕ 🍵 🥤 🧃 🍺 🍷 🥂'],
+        ['⚽', '⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🏓 🥊 🎯 🎮 🎲 🧩 🎨 🎬 🎤 🎧 🎸 🎹 🥁 🚗 🚕 🚌 🏎️ 🚓 🚑 🚒 ✈️ 🚀 🛸 🚲 🏍️ ⛵ 🚢 🏠 🏢 🏫 🕌 ⛪ 🕋 🌍 🌙 ⌚ 📱 💻 ⌨️ 🖥️ 📷 🔋 💡 📚 ✏️ 📌 🔑 🔒 🎁 🎉 🎊 🏆 🥇 💰 💎 ⏰'],
+        ['✅', '✅ ❌ ❎ ❓ ❗ ‼️ ⁉️ ⚠️ 🚫 ⭕ 💯 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ ➕ ➖ ➗ ✔️ ➡️ ⬅️ ⬆️ ⬇️ 🔄 🔔 🔕 💬 💭 🗨️ 👁️‍🗨️ 🆗 🆕 🆒 🔝 🔜 ©️ ®️ ™️'],
+    ].map(function (c) { return {icon: c[0], list: c[1].split(' ').filter(Boolean)}; });
+
+    let replyTo = null;
+    const replyBar = document.getElementById('reply-bar');
+
+    function setReply(row) {
+        const mine = row.dataset.mine === '1';
+        const bubble = row.querySelector('[data-bubble]');
+        const text = snippetOf(row);
+        replyTo = {id: row.dataset.msgId, name: mine ? T.you : PARTNER, text: text};
+        document.getElementById('reply-name').textContent = replyTo.name;
+        document.getElementById('reply-text').textContent = text;
+        replyBar.classList.add('on');
+        input.focus();
+    }
+
+    function clearReply() {
+        replyTo = null;
+        replyBar.classList.remove('on');
+    }
+
+    document.getElementById('reply-cancel').addEventListener('click', clearReply);
+
+    function snippetOf(row) {
+        const b = row.querySelector('[data-bubble]');
+        if (! b) return '';
+        const body = b.querySelector('.whitespace-pre-line');
+        if (body) return body.textContent.replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (b.querySelector('audio')) return '🎤';
+        if (b.querySelector('img:not(.rx-chip img)')) return '📷';
+        return '👍';
+    }
+
+    function quoteEl(reply) {
+        const a = el('div', 'reply-quote');
+        a.appendChild(el('b', '', reply.name));
+        a.appendChild(el('span', '', reply.text));
+        return a;
+    }
+
+    function goTo(id) {
+        const row = box.querySelector('[data-msg-id="' + id + '"]:not([data-pending])');
+        if (! row) return;
+        row.scrollIntoView({block: 'center', behavior: 'smooth'});
+        row.classList.remove('flash-hl');
+        void row.offsetWidth;
+        row.classList.add('flash-hl');
+        setTimeout(function () { row.classList.remove('flash-hl'); }, 1300);
+    }
+
+    // ---- Reactions: change the chips at once, then confirm with the server.
+    function localReact(row, emoji) {
+        let rx = row.querySelector('[data-rx-row]');
+        if (! rx) {
+            rx = el('div', 'rx-row');
+            rx.dataset.rxRow = '1';
+            row.querySelector('[data-bubble]').appendChild(rx);
+        }
+        const mineChip = rx.querySelector('.rx-chip.mine');
+        const prev = mineChip ? mineChip.dataset.rx : null;
+        function bump(chip, delta) {
+            let n = parseInt((chip.querySelector('i') || {}).textContent, 10) || 1;
+            n += delta;
+            let badge = chip.querySelector('i');
+            if (n <= 0) { chip.remove(); return; }
+            if (n === 1) { if (badge) badge.remove(); return; }
+            if (! badge) { badge = document.createElement('i'); chip.appendChild(badge); }
+            badge.textContent = n;
+        }
+        if (mineChip) { mineChip.classList.remove('mine'); bump(mineChip, -1); }
+        if (prev !== emoji) {
+            let chip = rx.querySelector('.rx-chip[data-rx="' + emoji + '"]');
+            if (chip) { bump(chip, 1); } else {
+                chip = el('button', 'rx-chip', emoji);
+                chip.type = 'button';
+                chip.dataset.rx = emoji;
+                rx.appendChild(chip);
+            }
+            chip.classList.add('mine');
+        }
+        if (! rx.children.length) rx.remove();
+    }
+
+    async function react(row, emoji) {
+        if (row.dataset.pending || row.dataset.deleted) return;
+        const snapshot = row.cloneNode(true);
+        row.dataset.busy = '1';
+        localReact(row, emoji);
+        try {
+            const d = new FormData();
+            d.set('_token', csrf);
+            d.set('emoji', emoji);
+            const res = await fetch(reactUrl(row.dataset.msgId), {
+                method: 'POST', body: d,
+                headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+            });
+            if (! res.ok) throw new Error('http ' + res.status);
+            const payload = await res.json();
+            const tmp = document.createElement('div');
+            tmp.innerHTML = payload.html;
+            const fresh = tmp.firstElementChild;
+            if (row.classList.contains('sel')) fresh.classList.add('sel');
+            row.replaceWith(fresh);
+        } catch (e) {
+            delete snapshot.dataset.busy;
+            row.replaceWith(snapshot);
+            window.wasalDialog({title: T.failedReact, actions: [{label: 'OK', value: true, kind: 'primary'}]});
+        }
+    }
+
+    function openEmojiPicker(done) {
+        window.wasalDialog({
+            sheet: true,
+            actions: [{label: T.cancel, value: null}],
+            build: function (sheet, close) {
+                const tabs = el('div', 'emo-tabs');
+                const grid = el('div', 'emo-grid');
+                function show(i) {
+                    tabs.querySelectorAll('button').forEach(function (b, j) { b.classList.toggle('on', i === j); });
+                    grid.textContent = '';
+                    EMOJI[i].list.forEach(function (e) {
+                        const b = el('button', '', e);
+                        b.type = 'button';
+                        b.addEventListener('click', function () { close(e); done(e); });
+                        grid.appendChild(b);
+                    });
+                }
+                EMOJI.forEach(function (c, i) {
+                    const b = el('button', '', c.icon);
+                    b.type = 'button';
+                    b.addEventListener('click', function () { show(i); });
+                    tabs.appendChild(b);
+                });
+                sheet.appendChild(tabs);
+                sheet.appendChild(grid);
+                show(0);
+            },
+        });
+    }
+
+    // Tap a message: reactions on top, then reply and delete.
+    function openActions(row) {
+        const deleted = !! row.dataset.deleted;
+        const mineChip = row.querySelector('.rx-chip.mine');
+        const mineEmoji = mineChip ? mineChip.dataset.rx : null;
+        window.wasalDialog({
+            sheet: true,
+            actions: [],
+            build: function (sheet, close) {
+                if (! deleted) {
+                    const rowEl = el('div', 'rx-pick');
+                    QUICK.forEach(function (e) {
+                        const b = el('button', mineEmoji === e ? 'mine' : '', e);
+                        b.type = 'button';
+                        b.addEventListener('click', function () { close(null); react(row, e); });
+                        rowEl.appendChild(b);
+                    });
+                    const more = el('button', '', '+');
+                    more.type = 'button';
+                    more.style.cssText = 'font-size:26px;font-weight:700';
+                    more.addEventListener('click', function () { close(null); openEmojiPicker(function (e) { react(row, e); }); });
+                    rowEl.appendChild(more);
+                    sheet.appendChild(rowEl);
+                }
+                const acts = el('div', 'wd-actions');
+                if (! deleted) {
+                    const r = el('button', 'wd-btn', '↩ ' + T.reply);
+                    r.type = 'button';
+                    r.addEventListener('click', function () { close(null); setReply(row); });
+                    acts.appendChild(r);
+                }
+                const d = el('button', 'wd-btn danger', '🗑 ' + T.del);
+                d.type = 'button';
+                d.addEventListener('click', function () { close(null); askDelete([row]); });
+                acts.appendChild(d);
+                sheet.appendChild(acts);
+            },
+        });
+    }
+
+    // ---- Delete: always asks, and offers "for me" or "for everyone".
+    async function askDelete(rows) {
+        const canAll = rows.every(function (r) { return r.dataset.mine === '1' && ! r.dataset.deleted; });
+        const actions = [{label: T.forMe, value: 'me', kind: canAll ? '' : 'danger'}];
+        if (canAll) actions.push({label: T.forAll, value: 'all', kind: 'danger'});
+        actions.push({label: T.cancel, value: null});
+        const scope = await window.wasalDialog({
+            title: rows.length > 1 ? T.delMany : T.delOne,
+            text: canAll ? T.forAllNote + ' ' + T.forMeNote : T.forMeNote,
+            actions: actions,
+        });
+        if (! scope) return;
+        exitSelect();
+        doDelete(rows, scope);
+    }
+
+    async function doDelete(rows, scope) {
+        const ids = rows.map(function (r) { return r.dataset.msgId; });
+        const saved = rows.map(function (r) { return {node: r, next: r.nextSibling}; });
+        rows.forEach(function (r) {
+            r.dataset.busy = '1';
+            if (scope === 'me') r.style.display = 'none'; else r.style.opacity = '.45';
+        });
+        function restore() {
+            saved.forEach(function (s) { s.node.style.display = ''; s.node.style.opacity = ''; delete s.node.dataset.busy; });
+            window.wasalDialog({title: T.failedDel, actions: [{label: 'OK', value: true, kind: 'primary'}]});
+        }
+        try {
+            const d = new FormData();
+            d.set('_token', csrf);
+            d.set('scope', scope);
+            ids.forEach(function (id) { d.append('ids[]', id); });
+            const res = await fetch(deleteUrl, {
+                method: 'POST', body: d,
+                headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+            });
+            if (! res.ok) throw new Error('http ' + res.status);
+            const payload = await res.json();
+            rows.forEach(function (r) {
+                const html = payload.html && payload.html[r.dataset.msgId];
+                if (scope === 'all' && html) {
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = html;
+                    r.replaceWith(tmp.firstElementChild);
+                } else if (scope === 'me') {
+                    r.remove();
+                } else {
+                    r.style.opacity = '';
+                    delete r.dataset.busy;
+                }
+            });
+        } catch (e) {
+            restore();
+        }
+    }
+
+    // ---- Selection mode (long press) ----
+    const selBar = document.getElementById('sel-bar');
+    const selCount = document.getElementById('sel-count');
+    const card = box.parentElement;
+    let selecting = false;
+
+    function selected() { return Array.from(box.querySelectorAll('.msg-row.sel')); }
+
+    function syncSel() {
+        const n = selected().length;
+        selCount.textContent = n + ' ' + T.picked;
+        if (! n) exitSelect();
+    }
+
+    function enterSelect(row) {
+        selecting = true;
+        card.classList.add('sel-mode');
+        row.classList.add('sel');
+        syncSel();
+    }
+
+    function exitSelect() {
+        selecting = false;
+        card.classList.remove('sel-mode');
+        box.querySelectorAll('.msg-row.sel').forEach(function (r) { r.classList.remove('sel'); });
+    }
+
+    document.getElementById('sel-cancel').addEventListener('click', exitSelect);
+    document.getElementById('sel-delete').addEventListener('click', function () {
+        const rows = selected();
+        if (rows.length) askDelete(rows);
+    });
+
+    let pressTimer = null;
+    let pressStart = null;
+    let suppressClick = false;
+
+    box.addEventListener('pointerdown', function (e) {
+        const row = e.target.closest('.msg-row');
+        if (! row || row.dataset.pending || e.target.closest('audio, a, .rx-chip')) return;
+        pressStart = {x: e.clientX, y: e.clientY};
+        pressTimer = setTimeout(function () {
+            pressTimer = null;
+            suppressClick = true;
+            if (navigator.vibrate) navigator.vibrate(15);
+            if (! selecting) enterSelect(row); else { row.classList.toggle('sel'); syncSel(); }
+        }, 450);
+    });
+
+    function cancelPress() { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } }
+    box.addEventListener('pointermove', function (e) {
+        if (pressTimer && pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10) cancelPress();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(function (ev) { box.addEventListener(ev, cancelPress); });
+    box.addEventListener('contextmenu', function (e) { if (e.target.closest('.msg-row')) e.preventDefault(); });
+
+    box.addEventListener('click', function (e) {
+        if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+
+        const quote = e.target.closest('[data-goto]');
+        if (quote) { e.preventDefault(); goTo(quote.dataset.goto); return; }
+
+        const row = e.target.closest('.msg-row');
+        if (! row || row.dataset.pending) return;
+
+        const chip = e.target.closest('.rx-chip');
+        if (chip && ! selecting) { react(row, chip.dataset.rx); return; }
+
+        if (selecting) {
+            e.preventDefault();
+            e.stopPropagation();
+            row.classList.toggle('sel');
+            syncSel();
+            return;
+        }
+
+        if (e.target.closest('audio, [data-lightbox], a')) return;
+        if (row.dataset.busy) return;
+        openActions(row);
+    }, true);
 
     // Voice notes: record, listen back, then send. The browser only shows the
     // microphone when it can actually record.

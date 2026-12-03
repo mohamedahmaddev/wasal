@@ -43,7 +43,7 @@
                                 <x-icon name="shield" :size="15"/>{{ $user->is_admin ? __('شيل الأدمن') : __('خليه أدمن') }}
                             </button>
                         </form>
-                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('{{ __('تمسح المستخدم ده نهائيًا؟') }}')">
+                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" data-confirm="{{ __('تمسح المستخدم ده نهائيًا؟') }}">
                             @csrf @method('DELETE')
                             <button class="ab" style="background:color-mix(in srgb,var(--like) 16%,transparent);color:var(--like)">
                                 <x-icon name="trash" :size="15"/>{{ __('مسح') }}

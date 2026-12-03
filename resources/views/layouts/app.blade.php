@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/css/wasal.css?v=9">
+    <link rel="stylesheet" href="/css/wasal.css?v=10">
 </head>
 <body>
 @auth
@@ -98,6 +98,62 @@
 function syncThemeIcons(){const l=document.documentElement.dataset.theme==='light';document.querySelectorAll('.theme-moon').forEach(e=>e.style.display=l?'none':'');document.querySelectorAll('.theme-sun').forEach(e=>e.style.display=l?'':'none');}
 function toggleTheme(){const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;localStorage.setItem('theme',n);syncThemeIcons();}
 syncThemeIcons();
+// Styled dialog instead of the browser's confirm(): resolves with the chosen
+// action's value, or null when dismissed. actions: [{label, value, kind}]
+window.wasalDialog = function (opts) {
+    return new Promise(function (resolve) {
+        const wrap = document.createElement('div');
+        wrap.className = 'wd-backdrop' + (opts.sheet ? '' : ' center');
+        const sheet = document.createElement('div');
+        sheet.className = 'wd-sheet';
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        function close(v) { document.removeEventListener('keydown', onKey); wrap.remove(); resolve(v); }
+        function onKey(e) { if (e.key === 'Escape') close(null); }
+        if (opts.title) { const t = document.createElement('div'); t.className = 'wd-title'; t.textContent = opts.title; sheet.appendChild(t); }
+        if (opts.text) { const t = document.createElement('div'); t.className = 'wd-text'; t.textContent = opts.text; sheet.appendChild(t); }
+        if (opts.build) opts.build(sheet, close);
+        const acts = document.createElement('div');
+        acts.className = 'wd-actions';
+        (opts.actions || []).forEach(function (a) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'wd-btn ' + (a.kind || '');
+            b.textContent = a.label;
+            b.addEventListener('click', function () { close(a.value); });
+            acts.appendChild(b);
+        });
+        if (acts.children.length) sheet.appendChild(acts);
+        wrap.appendChild(sheet);
+        wrap.addEventListener('click', function (e) { if (e.target === wrap) close(null); });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(wrap);
+        const first = sheet.querySelector('.wd-btn.danger, .wd-btn.primary, .wd-btn');
+        if (first && ! opts.build) first.focus();
+    });
+};
+
+// Any form marked data-confirm asks first. Capture phase, so it runs before
+// the in-place handlers below; once confirmed it submits again untouched.
+document.addEventListener('submit', async function (e) {
+    const f = e.target;
+    if (! f.matches || ! f.matches('form[data-confirm]') || f.dataset.confirmed) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const ok = await window.wasalDialog({
+        title: f.dataset.confirm,
+        text: f.dataset.confirmText || '',
+        actions: [
+            {label: f.dataset.confirmYes || @json(__('امسح')), value: true, kind: 'danger'},
+            {label: @json(__('إلغاء')), value: false},
+        ],
+    });
+    if (! ok) return;
+    f.dataset.confirmed = '1';
+    if (f.requestSubmit) f.requestSubmit(); else f.submit();
+    setTimeout(function () { delete f.dataset.confirmed; }, 1500);
+}, true);
+
 // Small actions (like, repost, comment) post in the background and update the
 // page in place: nothing here reloads the page.
 function ajaxPost(form) {

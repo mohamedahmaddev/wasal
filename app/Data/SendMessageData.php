@@ -13,6 +13,7 @@ final readonly class SendMessageData
         public ?UploadedFile $audio = null,
         public string $kind = 'text',
         public ?string $clientId = null,
+        public ?int $replyToId = null,
     ) {}
 
     public static function fromRequest(SendMessageRequest $request): self
@@ -29,6 +30,7 @@ final readonly class SendMessageData
             $audio,
             $kind,
             $validated['client_id'] ?? null,
+            isset($validated['reply_to_id']) ? (int) $validated['reply_to_id'] : null,
         );
     }
 }

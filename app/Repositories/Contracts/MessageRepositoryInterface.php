@@ -15,6 +15,8 @@ interface MessageRepositoryInterface
 
     public function after(User $a, User $b, int $afterId): Collection;
 
+    public function changedSince(User $a, User $b, int $uptoId, \Carbon\CarbonInterface $since): Collection;
+
     public function hasConversation(User $a, User $b): bool;
 
     public function lastBetween(User $a, User $b): ?Message;

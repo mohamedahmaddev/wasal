@@ -9,7 +9,7 @@
         @endif
     </div>
     @if(auth()->id() === $comment->user_id || auth()->id() === $post->user_id)
-        <form method="POST" action="{{ route('comments.destroy', $comment) }}" data-comment-delete>
+        <form method="POST" action="{{ route('comments.destroy', $comment) }}" data-comment-delete data-confirm="{{ __('تمسح التعليق؟') }}" data-confirm-text="{{ __('مش هتقدر ترجّعه تاني.') }}">
             @csrf @method('DELETE')
             <button class="muted hover:opacity-70" title="{{ __('مسح') }}" aria-label="{{ __('مسح التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none"><x-icon name="x" :size="15"/></button>
         </form>

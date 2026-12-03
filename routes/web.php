@@ -55,6 +55,8 @@ Route::middleware('auth')->group(function () {
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::get('chat/@{user:username}', [ChatController::class, 'show'])->name('chat.show');
     Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages')->middleware('throttle:60,1');
+    Route::post('chat/@{user:username}/messages/delete', [ChatController::class, 'destroyMany'])->name('chat.delete')->middleware('throttle:30,1');
+    Route::post('chat/@{user:username}/messages/{message}/react', [ChatController::class, 'react'])->whereNumber('message')->name('chat.react')->middleware('throttle:60,1');
     Route::post('chat/@{user:username}', [ChatController::class, 'store'])->name('chat.store')->middleware('throttle:30,1');
 
     Route::post('posts/{post}/like', [LikeController::class, 'toggle'])->name('posts.like')->middleware('throttle:60,1');

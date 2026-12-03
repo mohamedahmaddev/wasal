@@ -39,7 +39,7 @@
                     <a href="{{ route('posts.show', $post) }}" class="ab">
                         <x-icon name="compass" :size="15"/>{{ __('عرض') }}
                     </a>
-                    <form method="POST" action="{{ route('admin.posts.destroy', $post) }}" onsubmit="return confirm('{{ __('تمسح البوست ده؟') }}')">
+                    <form method="POST" action="{{ route('admin.posts.destroy', $post) }}" data-confirm="{{ __('تمسح البوست ده؟') }}">
                         @csrf @method('DELETE')
                         <button class="ab" style="background:color-mix(in srgb,var(--like) 16%,transparent);color:var(--like)">
                             <x-icon name="trash" :size="15"/>{{ __('مسح') }}

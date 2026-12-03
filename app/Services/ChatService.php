@@ -49,12 +49,24 @@ class ChatService
 
     public function send(User $sender, User $receiver, SendMessageData $data): Message
     {
+        // A reply can only quote a message from this same conversation.
+        $replyId = $data->replyToId;
+        if ($replyId) {
+            $quoted = Message::query()->find($replyId);
+            $inThread = $quoted && (
+                ($quoted->sender_id === $sender->id && $quoted->receiver_id === $receiver->id)
+                || ($quoted->sender_id === $receiver->id && $quoted->receiver_id === $sender->id)
+            );
+            $replyId = $inThread ? $quoted->id : null;
+        }
+
         $message = $this->messages->create([
             'sender_id' => $sender->id,
             'receiver_id' => $receiver->id,
             'body' => $data->kind === 'text' ? $data->body : null,
             'kind' => $data->kind,
             'client_id' => $data->clientId,
+            'reply_to_id' => $replyId,
             'image' => $this->media->store($data->image, 'chat'),
             'audio' => $this->media->store($data->audio, 'chat/voice'),
         ]);

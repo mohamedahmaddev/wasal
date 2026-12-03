@@ -6,12 +6,41 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'audio', 'kind', 'client_id', 'read_at'])]
+#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'audio', 'kind', 'client_id', 'reply_to_id', 'read_at'])]
 class Message extends Model
 {
     protected function casts(): array
     {
-        return ['read_at' => 'datetime'];
+        return ['read_at' => 'datetime', 'deleted_at' => 'datetime'];
+    }
+
+    public function reactions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(MessageReaction::class);
+    }
+
+    public function replyTo(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reply_to_id');
+    }
+
+    /** A short text for the quote above a reply and for the chat list. */
+    public function snippet(): string
+    {
+        if ($this->deleted_at) {
+            return __('رسالة اتمسحت');
+        }
+        if ($this->kind === 'like') {
+            return '👍';
+        }
+        if ($this->kind === 'voice') {
+            return '🎤 '.__('رسالة صوتية');
+        }
+        if ($this->body) {
+            return \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $this->body), 80);
+        }
+
+        return '📷 '.__('صورة');
     }
 
     public function sender(): BelongsTo

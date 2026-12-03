@@ -40,7 +40,7 @@
                     <button type="button" class="story-tap prev" data-dir="-1" aria-label="{{ __('السابق') }}"></button>
                     <button type="button" class="story-tap next" data-dir="1" aria-label="{{ __('التالي') }}"></button>
                     @if(auth()->id() === $story->user_id)
-                        <form method="POST" action="{{ route('stories.destroy', $story) }}" class="story-del">
+                        <form method="POST" action="{{ route('stories.destroy', $story) }}" class="story-del" data-confirm="{{ __('تمسح الستوري؟') }}">
                             @csrf @method('DELETE')
                             <button class="story-del-btn" title="{{ __('مسح') }}"><x-icon name="trash" :size="16"/></button>
                         </form>

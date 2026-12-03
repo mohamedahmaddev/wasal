@@ -14,21 +14,31 @@ class MessageRepository implements MessageRepositoryInterface
         return Message::create($attributes);
     }
 
+    /** Messages between two people that $a has not deleted for themselves. */
+    private function between(User $a, User $b)
+    {
+        return Message::query()
+            ->where(function ($q) use ($a, $b) {
+                $q->where(fn ($m) => $m->where('sender_id', $a->id)->where('receiver_id', $b->id)->where('hidden_for_sender', false))
+                    ->orWhere(fn ($m) => $m->where('sender_id', $b->id)->where('receiver_id', $a->id)->where('hidden_for_receiver', false));
+            });
+    }
+
     public function conversation(User $a, User $b, int $limit = 200): Collection
     {
-        return Message::with('sender')
-            ->where(fn ($q) => $q->where('sender_id', $a->id)->where('receiver_id', $b->id))
-            ->orWhere(fn ($q) => $q->where('sender_id', $b->id)->where('receiver_id', $a->id))
-            ->oldest()->limit($limit)->get();
+        return $this->between($a, $b)->with(['sender', 'reactions', 'replyTo'])->oldest('id')->limit($limit)->get();
     }
 
     public function after(User $a, User $b, int $afterId): Collection
     {
-        return Message::with('sender')
-            ->where('id', '>', $afterId)
-            ->where(fn ($q) => $q->where('sender_id', $a->id)->where('receiver_id', $b->id))
-            ->orWhere(fn ($q) => $q->where('id', '>', $afterId)->where('sender_id', $b->id)->where('receiver_id', $a->id))
-            ->oldest()->get();
+        return $this->between($a, $b)->with(['sender', 'reactions', 'replyTo'])->where('id', '>', $afterId)->oldest('id')->get();
+    }
+
+    /** Older messages that changed (reaction, delete, read receipt) since a time. */
+    public function changedSince(User $a, User $b, int $uptoId, \Carbon\CarbonInterface $since): Collection
+    {
+        return $this->between($a, $b)->with(['sender', 'reactions', 'replyTo'])
+            ->where('id', '<=', $uptoId)->where('updated_at', '>=', $since)->oldest('id')->get();
     }
 
     public function hasConversation(User $a, User $b): bool
@@ -40,9 +50,7 @@ class MessageRepository implements MessageRepositoryInterface
 
     public function lastBetween(User $a, User $b): ?Message
     {
-        return Message::where(fn ($q) => $q->where('sender_id', $a->id)->where('receiver_id', $b->id))
-            ->orWhere(fn ($q) => $q->where('sender_id', $b->id)->where('receiver_id', $a->id))
-            ->latest()->first();
+        return $this->between($a, $b)->latest('id')->first();
     }
 
     public function markRead(User $from, User $to): void

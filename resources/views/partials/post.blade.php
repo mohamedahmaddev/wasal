@@ -15,7 +15,7 @@
             </div>
         </a>
         @if(auth()->id() === $post->user_id)
-            <form method="POST" action="{{ route('posts.destroy', $post) }}" onsubmit="return confirm('{{ __('تمسح البوست؟') }}')">
+            <form method="POST" action="{{ route('posts.destroy', $post) }}" data-confirm="{{ __('تمسح البوست؟') }}" data-confirm-text="{{ __('هيتمسح معاه التعليقات واللايكات.') }}">
                 @csrf @method('DELETE')
                 <button class="ib" style="color:#fb7185;width:38px;height:38px" title="{{ __('مسح') }}"><x-icon name="trash" :size="18"/></button>
             </form>

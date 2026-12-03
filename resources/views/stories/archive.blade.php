@@ -35,7 +35,7 @@
                         <span class="text-[10px]" style="color:rgba(255,255,255,.9)!important">{{ $story->created_at->diffForHumans() }}</span>
                     </div>
 
-                    <form method="POST" action="{{ route('stories.destroy', $story) }}" data-story-delete style="position:absolute;top:8px;inset-inline-end:8px">
+                    <form method="POST" action="{{ route('stories.destroy', $story) }}" data-story-delete data-confirm="{{ __('تمسح الستوري؟') }}" style="position:absolute;top:8px;inset-inline-end:8px">
                         @csrf @method('DELETE')
                         <button class="ib" style="width:36px;height:36px;background:rgba(0,0,0,.45);color:#fff" title="{{ __('مسح') }}"><x-icon name="trash" :size="15"/></button>
                     </form>
