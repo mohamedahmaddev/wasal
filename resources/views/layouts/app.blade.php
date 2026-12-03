@@ -183,7 +183,7 @@ const FOLLOW_OFF = @json(__('إلغاء المتابعة'));
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     const d = f.dataset;
-    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined) return;
+    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.storyDelete === undefined) return;
 
     e.preventDefault();
 
@@ -274,6 +274,18 @@ document.addEventListener('submit', async function (e) {
             return;
         }
         input.focus();
+        return;
+    }
+
+    if (d.storyDelete !== undefined) {
+        const card = f.closest('article');
+        try {
+            const res = await ajaxPost(f);
+            if (res.ok || res.redirected) {
+                if (card) card.remove();
+                if (! document.querySelector('[data-story-delete]')) location.reload();
+            }
+        } catch (err) {}
         return;
     }
 
