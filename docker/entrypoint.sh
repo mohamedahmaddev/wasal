@@ -58,16 +58,29 @@ php artisan db:seed --force
 php artisan storage:link 2>/dev/null || true
 
 # In-process queue worker: the free Render instance has no cron or worker service,
-# so the worker runs beside the web server and dies with the container.
-php artisan queue:work --tries=3 --sleep=2 --max-time=3600 &
+# so the worker runs beside the web server and dies with the container. It is
+# wrapped in a loop because --max-time makes it exit after an hour on purpose
+# (that keeps memory flat); without the loop queued jobs would pile up until the
+# next restart.
+( while true; do
+    php artisan queue:work --tries=3 --sleep=2 --max-time=3600 || true
+    sleep 2
+  done ) &
 QUEUE_PID=$!
 
 # Laravel runs on 8000 behind nginx; Reverb holds the websocket port 8080. nginx
-# is the only process bound to $PORT, which is what Render exposes.
-php artisan serve --host=127.0.0.1 --port=8000 &
+# is the only process bound to $PORT, which is what Render exposes. Both get the
+# same restart loop so a crashed process cannot take the site down quietly.
+( while true; do
+    php artisan serve --host=127.0.0.1 --port=8000 || true
+    sleep 1
+  done ) &
 SERVE_PID=$!
 
-php artisan reverb:start --host=127.0.0.1 --port=8080 &
+( while true; do
+    php artisan reverb:start --host=127.0.0.1 --port=8080 || true
+    sleep 1
+  done ) &
 REVERB_PID=$!
 
 envsubst '${PORT}' < docker/nginx.conf.template > /etc/nginx/nginx.conf
