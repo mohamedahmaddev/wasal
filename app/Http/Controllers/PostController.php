@@ -2,34 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Hashtag;
+use App\Http\Requests\StorePostRequest;
+use App\Services\PostService;
 use App\Models\Post;
-use App\Notifications\SocialActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
 
 class PostController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(StorePostRequest $request, PostService $posts): RedirectResponse
     {
-        $validated = $request->validate([
-            'body' => ['required', 'string', 'max:2000'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
-        ]);
-
-        $path = $request->hasFile('image')
-            ? $request->file('image')->store('posts', 'public')
-            : null;
-
-        $post = $request->user()->posts()->create([
-            'body' => $validated['body'],
-            'image' => $path,
-        ]);
-
-        $tagIds = collect(Post::extractHashtags($validated['body']))
-            ->map(fn (string $tag) => Hashtag::firstOrCreate(['name' => $tag])->id);
-        $post->hashtags()->sync($tagIds);
+        $posts->create($request->user(), $request->validated()['body'], $request->file('image'));
 
         return back()->with('status', __('البوست اتنشر ✅'));
     }
@@ -41,46 +25,18 @@ class PostController extends Controller
         return view('posts.show', compact('post'));
     }
 
-    public function repost(Request $request, Post $post): RedirectResponse
+    public function repost(Request $request, Post $post, PostService $posts): RedirectResponse
     {
-        // Reposts always point at the original post.
-        if ($post->repost_of_id) {
-            $post = $post->repostOf;
-        }
+        $result = $posts->toggleRepost($request->user(), $post);
 
-        $existing = Post::where('user_id', $request->user()->id)->where('repost_of_id', $post->id)->first();
-
-        if ($existing) {
-            $existing->delete();
-
-            return back()->with('status', __('شيلت الريبوست.'));
-        }
-
-        abort_if($post->user_id === $request->user()->id, 422, __('مينفعش تعمل ريبوست لبوستك.'));
-
-        Post::create([
-            'user_id' => $request->user()->id,
-            'body' => '',
-            'repost_of_id' => $post->id,
-        ]);
-
-        $post->user->notify(new SocialActivity(
-            message: __(':name عمل ريبوست للبوست بتاعك 🔁', ['name' => $request->user()->name]),
-            url: route('posts.show', $post),
-        ));
-
-        return back()->with('status', __('عملت ريبوست 🔁'));
+        return back()->with('status', $result === 'removed' ? __('شيلت الريبوست.') : __('عملت ريبوست 🔁'));
     }
 
-    public function destroy(Request $request, Post $post): RedirectResponse
+    public function destroy(Request $request, Post $post, PostService $posts): RedirectResponse
     {
-        abort_unless($post->user_id === $request->user()->id, 403);
+        Gate::authorize('delete', $post);
 
-        if ($post->image) {
-            Storage::disk('public')->delete($post->image);
-        }
-
-        $post->delete();
+        $posts->delete($post);
 
         return back()->with('status', __('البوست اتمسح.'));
     }

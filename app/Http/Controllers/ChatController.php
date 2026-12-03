@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SendMessageRequest;
 use App\Models\Message;
+use App\Services\ChatService;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,28 +74,16 @@ class ChatController extends Controller
         return view('partials.messages', ['messages' => $messages, 'me' => $me]);
     }
 
-    public function store(Request $request, User $user): RedirectResponse
+    public function store(SendMessageRequest $request, User $user, ChatService $chat): RedirectResponse
     {
         $me = $request->user();
         abort_if($me->id === $user->id, 404);
 
         abort_unless($me->canMessage($user), 403);
 
-        $validated = $request->validate([
-            'body' => ['nullable', 'string', 'max:2000', 'required_without:image'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120', 'required_without:body'],
-        ]);
+        $validated = $request->validated();
 
-        $path = $request->hasFile('image')
-            ? $request->file('image')->store('chat', 'public')
-            : null;
-
-        Message::create([
-            'sender_id' => $me->id,
-            'receiver_id' => $user->id,
-            'body' => $validated['body'] ?? null,
-            'image' => $path,
-        ]);
+        $chat->send($me, $user, $validated, $request->file('image'));
 
         return back();
     }

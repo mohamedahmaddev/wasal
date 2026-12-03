@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Notifications\SocialActivity;
+use App\Services\InteractionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class FollowController extends Controller
 {
-    public function toggle(Request $request, User $user): RedirectResponse
+    public function toggle(Request $request, User $user, InteractionService $interactions): RedirectResponse
     {
         $me = $request->user();
 
@@ -19,16 +19,7 @@ class FollowController extends Controller
             return back()->with('status', __('مش متاح.'));
         }
 
-        if ($me->isFollowing($user)) {
-            $me->following()->detach($user->id);
-        } else {
-            $me->following()->attach($user->id);
-
-            $user->notify(new SocialActivity(
-                message: __(':name بدأ يتابعك ✨', ['name' => $me->name]),
-                url: route('profile.show', $me),
-            ));
-        }
+        $interactions->toggleFollow($me, $user);
 
         return back();
     }

@@ -15,20 +15,6 @@
     $isAr = app()->getLocale() === 'ar';
 @endphp
 @auth
-@php
-    $unreadMessages = \App\Models\Message::where('receiver_id', auth()->id())->whereNull('read_at')->count();
-    $unreadNotes = auth()->user()->unreadNotifications->count();
-    $cur = request()->route()?->getName() ?? '';
-    $nav = [
-        ['feed', 'home', $cur === 'feed', 0],
-        ['explore', 'compass', $cur === 'explore' || $cur === 'search' || str_starts_with($cur, 'hashtags'), 0],
-        ['chat.index', 'chat', str_starts_with($cur, 'chat'), $unreadMessages],
-        ['notifications', 'bell', $cur === 'notifications', $unreadNotes],
-        [null, 'user', str_starts_with($cur, 'profile') || str_starts_with($cur, 'stories'), 0],
-    ];
-    $trending = \App\Models\Hashtag::withCount('posts')->orderByDesc('posts_count')->limit(6)->get();
-    $suggest = \App\Models\User::where('id', '!=', auth()->id())->whereNotIn('id', auth()->user()->following()->pluck('users.id'))->inRandomOrder()->limit(4)->get();
-@endphp
 <header class="topbar px-3 mb-4">
     <div class="glass pill desk">
         @foreach($nav as [$r, $ic, $on, $n])

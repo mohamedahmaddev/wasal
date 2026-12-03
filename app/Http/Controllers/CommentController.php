@@ -2,41 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreCommentRequest;
+use App\Events\CommentPosted;
 use App\Models\Comment;
 use App\Models\Post;
-use App\Notifications\SocialActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CommentController extends Controller
 {
-    public function store(Request $request, Post $post): RedirectResponse
+    public function store(StoreCommentRequest $request, Post $post): RedirectResponse
     {
-        $validated = $request->validate([
-            'body' => ['required', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
-        $post->comments()->create([
+        $comment = $post->comments()->create([
             'user_id' => $request->user()->id,
             'body' => $validated['body'],
         ]);
 
-        if ($post->user_id !== $request->user()->id) {
-            $post->user->notify(new SocialActivity(
-                message: __(':name علّق على البوست بتاعك 💬', ['name' => $request->user()->name]),
-                url: route('posts.show', $post),
-            ));
-        }
+        CommentPosted::dispatch($comment, $request->user());
 
         return back();
     }
 
     public function destroy(Request $request, Comment $comment): RedirectResponse
     {
-        abort_unless(
-            $comment->user_id === $request->user()->id || $comment->post->user_id === $request->user()->id,
-            403
-        );
+        Gate::authorize('delete', $comment);
 
         $comment->delete();
 

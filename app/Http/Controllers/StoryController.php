@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreStoryRequest;
 use App\Models\Story;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -28,12 +30,9 @@ class StoryController extends Controller
         return view('stories.archive', ['stories' => $stories]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreStoryRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120', 'required_without:body'],
-            'body' => ['nullable', 'string', 'max:500', 'required_without:image'],
-        ]);
+        $validated = $request->validated();
 
         $path = $request->hasFile('image')
             ? $request->file('image')->store('stories', 'public')
@@ -49,7 +48,7 @@ class StoryController extends Controller
 
     public function destroy(Request $request, Story $story): RedirectResponse
     {
-        abort_unless($story->user_id === $request->user()->id, 403);
+        Gate::authorize('delete', $story);
 
         if ($story->image) {
             Storage::disk('public')->delete($story->image);
