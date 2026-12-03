@@ -20,11 +20,13 @@
         <button id="voice-send" type="button" class="ib grad" style="color:var(--onacc)" title="{{ __('ابعت') }}"><x-icon name="send" :size="18"/></button>
     </div>
 
+    <div id="img-tray" class="hidden p-3 flex gap-3 overflow-x-auto" style="border-top:1px solid var(--line)"></div>
+
     <form id="send-form" method="POST" action="{{ route('chat.store', $partner) }}" enctype="multipart/form-data" class="p-3 flex gap-2 items-center" style="border-top:1px solid var(--line)">
         @csrf
         <button id="mic-btn" type="button" class="ib" style="display:none" title="{{ __('تسجيل صوتي') }}"><x-icon name="mic" :size="20"/></button>
         <label class="ib cursor-pointer" title="{{ __('صورة') }}"><x-icon name="image" :size="20"/>
-            <input id="send-image" type="file" name="image" accept="image/*" class="hidden">
+            <input id="send-image" type="file" accept="image/*" multiple class="hidden">
         </label>
         <input name="body" autocomplete="off" placeholder="{{ __('اكتب رسالة...') }}" class="flex-1" style="border-radius:999px">
         <button id="send-btn" type="submit" class="ib grad" style="color:var(--onacc)" title="{{ __('ابعت') }}" aria-label="{{ __('ابعت') }}">
@@ -48,9 +50,26 @@
     const IDLE_MAX = 60000;           // backoff ceiling when nothing arrives
     const SAFETY = 60000;             // slow safety poll while the socket is healthy
 
+    // Pending bubbles (sent, not yet confirmed) live at the very end and are
+    // never counted as the newest server message.
+    function confirmed() { return box.querySelectorAll('[data-msg-id]:not([data-pending])'); }
+
     function newestId() {
-        const nodes = box.querySelectorAll('[data-msg-id]');
-        return nodes.length ? parseInt(nodes[nodes.length - 1].dataset.msgId, 10) : 0;
+        let max = 0;
+        confirmed().forEach(function (n) { max = Math.max(max, parseInt(n.dataset.msgId, 10) || 0); });
+        return max;
+    }
+
+    // Server ids are the order of truth. A confirmed bubble goes before the
+    // first confirmed bubble with a bigger id, and always before pending ones.
+    function insertSorted(node) {
+        const id = parseInt(node.dataset.msgId, 10);
+        let before = null;
+        for (const n of box.children) {
+            if (n.dataset.pending) { before = n; break; }
+            if (n.dataset.msgId && parseInt(n.dataset.msgId, 10) > id) { before = n; break; }
+        }
+        box.insertBefore(node, before);
     }
 
     // The conversation ships with the page, so the poller only has to ask for
@@ -86,8 +105,9 @@
         setTimeout(pin, 900);
     }
 
-    // A message can arrive twice: your own send and a poll that was already in
-    // flight both bring it back. Adding by id means the page shows it once.
+    // A message can arrive twice: the reply to your own send and a poll that was
+    // already in flight both bring it back. The client id matches it to the
+    // pending bubble, the server id keeps it from showing twice.
     function append(html, force) {
         const stick = force || pinned;
         const rows = document.createElement('div');
@@ -95,8 +115,14 @@
 
         let added = false;
         rows.querySelectorAll('[data-msg-id]').forEach(function (node) {
-            if (box.querySelector('[data-msg-id="' + node.dataset.msgId + '"]')) return;
-            box.appendChild(node);
+            if (box.querySelector('[data-msg-id="' + node.dataset.msgId + '"]:not([data-pending])')) {
+                if (node.dataset.clientId) dropPending(node.dataset.clientId);
+                return;
+            }
+            const cid = node.dataset.clientId;
+            const pending = cid ? box.querySelector('[data-pending][data-client-id="' + cid + '"]') : null;
+            if (pending) pending.remove();
+            insertSorted(node);
             added = true;
         });
 
@@ -104,6 +130,11 @@
 
         if (stick) scrollDown(true);
         else jump.classList.remove('hidden');   // a new message waits below
+    }
+
+    function dropPending(cid) {
+        const p = box.querySelector('[data-pending][data-client-id="' + cid + '"]');
+        if (p) p.remove();
     }
 
     jump.addEventListener('click', function () { scrollDown(true); });
@@ -181,22 +212,33 @@
         }
     });
 
-    // Sending: post in the background and drop the message into the list, so the
-    // page never reloads and the scroll position stays where it was.
+    // Sending is optimistic: the bubble appears the moment you press send, in a
+    // pending state. A queue posts them one at a time so the server ids come out
+    // in the order you sent; each post carries a client id, so a retry or a poll
+    // that returns the message first never makes a duplicate.
     const form = document.getElementById('send-form');
     const input = form.querySelector('[name=body]');
-    const file = form.querySelector('[name=image]');
+    const file = document.getElementById('send-image');
+    const tray = document.getElementById('img-tray');
     const button = document.getElementById('send-btn');
     const icoSend = document.getElementById('ico-send');
     const icoLike = document.getElementById('ico-like');
+    const csrf = form.querySelector('[name=_token]').value;
     const LIKE_TITLE = @json(__('إعجاب'));
     const SEND_TITLE = @json(__('ابعت'));
-    let sending = false;
+    const CAPTION = @json(__('اكتب تعليق...'));
+    const REMOVE = @json(__('شيل'));
+    const RETRY = @json(__('جرّب تاني'));
+    const FAILED = @json(__('ما اتبعتتش'));
+    let trayItems = [];               // images picked but not sent yet
+    const queue = [];
+    let running = false;
+    let seq = 0;
 
     // An empty box sends a thumbs-up, like Messenger: the button swaps between
     // the two as soon as there is something to send.
     function isLike() {
-        return ! input.value.trim() && ! file.files.length;
+        return ! input.value.trim() && ! trayItems.length;
     }
 
     function syncButton() {
@@ -210,50 +252,201 @@
     input.addEventListener('input', syncButton);
     syncButton();
 
-    async function submitMessage(data) {
-        if (sending) return;               // one send at a time: double taps are ignored
+    // Tapping send must not steal focus: a like should not raise the keyboard,
+    // and a typed message keeps it up.
+    button.addEventListener('mousedown', function (e) { e.preventDefault(); });
 
-        sending = true;
-        button.disabled = true;
-
-        try {
-            const res = await fetch(form.action, {
-                method: 'POST',
-                body: data,
-                headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
-            });
-
-            if (res.ok) {
-                const payload = await res.json();
-                append(payload.html, true);     // sending always follows your own message
-                lastId = Math.max(lastId, parseInt(payload.id, 10) || 0);
-                input.value = '';               // the box empties itself after sending
-                file.value = '';
-                if (voiceBlob === null) resetVoice();
-            } else if (res.status !== 422) {
-                // Anything unexpected falls back to a normal submit: the message
-                // must never disappear silently.
-                form.submit();
-                return;
-            }
-        } catch (e) {
-            form.submit();
-            return;
-        } finally {
-            sending = false;
-            button.disabled = false;
-            syncButton();
-        }
-
-        input.focus();                      // ready for the next message
+    function newClientId() {
+        seq += 1;
+        return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + seq;
     }
+
+    function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text) n.textContent = text;
+        return n;
+    }
+
+    function pendingNode(item) {
+        const row = el('div', 'flex justify-end');
+        row.dataset.msgId = '999999999999';
+        row.dataset.pending = '1';
+        row.dataset.clientId = item.clientId;
+        const bubble = el('div', 'bubble me');
+        bubble.style.opacity = '.65';
+        if (item.image) {
+            const img = el('img', 'rounded-2xl max-w-full mb-1');
+            img.src = URL.createObjectURL(item.image);
+            bubble.appendChild(img);
+        }
+        if (item.kind === 'voice' && item.audio) {
+            const au = el('audio');
+            au.controls = true;
+            au.src = URL.createObjectURL(item.audio);
+            au.style.cssText = 'max-width:220px;height:36px';
+            bubble.appendChild(au);
+        } else if (item.kind === 'like') {
+            const l = el('div', '', '👍');
+            l.style.cssText = 'font-size:26px;line-height:1.1';
+            bubble.appendChild(l);
+        } else if (item.body) {
+            bubble.appendChild(el('div', 'whitespace-pre-line', item.body));
+        }
+        const meta = el('div', 'text-[10px] mt-1 opacity-70 flex items-center gap-1', '🕓');
+        meta.dir = 'ltr';
+        meta.className += ' pending-meta';
+        bubble.appendChild(meta);
+        row.appendChild(bubble);
+        item.node = row;
+        return row;
+    }
+
+    function markFailed(item) {
+        const meta = item.node.querySelector('.pending-meta');
+        item.node.firstChild.style.opacity = '1';
+        item.node.firstChild.style.outline = '1px solid #f87171';
+        meta.textContent = '';
+        meta.appendChild(el('span', '', '⚠ ' + FAILED));
+        const retry = el('button', '', '↻');
+        retry.type = 'button';
+        retry.title = RETRY;
+        retry.style.cssText = 'font-size:16px;padding:0 6px;min-width:32px;min-height:28px';
+        retry.addEventListener('click', function () {
+            item.node.firstChild.style.outline = '';
+            item.node.firstChild.style.opacity = '.65';
+            meta.textContent = '🕓';
+            enqueue(item, true);
+        });
+        meta.appendChild(retry);
+        const drop = el('button', '', '✕');
+        drop.type = 'button';
+        drop.title = REMOVE;
+        drop.style.cssText = 'font-size:14px;padding:0 6px;min-width:32px;min-height:28px';
+        drop.addEventListener('click', function () { item.node.remove(); });
+        meta.appendChild(drop);
+    }
+
+    function buildData(item) {
+        const d = new FormData();
+        d.set('_token', csrf);
+        d.set('client_id', item.clientId);
+        if (item.kind === 'like') d.set('kind', 'like');
+        if (item.kind === 'voice') { d.set('kind', 'voice'); d.set('audio', item.audio, 'voice.webm'); }
+        if (item.body) d.set('body', item.body);
+        if (item.image) d.set('image', item.image);
+        return d;
+    }
+
+    async function run() {
+        if (running) return;
+        running = true;
+        while (queue.length) {
+            const item = queue.shift();
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    body: buildData(item),
+                    headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+                });
+                if (! res.ok) throw new Error('http ' + res.status);
+                const payload = await res.json();
+                append(payload.html, true);          // swaps the pending bubble for the real one
+                dropPending(item.clientId);
+                lastId = Math.max(lastId, newestId());
+            } catch (e) {
+                markFailed(item);
+            }
+        }
+        running = false;
+    }
+
+    function enqueue(item, retry) {
+        if (! retry) {
+            box.appendChild(pendingNode(item));
+            scrollDown(true);
+        }
+        queue.push(item);
+        run();
+    }
+
+    // Image tray: preview every picked image with its own caption before sending.
+    function renderTray() {
+        tray.textContent = '';
+        tray.classList.toggle('hidden', ! trayItems.length);
+        trayItems.forEach(function (t, i) {
+            const card = el('div', 'flex flex-col gap-1 shrink-0');
+            card.style.width = '120px';
+            const wrap = el('div', '');
+            wrap.style.cssText = 'position:relative;width:120px;height:120px';
+            const img = el('img', 'rounded-2xl');
+            img.src = t.url;
+            img.style.cssText = 'width:120px;height:120px;object-fit:cover';
+            const x = el('button', 'ib', '✕');
+            x.type = 'button';
+            x.title = REMOVE;
+            x.style.cssText = 'position:absolute;top:4px;inset-inline-end:4px;width:28px;height:28px;font-size:13px;background:rgba(0,0,0,.6);color:#fff';
+            x.addEventListener('click', function () {
+                URL.revokeObjectURL(t.url);
+                trayItems.splice(i, 1);
+                renderTray();
+                syncButton();
+            });
+            wrap.appendChild(img);
+            wrap.appendChild(x);
+            const cap = el('input', '');
+            cap.placeholder = CAPTION;
+            cap.value = t.caption;
+            cap.maxLength = 2000;
+            cap.style.cssText = 'width:120px;font-size:13px;padding:.35rem .6rem;border-radius:12px';
+            cap.addEventListener('input', function () { t.caption = cap.value; });
+            card.appendChild(wrap);
+            card.appendChild(cap);
+            tray.appendChild(card);
+        });
+    }
+
+    file.addEventListener('change', function () {
+        Array.from(file.files).slice(0, 10 - trayItems.length).forEach(function (f) {
+            trayItems.push({file: f, url: URL.createObjectURL(f), caption: ''});
+        });
+        file.value = '';
+        renderTray();
+        syncButton();
+    });
 
     form.addEventListener('submit', function (event) {
         event.preventDefault();
 
-        const data = new FormData(form);
-        if (isLike()) data.set('kind', 'like');
-        submitMessage(data);
+        const text = input.value.trim();
+
+        if (trayItems.length) {
+            // One image: the message box doubles as its caption.
+            if (trayItems.length === 1 && ! trayItems[0].caption.trim() && text) {
+                trayItems[0].caption = text;
+            }
+            const usedText = trayItems.length === 1 && trayItems[0].caption.trim() === text;
+
+            trayItems.forEach(function (t) {
+                enqueue({clientId: newClientId(), kind: 'text', body: t.caption.trim() || null, image: t.file});
+                URL.revokeObjectURL(t.url);
+            });
+            trayItems = [];
+            renderTray();
+
+            if (text && ! usedText) enqueue({clientId: newClientId(), kind: 'text', body: text});
+        } else if (text) {
+            enqueue({clientId: newClientId(), kind: 'text', body: text});
+        } else {
+            enqueue({clientId: newClientId(), kind: 'like'});   // a like never touches the input
+            input.value = '';
+            syncButton();
+            return;
+        }
+
+        input.value = '';
+        syncButton();
+        input.focus();                        // typing flow: keyboard stays up
     });
 
     // Voice notes: record, listen back, then send. The browser only shows the
@@ -312,19 +505,9 @@
     voiceSend.addEventListener('click', function () {
         if (! voiceBlob) return;
 
-        const data = new FormData(form);
-        data.set('kind', 'voice');
-        data.set('audio', voiceBlob, 'voice.webm');
+        const blob = voiceBlob;
         resetVoice();
-        submitMessage(data);
-    });
-
-    // Picking an image submits straight away, through the same background path.
-    file.addEventListener('change', function () {
-        syncButton();
-        if (! file.files.length) return;
-        if (form.requestSubmit) form.requestSubmit();
-        else form.submit();
+        enqueue({clientId: newClientId(), kind: 'voice', audio: blob});
     });
 
     if (document.readyState === 'loading') {

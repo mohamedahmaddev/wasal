@@ -83,8 +83,12 @@ class ChatController extends Controller
 
         $data = SendMessageData::fromRequest($request);
 
-        $message = $chat->recentDuplicate($me, $user, $data->body, $data->kind)
-            ?? $chat->send($me, $user, $data);
+        // A client id makes a send idempotent: a retry after a dropped reply
+        // returns the stored message instead of creating a second one. Without
+        // one (old clients), the short duplicate window still applies.
+        $message = $data->clientId
+            ? ($chat->byClientId($me, $data->clientId) ?? $chat->send($me, $user, $data))
+            : ($chat->recentDuplicate($me, $user, $data->body, $data->kind) ?? $chat->send($me, $user, $data));
 
         // Sending used to redirect, which reloaded the whole chat page. The page
         // now posts in the background and gets back just this message's markup.
@@ -92,6 +96,7 @@ class ChatController extends Controller
             return response()->json([
                 'html' => view('partials.message', ['message' => $message, 'me' => $me])->render(),
                 'id' => $message->id,
+                'client_id' => $message->client_id,
             ]);
         }
 

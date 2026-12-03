@@ -42,6 +42,11 @@ class ChatService
             ->first();
     }
 
+    public function byClientId(User $sender, string $clientId): ?Message
+    {
+        return Message::query()->where('sender_id', $sender->id)->where('client_id', $clientId)->first();
+    }
+
     public function send(User $sender, User $receiver, SendMessageData $data): Message
     {
         $message = $this->messages->create([
@@ -49,6 +54,7 @@ class ChatService
             'receiver_id' => $receiver->id,
             'body' => $data->kind === 'text' ? $data->body : null,
             'kind' => $data->kind,
+            'client_id' => $data->clientId,
             'image' => $this->media->store($data->image, 'chat'),
             'audio' => $this->media->store($data->audio, 'chat/voice'),
         ]);

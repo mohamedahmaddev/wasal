@@ -153,4 +153,35 @@ class ChatSendTest extends TestCase
             ->postJson('/posts/'.$post->id.'/comments', [])
             ->assertStatus(422);
     }
+
+    public function test_same_client_id_is_stored_once_and_identical_texts_with_new_ids_are_both_kept(): void
+    {
+        [$me, $partner] = [\App\Models\User::factory()->create(), \App\Models\User::factory()->create()];
+        $url = '/chat/@'.$partner->username;
+
+        $first = $this->actingAs($me)->postJson($url, ['body' => 'هاي', 'client_id' => 'c1'])->json();
+        $retry = $this->actingAs($me)->postJson($url, ['body' => 'هاي', 'client_id' => 'c1'])->json();
+        $this->actingAs($me)->postJson($url, ['body' => 'هاي', 'client_id' => 'c2']);
+
+        $this->assertSame($first['id'], $retry['id']);
+        $this->assertSame('c1', $first['client_id']);
+        $this->assertSame(2, \App\Models\Message::count());
+    }
+
+    public function test_image_goes_with_its_caption_and_markup_carries_the_client_id(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        [$me, $partner] = [\App\Models\User::factory()->create(), \App\Models\User::factory()->create()];
+
+        $res = $this->actingAs($me)->post('/chat/@'.$partner->username, [
+            'body' => 'صورة الجبل',
+            'client_id' => 'img1',
+            'image' => \Illuminate\Http\UploadedFile::fake()->image('a.jpg', 100, 100),
+        ], ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+
+        $m = \App\Models\Message::first();
+        $this->assertSame('صورة الجبل', $m->body);
+        $this->assertNotNull($m->image);
+        $this->assertStringContainsString('data-client-id="img1"', $res->json('html'));
+    }
 }

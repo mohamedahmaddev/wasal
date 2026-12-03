@@ -12,6 +12,7 @@ final readonly class SendMessageData
         public ?UploadedFile $image = null,
         public ?UploadedFile $audio = null,
         public string $kind = 'text',
+        public ?string $clientId = null,
     ) {}
 
     public static function fromRequest(SendMessageRequest $request): self
@@ -27,6 +28,7 @@ final readonly class SendMessageData
             $request->file('image'),
             $audio,
             $kind,
+            $validated['client_id'] ?? null,
         );
     }
 }
