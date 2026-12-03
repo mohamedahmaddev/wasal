@@ -136,7 +136,6 @@ class MediaService
             $small = imagescale($image, (int) round($width * $scale), (int) round($height * $scale), IMG_BICUBIC);
 
             if ($small) {
-                imagedestroy($image);
                 $image = $small;
             }
         }
@@ -150,7 +149,6 @@ class MediaService
         };
 
         $encoded = (string) ob_get_clean();
-        imagedestroy($image);
 
         if (! $ok || $encoded === '') {
             return [$bytes, $mime, $extension];
