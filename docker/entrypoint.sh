@@ -13,4 +13,10 @@ php artisan migrate --force
 php artisan db:seed --force
 php artisan storage:link 2>/dev/null || true
 
+# In-process queue worker: the free Render instance has no cron or worker service,
+# so the worker runs beside the web server and dies with the container.
+php artisan queue:work --tries=3 --sleep=2 --max-time=3600 &
+QUEUE_PID=$!
+trap 'kill "$QUEUE_PID" 2>/dev/null || true' EXIT
+
 exec php artisan serve --host=0.0.0.0 --port="${PORT:-8000}"

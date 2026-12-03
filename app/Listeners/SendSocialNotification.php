@@ -8,12 +8,15 @@ use App\Events\PostReposted;
 use App\Events\UserFollowed;
 use App\Models\User;
 use App\Notifications\SocialActivity;
+use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
  * Turns domain events into the database notifications users see in the bell.
  * Kept out of controllers so the interaction itself stays a single service call.
+ * Queued on the database driver; the container entrypoint runs a worker next to
+ * the web server, so nothing has to wait for the notification to be written.
  */
-class SendSocialNotification
+class SendSocialNotification implements ShouldQueue
 {
     public function handle(PostLiked|CommentPosted|PostReposted|UserFollowed $event): void
     {
