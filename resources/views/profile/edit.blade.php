@@ -27,10 +27,19 @@
         <div>
             <label class="block text-sm muted mb-1">{{ __('الاسم') }}</label>
             <input name="name" value="{{ old('name', $user->name) }}" required style="{{ $inputStyle }}">
+            <p class="text-xs muted mt-1">
+                @php $next = $user->name_changed_at && ! $user->is_admin ? $user->name_changed_at->copy()->addDays(\App\Services\ProfileService::RENAME_COOLDOWN_DAYS) : null; @endphp
+                @if($next && $next->isFuture())
+                    {{ __('الاسم واسم المستخدم بيتغيروا مرة كل :days يوم. التغيير الجاي بعد :left يوم.', ['days' => \App\Services\ProfileService::RENAME_COOLDOWN_DAYS, 'left' => (int) ceil(now()->diffInDays($next, false))]) }}
+                @else
+                    {{ __('الاسم واسم المستخدم بيتغيروا مرة كل :days يوم.', ['days' => \App\Services\ProfileService::RENAME_COOLDOWN_DAYS]) }}
+                @endif
+            </p>
         </div>
         <div>
             <label class="block text-sm muted mb-1">{{ __('اسم المستخدم') }}</label>
             <input name="username" value="{{ old('username', $user->username) }}" required dir="ltr" style="{{ $inputStyle }}">
+            <p class="text-xs muted mt-1">{{ __('نفس القاعدة على اسم المستخدم، ولو غيّرته اللينك القديم مش هيشتغل.') }}</p>
         </div>
         <div>
             <label class="block text-sm muted mb-1">{{ __('نبذة (بايو)') }}</label>

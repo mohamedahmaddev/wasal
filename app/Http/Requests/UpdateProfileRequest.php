@@ -13,6 +13,16 @@ class UpdateProfileRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // The cooldown is checked in the service, but the message belongs on
+        // the name field so the form shows it right where the user looked.
+        app(\App\Services\ProfileService::class)->renameCooldown(
+            $this->user(),
+            ['name' => (string) $this->input('name'), 'username' => (string) $this->input('username')],
+        );
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

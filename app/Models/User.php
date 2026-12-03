@@ -22,6 +22,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'name_changed_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',

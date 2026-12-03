@@ -204,4 +204,58 @@ class SocialPlatformTest extends TestCase
 
         $this->assertTrue($me->fresh()->isFollowing($target));
     }
+
+    public function test_a_name_changes_once_a_month_but_bio_edits_are_free(): void
+    {
+        $user = User::factory()->create(['name' => 'اسم قديم', 'username' => 'old_handle']);
+
+        $this->actingAs($user)->put(route('profile.update'), [
+            'name' => 'اسم جديد',
+            'username' => 'old_handle',
+            'bio' => 'بايو جديد',
+            'story_privacy' => 'everyone',
+            'message_privacy' => 'everyone',
+        ])->assertRedirect();
+
+        $this->assertSame('اسم جديد', $user->fresh()->name);
+        $this->assertNotNull($user->fresh()->name_changed_at);
+
+        // A second rename inside the cooldown is refused, with an Arabic message.
+        $this->actingAs($user->fresh())->put(route('profile.update'), [
+            'name' => 'اسم تالت',
+            'username' => 'old_handle',
+            'bio' => 'بايو تاني',
+            'story_privacy' => 'everyone',
+            'message_privacy' => 'everyone',
+        ])->assertSessionHasErrors('name');
+
+        // The whole save is refused so nothing changes behind the user's back.
+        $this->assertSame('اسم جديد', $user->fresh()->name);
+        $this->assertSame('بايو جديد', $user->fresh()->bio);
+    }
+
+    public function test_a_handle_change_waits_for_the_cooldown_too_and_admins_are_exempt(): void
+    {
+        $user = User::factory()->create(['username' => 'first_handle']);
+        $user->forceFill(['name_changed_at' => now()->subDays(5)])->save();
+
+        $this->actingAs($user)->put(route('profile.update'), [
+            'name' => $user->name,
+            'username' => 'second_handle',
+            'story_privacy' => 'everyone',
+            'message_privacy' => 'everyone',
+        ])->assertSessionHasErrors('name');
+
+        $admin = User::factory()->create(['is_admin' => true, 'username' => 'admin_one']);
+        $admin->forceFill(['name_changed_at' => now()->subDay()])->save();
+
+        $this->actingAs($admin)->put(route('profile.update'), [
+            'name' => 'اسم الأدمن الجديد',
+            'username' => 'admin_two',
+            'story_privacy' => 'everyone',
+            'message_privacy' => 'everyone',
+        ])->assertRedirect();
+
+        $this->assertSame('admin_two', $admin->fresh()->username);
+    }
 }
