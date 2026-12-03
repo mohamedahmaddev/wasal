@@ -26,6 +26,9 @@ class DemoContentSeeder extends Seeder
         ['name' => 'أحمد علي', 'username' => 'ahmed_ali', 'email' => 'ahmed@wasal.test', 'bio' => 'مهندس سوفتوير 👨‍💻'],
         ['name' => 'منى حسن', 'username' => 'mona_hassan', 'email' => 'mona@wasal.test', 'bio' => 'مصورة فوتوغرافية 📷'],
         ['name' => 'يوسف كمال', 'username' => 'youssef_kamal', 'email' => 'youssef@wasal.test', 'bio' => 'بجري كل صباح 🏃'],
+        // alaa has a real password kept in the vault for the live site, so the
+        // seeder must never rewrite it: 'own_password' keeps DEMO_PASSWORD away.
+        ['name' => 'الاء اسماعيل', 'username' => 'alaa_ismail', 'email' => 'alaa@wasal.test', 'bio' => 'بحب الرسم والموضة 🎨', 'own_password' => true],
     ];
 
     public function run(): void
@@ -36,18 +39,20 @@ class DemoContentSeeder extends Seeder
         $demoPassword = (string) env('DEMO_PASSWORD', '');
 
         $people = collect(self::PEOPLE)->map(function (array $person) use ($demoPassword) {
+            $managed = $demoPassword !== '' && ! ($person['own_password'] ?? false);
+
             $user = User::firstOrCreate(
                 ['email' => $person['email']],
                 [
                     'name' => $person['name'],
                     'username' => $person['username'],
                     'bio' => $person['bio'],
-                    'password' => Hash::make($demoPassword !== '' ? $demoPassword : Str::random(40)),
+                    'password' => Hash::make($managed ? $demoPassword : Str::random(40)),
                     'email_verified_at' => now(),
                 ],
             );
 
-            if ($demoPassword !== '' && ! Hash::check($demoPassword, $user->password)) {
+            if ($managed && ! Hash::check($demoPassword, $user->password)) {
                 $user->password = Hash::make($demoPassword);
                 $user->save();
             }
@@ -62,6 +67,7 @@ class DemoContentSeeder extends Seeder
             [$ahmed, 'حد جرب لارافيل 13؟ الإصدار الجديد تحفة 🔥 #laravel13'],
             [$mona, 'صباح الخير على الناس الحلوة 🌅'],
             [$youssef, 'جري الصبح في الزقازيق أحلى حاجة #رياضة'],
+            [$people->last(), 'أهلاً بيا على وصال ✨'],
             [$sara, 'قهوة وكتاب ومفيش حاجة تانية ☕ #قراية'],
         ];
 
