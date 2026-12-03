@@ -329,12 +329,12 @@
         return row;
     }
 
-    function markFailed(item) {
+    function markFailed(item, reason) {
         const meta = item.node.querySelector('.pending-meta');
         item.node.firstChild.style.opacity = '1';
         item.node.firstChild.style.outline = '1px solid #f87171';
         meta.textContent = '';
-        meta.appendChild(el('span', '', '⚠ ' + FAILED));
+        meta.appendChild(el('span', '', '⚠ ' + FAILED + (reason ? ' — ' + reason : '')));
         const retry = el('button', '', '↻');
         retry.type = 'button';
         retry.title = RETRY;
@@ -359,7 +359,7 @@
         d.set('_token', csrf);
         d.set('client_id', item.clientId);
         if (item.kind === 'like') d.set('kind', 'like');
-        if (item.kind === 'voice') { d.set('kind', 'voice'); d.set('audio', item.audio, 'voice.webm'); }
+        if (item.kind === 'voice') { d.set('kind', 'voice'); d.set('audio', item.audio, item.name || 'voice.webm'); }
         if (item.body) d.set('body', item.body);
         if (item.reply) d.set('reply_to_id', item.reply.id);
         if (item.image) d.set('image', item.image);
@@ -377,13 +377,16 @@
                     body: buildData(item),
                     headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
                 });
-                if (! res.ok) throw new Error('http ' + res.status);
+                if (! res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.message || ('http ' + res.status));
+                }
                 const payload = await res.json();
                 append(payload.html, true);          // swaps the pending bubble for the real one
                 dropPending(item.clientId);
                 lastId = Math.max(lastId, newestId());
             } catch (e) {
-                markFailed(item);
+                markFailed(item, e && e.message);
             }
         }
         running = false;
@@ -831,6 +834,25 @@
         mic.style.display = '';
     }
 
+    // Android Chrome records webm, iOS Safari mp4/m4a, Firefox ogg: ask for the
+    // first one this browser says it can produce instead of guessing.
+    function voiceOptions() {
+        const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/ogg;codecs=opus', 'audio/ogg'];
+        if (! window.MediaRecorder || ! MediaRecorder.isTypeSupported) return {};
+        for (const type of candidates) {
+            if (MediaRecorder.isTypeSupported(type)) return {mimeType: type};
+        }
+        return {};
+    }
+
+    function voiceName() {
+        const type = (recorder && recorder.mimeType) || (voiceBlob && voiceBlob.type) || 'audio/webm';
+        if (type.indexOf('mp4') > -1) return 'voice.m4a';
+        if (type.indexOf('ogg') > -1) return 'voice.ogg';
+        if (type.indexOf('mpeg') > -1) return 'voice.mp3';
+        return 'voice.webm';
+    }
+
     function resetVoice() {
         voiceBlob = null;
         chunks = [];
@@ -848,7 +870,7 @@
         try {
             const stream = await navigator.mediaDevices.getUserMedia({audio: true});
             chunks = [];
-            recorder = new MediaRecorder(stream);
+            recorder = new MediaRecorder(stream, voiceOptions());
             recorder.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
             recorder.onstop = function () {
                 stream.getTracks().forEach(function (t) { t.stop(); });
@@ -860,7 +882,10 @@
             recorder.start();
             mic.classList.add('rec');
         } catch (e) {
-            alert(@json(__('مش قادر أوصل للمايك.')));
+            const name = (e && e.name) || '';
+            alert(name === 'NotAllowedError' || name === 'SecurityError'
+                ? @json(__('المتصفح رافض إذن المايك. افتح إعدادات الموقع في المتصفح واسمح بالميكروفون وجرّب تاني.'))
+                : (name === 'NotFoundError' ? @json(__('مفيش مايك متاح على الجهاز ده.')) : @json(__('مش قادر أوصل للمايك.'))));
         }
     });
 
@@ -874,7 +899,7 @@
 
         const blob = voiceBlob;
         resetVoice();
-        enqueue({clientId: newClientId(), kind: 'voice', audio: blob});
+        enqueue({clientId: newClientId(), kind: 'voice', audio: blob, name: voiceName()});
     });
 
     if (document.readyState === 'loading') {
