@@ -56,7 +56,7 @@ html body .ab.grad:hover{filter:brightness(1.06);color:var(--onacc)}
    on-screen keyboard, so the composer never ends up under it. */
 .chat-panel{height:72vh}
 @media(max-width:767px){.chat-panel{height:calc(100dvh - 200px);min-height:320px}}
-@media(max-width:767px){.tabbar{display:flex}.pill.desk{display:none}body{padding-bottom:96px;padding-top:68px}.topbar{display:none}}
+@media(max-width:767px){.tabbar{display:flex}.pill.desk{display:none}body{padding-bottom:100px;padding-top:92px}.topbar{display:none}}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
 /* theme legacy tailwind utilities used by remaining pages */
 html[data-theme] .bg-white{background:var(--glass)!important;border:1px solid var(--line);backdrop-filter:blur(18px);color:var(--text)}
