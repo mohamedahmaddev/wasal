@@ -38,7 +38,17 @@ class Post extends Model
 
     public function isLikedBy(?User $user): bool
     {
-        return $user !== null && $this->likes()->where('user_id', $user->id)->exists();
+        if ($user === null) {
+            return false;
+        }
+
+        // The feed already loads every like for the page, so answer from that
+        // collection instead of one EXISTS query per post.
+        if ($this->relationLoaded('likes')) {
+            return $this->likes->contains('user_id', $user->id);
+        }
+
+        return $this->likes()->where('user_id', $user->id)->exists();
     }
 
     public function hashtags(): BelongsToMany
