@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => $partner->name.' - '.__('الرسائل')])
 
 @section('content')
-<div class="glass flex flex-col overflow-hidden" style="height: 72vh; position: relative;">
+<div class="glass flex flex-col overflow-hidden chat-panel" style="position: relative;">
     <div class="p-4 flex items-center gap-3" style="border-bottom:1px solid var(--line)">
         <a href="{{ route('chat.index') }}" class="ib md:hidden" style="width:36px;height:36px"><x-icon name="x" :size="16"/></a>
         <a href="{{ route('profile.show', $partner) }}" class="flex items-center gap-3">
