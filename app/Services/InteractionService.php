@@ -6,6 +6,7 @@ use App\Events\PostLiked;
 use App\Events\UserFollowed;
 use App\Models\Post;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 
 class InteractionService
 {
@@ -31,11 +32,13 @@ class InteractionService
     {
         if ($follower->isFollowing($target)) {
             $follower->following()->detach($target->id);
+            Cache::forget("suggest:{$follower->id}");
 
             return false;
         }
 
         $follower->following()->attach($target->id);
+        Cache::forget("suggest:{$follower->id}");
         UserFollowed::dispatch($follower, $target);
 
         return true;

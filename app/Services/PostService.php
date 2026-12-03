@@ -7,6 +7,7 @@ use App\Models\Hashtag;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 
 class PostService
 {
@@ -23,6 +24,7 @@ class PostService
             ->map(fn (string $tag) => Hashtag::firstOrCreate(['name' => $tag])->id);
 
         $post->hashtags()->sync($tagIds);
+        Cache::forget('trending');
 
         return $post;
     }

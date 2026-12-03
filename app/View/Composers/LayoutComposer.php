@@ -5,6 +5,7 @@ namespace App\View\Composers;
 use App\Models\Hashtag;
 use App\Models\Message;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
@@ -38,10 +39,11 @@ class LayoutComposer
                 ['notifications', 'bell', $cur === 'notifications', $unreadNotes],
                 [null, 'user', str_starts_with($cur, 'profile') || str_starts_with($cur, 'stories'), 0],
             ],
-            'trending' => Hashtag::withCount('posts')->orderByDesc('posts_count')->limit(6)->get(),
-            'suggest' => User::where('id', '!=', $user->id)
+            'trending' => Cache::remember('trending', now()->addMinutes(5), fn () => Hashtag::withCount('posts')
+                ->orderByDesc('posts_count')->limit(6)->get()),
+            'suggest' => Cache::remember("suggest:{$user->id}", now()->addMinutes(2), fn () => User::where('id', '!=', $user->id)
                 ->whereNotIn('id', $user->following()->pluck('users.id'))
-                ->inRandomOrder()->limit(4)->get(),
+                ->inRandomOrder()->limit(4)->get()),
         ]);
     }
 }
