@@ -1,33 +1,105 @@
 @extends('layouts.app', ['title' => __('ستوريات').' '.$profileUser->name])
 
 @section('content')
-<div class="space-y-5">
-    <div class="flex items-center justify-between">
-        <a href="{{ route('profile.show', $profileUser) }}" class="flex items-center gap-3">
-            <img src="{{ $profileUser->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
-            <span class="font-bold text-gray-800">{{ $profileUser->name }}</span>
-        </a>
-        <a href="{{ route('feed') }}" class="text-gray-400 hover:text-gray-600">✕</a>
+@php $rtl = app()->getLocale() === 'ar'; @endphp
+@if($stories->isEmpty())
+    <div class="glass p-10 text-center">
+        <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:var(--soft);color:var(--muted)"><x-icon name="image" :size="26"/></div>
+        <div class="font-bold mb-1">{{ __('مفيش ستوريات لسه.') }}</div>
+        <div class="muted text-sm mb-5">{{ __('الستوريات بتختفي بعد 24 ساعة.') }}</div>
+        <a href="{{ route('profile.show', $profileUser) }}" class="ab">{{ __('رجوع للبروفايل') }}</a>
     </div>
-
-    @forelse($stories as $story)
-        <div class="bg-gray-900 rounded-2xl shadow overflow-hidden relative">
-            @if($story->image)
-                <img src="{{ $story->imageUrl() }}" class="w-full max-h-[70vh] object-contain" alt="">
-            @endif
-            @if($story->body)
-                <div class="p-6 text-white text-lg text-center {{ $story->image ? 'absolute bottom-0 inset-x-0 bg-black/50' : '' }}">{{ $story->body }}</div>
-            @endif
-            <div class="absolute top-3 start-3 text-xs text-white/80 bg-black/40 rounded px-2 py-1">{{ $story->created_at->diffForHumans() }}</div>
-            @if(auth()->id() === $story->user_id)
-                <form method="POST" action="{{ route('stories.destroy', $story) }}" class="absolute top-3 end-3">
-                    @csrf @method('DELETE')
-                    <button class="text-xs text-white bg-red-500/80 rounded px-2 py-1">{{ __('مسح') }}</button>
-                </form>
-            @endif
+@else
+<div class="story-viewer {{ $rtl ? 'rtl' : 'ltr' }}" id="storyViewer">
+    <div class="story-frame">
+        <div class="story-progress">
+            @foreach($stories as $story)
+                <span class="seg"><i></i></span>
+            @endforeach
         </div>
-    @empty
-        <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-500">{{ __('مفيش ستوريات لسه.') }}</div>
-    @endforelse
+
+        <div class="story-head">
+            <a href="{{ route('profile.show', $profileUser) }}">
+                <img src="{{ $profileUser->avatarUrl() }}" alt="">
+                <span class="nm">{{ $profileUser->name }}</span>
+                <span class="tm" id="storyTime">{{ $stories->first()->created_at->diffForHumans() }}</span>
+            </a>
+            <a href="{{ route('feed') }}" class="story-x" title="{{ __('قفل') }}"><x-icon name="x" :size="18"/></a>
+        </div>
+
+        <div class="story-track" id="storyTrack">
+            @foreach($stories as $story)
+                <section class="story-slide" data-time="{{ $story->created_at->diffForHumans() }}">
+                    @if($story->image)
+                        <img src="{{ $story->imageUrl() }}" alt="">
+                    @else
+                        <div class="story-plain" style="background-image:linear-gradient(160deg,var(--ga),var(--gb))"></div>
+                    @endif
+                    @if($story->body)
+                        <div class="story-caption">{{ $story->body }}</div>
+                    @endif
+                    <button type="button" class="story-tap prev" data-dir="-1" aria-label="{{ __('السابق') }}"></button>
+                    <button type="button" class="story-tap next" data-dir="1" aria-label="{{ __('التالي') }}"></button>
+                    @if(auth()->id() === $story->user_id)
+                        <form method="POST" action="{{ route('stories.destroy', $story) }}" class="story-del">
+                            @csrf @method('DELETE')
+                            <button class="story-del-btn" title="{{ __('مسح') }}"><x-icon name="trash" :size="16"/></button>
+                        </form>
+                    @endif
+                </section>
+            @endforeach
+        </div>
+
+        <button type="button" class="story-arrow prev" data-dir="-1" aria-label="{{ __('السابق') }}"><x-icon name="chev-r" :size="18"/></button>
+        <button type="button" class="story-arrow next" data-dir="1" aria-label="{{ __('التالي') }}"><x-icon name="chev-l" :size="18"/></button>
+    </div>
+    <div class="story-hint muted">{{ __('دوس على جنب الستوري تتنقل') }}</div>
 </div>
+@endif
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    var track = document.getElementById('storyTrack');
+    if (!track) return;
+    var slides = [].slice.call(track.children);
+    var segs = [].slice.call(document.querySelectorAll('.story-progress .seg i'));
+    var timeEl = document.getElementById('storyTime');
+    var idx = 0;
+
+    function paint(i) {
+        idx = Math.max(0, Math.min(slides.length - 1, i));
+        segs.forEach(function (s, n) { s.style.width = n <= idx ? '100%' : '0%'; });
+        if (timeEl && slides[idx]) timeEl.textContent = slides[idx].dataset.time || '';
+    }
+
+    function go(i) {
+        paint(i);
+        slides[idx].scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'center'});
+    }
+
+    track.addEventListener('scroll', function () {
+        var mid = track.getBoundingClientRect().left + track.clientWidth / 2;
+        var best = 0, dist = Infinity;
+        slides.forEach(function (s, n) {
+            var r = s.getBoundingClientRect();
+            var d = Math.abs(r.left + r.width / 2 - mid);
+            if (d < dist) { dist = d; best = n; }
+        });
+        if (best !== idx) paint(best);
+    }, {passive: true});
+
+    document.querySelectorAll('.story-tap, .story-arrow').forEach(function (b) {
+        b.addEventListener('click', function () { go(idx + parseInt(b.dataset.dir, 10)); });
+    });
+
+    document.addEventListener('keydown', function (e) {
+        var fwd = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;
+        if (fwd) go(idx + fwd);
+    });
+
+    paint(0);
+})();
+</script>
+@endpush

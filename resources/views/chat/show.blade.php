@@ -1,24 +1,24 @@
 @extends('layouts.app', ['title' => $partner->name.' - '.__('الرسائل')])
 
 @section('content')
-<div class="bg-white rounded-2xl shadow flex flex-col" style="height: 70vh;">
-    <div class="border-b p-4 flex items-center gap-3">
+<div class="glass flex flex-col overflow-hidden" style="height: 72vh;">
+    <div class="p-4 flex items-center gap-3" style="border-bottom:1px solid var(--line)">
+        <a href="{{ route('chat.index') }}" class="ib md:hidden" style="width:36px;height:36px"><x-icon name="x" :size="16"/></a>
         <a href="{{ route('profile.show', $partner) }}" class="flex items-center gap-3">
             <img src="{{ $partner->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
-            <span class="font-bold text-gray-800">{{ $partner->name }}</span>
+            <span class="font-bold">{{ $partner->name }}</span>
         </a>
     </div>
 
-    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50"></div>
+    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
 
-    <form method="POST" action="{{ route('chat.store', $partner) }}" enctype="multipart/form-data" class="border-t p-3 flex gap-2 items-center">
+    <form method="POST" action="{{ route('chat.store', $partner) }}" enctype="multipart/form-data" class="p-3 flex gap-2 items-center" style="border-top:1px solid var(--line)">
         @csrf
-        <label class="cursor-pointer text-gray-400 hover:text-teal-600 text-xl" title="{{ __('صورة') }}">
-            📎
+        <label class="ib cursor-pointer" title="{{ __('صورة') }}"><x-icon name="image" :size="20"/>
             <input type="file" name="image" accept="image/*" class="hidden" onchange="this.form.submit()">
         </label>
-        <input name="body" autocomplete="off" placeholder="{{ __('اكتب رسالة...') }}" class="flex-1 border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
-        <button class="bg-teal-700 text-white rounded-lg px-6 font-bold hover:bg-teal-800">{{ __('ابعت') }}</button>
+        <input name="body" autocomplete="off" placeholder="{{ __('اكتب رسالة...') }}" class="flex-1" style="border-radius:999px">
+        <button class="ib grad" style="color:var(--onacc)" title="{{ __('ابعت') }}"><x-icon name="send" :size="20"/></button>
     </form>
 </div>
 

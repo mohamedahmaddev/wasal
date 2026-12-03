@@ -13,7 +13,7 @@ class SetLocale
         $locale = $request->session()->get('locale');
 
         if (! in_array($locale, ['ar', 'en'], true)) {
-            $locale = str_starts_with((string) $request->getPreferredLanguage(['ar', 'en']), 'ar') ? 'ar' : 'en';
+            $locale = 'ar'; // Arabic is the default; users can switch to English
         }
 
         App::setLocale($locale);

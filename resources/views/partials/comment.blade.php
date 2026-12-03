@@ -7,7 +7,7 @@
     @if(auth()->id() === $comment->user_id || auth()->id() === $post->user_id)
         <form method="POST" action="{{ route('comments.destroy', $comment) }}">
             @csrf @method('DELETE')
-            <button class="text-red-300 hover:text-red-500 text-xs">×</button>
+            <button class="muted hover:opacity-70" title="x"><x-icon name="x" :size="14"/></button>
         </form>
     @endif
 </div>

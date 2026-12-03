@@ -4,29 +4,29 @@
 <div class="space-y-5">
     @include('partials.stories')
 
-    <div class="bg-white rounded-2xl shadow p-5">
-        <form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data" class="space-y-3">
+    <div class="glass p-4" id="compose">
+        <form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data" class="flex items-start gap-3">
             @csrf
-            <textarea name="body" rows="3" required placeholder="{{ __('بتفكر في إيه يا :name؟', ['name' => auth()->user()->name]) }}" class="w-full border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
-            <div class="flex items-center justify-between">
-                <input type="file" name="image" accept="image/*" class="text-sm text-gray-500">
-                <button class="bg-teal-700 text-white rounded-lg px-6 py-2 font-bold hover:bg-teal-800">{{ __('انشر') }}</button>
+            <img src="{{ auth()->user()->avatarUrl() }}" class="w-11 h-11 rounded-full object-cover mt-1" alt="">
+            <div class="flex-1 min-w-0">
+                <textarea name="body" rows="2" required placeholder="{{ __('بتفكر في إيه يا :name؟', ['name' => auth()->user()->name]) }}" class="w-full resize-none" style="border-radius:20px"></textarea>
+                <div class="flex items-center justify-between mt-2">
+                    <label class="ib cursor-pointer" title="{{ __('صورة') }}" id="imglabel"><x-icon name="image" :size="20"/>
+                        <input type="file" name="image" accept="image/*" class="hidden" onchange="document.getElementById('imglabel').classList.add('grad')">
+                    </label>
+                    <button class="btn" style="padding:.6rem 1.3rem"><x-icon name="send" :size="18"/>{{ __('انشر') }}</button>
+                </div>
             </div>
         </form>
     </div>
 
-    <form method="GET" action="{{ route('search') }}" class="flex gap-2">
-        <input name="q" value="{{ $q ?? '' }}" placeholder="{{ __('دوّر على ناس...') }}" class="flex-1 border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
-        <button class="bg-white border rounded-lg px-4 hover:bg-gray-50">🔍</button>
-    </form>
-
     @forelse($posts as $post)
         @include('partials.post', ['post' => $post])
     @empty
-        <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-500">
+        <div class="glass p-8 text-center muted">
+            <x-icon name="compass" :size="40" class="mx-auto mb-3"/>
             {{ __('الفيد فاضي لسه.') }}
-            {{ __('اعمل فولو لناس من') }} <a href="{{ route('explore') }}" class="text-teal-700 font-bold">{{ __('استكشاف') }}</a>
-            {{ __('عشان تشوف بوستاتهم هنا.') }}
+            <a href="{{ route('explore') }}" class="font-bold" style="color:var(--acc)">{{ __('استكشاف') }}</a>
         </div>
     @endforelse
 
