@@ -8,6 +8,7 @@ use App\Models\Report;
 use App\Models\User;
 use App\Queries\AdminQueries;
 use App\Services\PostService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -66,10 +67,21 @@ class DashboardController extends Controller
         return view('admin.reports', ['reports' => $this->queries->reports()]);
     }
 
-    public function reviewReport(Report $report): RedirectResponse
+    public function reviewReport(Request $request, Report $report): RedirectResponse|JsonResponse
     {
-        $report->forceFill(['reviewed_at' => now()])->save();
+        // The button toggles: a report marked by mistake goes back in the queue
+        // instead of staying closed forever.
+        $reviewed = $report->reviewed_at === null;
 
-        return back()->with('status', __('البلاغ اتعلّم كمراجَع.'));
+        $report->forceFill(['reviewed_at' => $reviewed ? now() : null])->save();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'reviewed' => $reviewed,
+                'open' => Report::whereNull('reviewed_at')->count(),
+            ]);
+        }
+
+        return back()->with('status', $reviewed ? __('البلاغ اتعلّم كمراجَع.') : __('البلاغ رجع لقائمة الانتظار.'));
     }
 }

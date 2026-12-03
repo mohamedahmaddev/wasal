@@ -2,32 +2,50 @@
 
 @section('content')
 <div class="space-y-4">
-    <h1 class="text-2xl font-bold text-gray-800">{{ __('البلاغات') }}</h1>
+    <div class="glass p-4 flex items-center gap-3">
+        <span class="ib" style="width:38px;height:38px;color:#fb7185"><x-icon name="flag" :size="20"/></span>
+        <div class="flex-1">
+            <h1 class="font-bold">{{ __('البلاغات') }}</h1>
+            <p class="text-xs muted">{{ __('البلاغات اللي لسه محتاجة قرار بتيجي الأول.') }}</p>
+        </div>
+        <a href="{{ route('admin.dashboard') }}" class="ab">{{ __('لوحة الأدمن') }}</a>
+    </div>
 
     @forelse($reports as $report)
-        <div class="bg-white rounded-2xl shadow p-4 {{ $report->reviewed_at ? 'opacity-60' : '' }}">
-            <div class="text-sm text-gray-800">
+        <article class="glass p-4 space-y-3 {{ $report->reviewed_at ? 'opacity-70' : '' }}" data-report="{{ $report->id }}">
+            <div class="flex items-center gap-2 flex-wrap text-sm">
                 <a href="{{ route('profile.show', $report->reporter) }}" class="font-bold">{{ $report->reporter->name }}</a>
-                {{ __('بلّغ عن') }}
+                <span class="muted">{{ __('بلّغ عن') }}</span>
                 <a href="{{ route('profile.show', $report->reported) }}" class="font-bold">{{ $report->reported->name }}</a>
+                <span class="text-xs muted" style="margin-inline-start:auto">{{ $report->created_at->diffForHumans() }}</span>
             </div>
+
             @if($report->reason)
-                <div class="text-sm text-gray-600 mt-1 bg-gray-50 rounded-lg p-2">{{ $report->reason }}</div>
+                <div class="text-sm" style="background:var(--soft);border-radius:14px;padding:10px 12px;word-break:break-word">{{ $report->reason }}</div>
             @endif
-            <div class="flex items-center justify-between mt-2">
-                <span class="text-xs text-gray-400">{{ $report->created_at->diffForHumans() }}</span>
-                @if($report->reviewed_at)
-                    <span class="text-xs text-teal-700">✓ {{ __('اتراجع') }}</span>
-                @else
-                    <form method="POST" action="{{ route('admin.reports.review', $report) }}">
-                        @csrf
-                        <button class="text-xs bg-teal-50 text-teal-700 rounded-lg px-3 py-1.5">{{ __('علّم كمراجَع') }}</button>
-                    </form>
-                @endif
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <a href="{{ route('profile.show', $report->reported) }}" class="ab">
+                    <x-icon name="user" :size="15"/>{{ __('بروفايل') }}
+                </a>
+                <form method="POST" action="{{ route('admin.reports.review', $report) }}" data-report-review>
+                    @csrf
+                    <button class="ab {{ $report->reviewed_at ? '' : 'grad' }}" style="{{ $report->reviewed_at ? '' : 'color:var(--onacc)' }}">
+                        @if($report->reviewed_at)
+                            <x-icon name="repeat" :size="15"/>{{ __('رجّعه للانتظار') }}
+                        @else
+                            <x-icon name="check" :size="15"/>{{ __('علّم كمراجَع') }}
+                        @endif
+                    </button>
+                </form>
             </div>
-        </div>
+        </article>
     @empty
-        <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-500">{{ __('مفيش بلاغات.') }}</div>
+        <div class="glass p-10 text-center">
+            <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:var(--soft);color:var(--muted)"><x-icon name="shield" :size="26"/></div>
+            <div class="font-bold mb-1">{{ __('مفيش بلاغات.') }}</div>
+            <div class="text-sm muted">{{ __('لما حد يبلّغ عن حساب، البلاغ هيظهر هنا.') }}</div>
+        </div>
     @endforelse
 
     {{ $reports->links() }}

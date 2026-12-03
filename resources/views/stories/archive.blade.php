@@ -8,7 +8,7 @@
             <h2 class="font-bold">{{ __('أرشيف الستوريات') }}</h2>
             <p class="text-xs muted">{{ __('الستوريات اللي خلصت مدتها (24 ساعة) بتيجي هنا، ومحدش بيشوفها غيرك.') }}</p>
         </div>
-        <span class="text-xs muted">{{ $stories->count() }}</span>
+        <span class="text-xs muted" style="white-space:nowrap">{{ $stories->count() }} {{ __('ستوري') }}</span>
     </div>
 
     @if($stories->isEmpty())
@@ -16,7 +16,7 @@
             <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:var(--soft);color:var(--muted)"><x-icon name="archive" :size="26"/></div>
             <div class="font-bold mb-1">{{ __('مفيش ستوريات مؤرشفة لسه.') }}</div>
             <div class="text-sm muted mb-5">{{ __('أي ستوري تعدي 24 ساعة هتلاقيها هنا.') }}</div>
-            <a href="{{ route('feed') }}" class="ib grad" style="color:var(--onacc)">{{ __('رجوع للرئيسية') }}</a>
+            <a href="{{ route('feed') }}" class="btn"><x-icon name="home" :size="18"/>{{ __('رجوع للرئيسية') }}</a>
         </div>
     @else
         <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">

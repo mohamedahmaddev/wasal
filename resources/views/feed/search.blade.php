@@ -39,7 +39,7 @@
                         @if(auth()->id() !== $user->id)
                             <form method="POST" action="{{ route('users.follow', $user) }}" data-follow>
                                 @csrf
-                                <button class="ib text-sm {{ auth()->user()->isFollowing($user) ? '' : 'grad' }}" style="{{ auth()->user()->isFollowing($user) ? '' : 'color:var(--onacc)' }}">
+                                <button class="ab {{ auth()->user()->isFollowing($user) ? '' : 'grad' }}" style="{{ auth()->user()->isFollowing($user) ? '' : 'color:var(--onacc)' }}">
                                     {{ auth()->user()->isFollowing($user) ? __('إلغاء المتابعة') : __('متابعة') }}
                                 </button>
                             </form>

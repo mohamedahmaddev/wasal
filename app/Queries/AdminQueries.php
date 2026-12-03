@@ -55,6 +55,10 @@ class AdminQueries
 
     public function reports(int $perPage = 20): LengthAwarePaginator
     {
-        return Report::with(['reporter', 'reported'])->latest()->paginate($perPage);
+        // Reports still waiting for a decision come first, newest first.
+        return Report::with(['reporter', 'reported'])
+            ->orderByRaw('reviewed_at is not null')
+            ->latest()
+            ->paginate($perPage);
     }
 }

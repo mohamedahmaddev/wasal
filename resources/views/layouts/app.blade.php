@@ -183,7 +183,7 @@ const FOLLOW_OFF = @json(__('إلغاء المتابعة'));
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     const d = f.dataset;
-    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.storyDelete === undefined) return;
+    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.storyDelete === undefined && d.reportReview === undefined) return;
 
     e.preventDefault();
 
@@ -274,6 +274,24 @@ document.addEventListener('submit', async function (e) {
             return;
         }
         input.focus();
+        return;
+    }
+
+    if (d.reportReview !== undefined) {
+        const card = f.closest('[data-report]');
+        const btn = f.querySelector('button');
+        try {
+            const res = await ajaxPost(f);
+            if (res.ok) {
+                const data = await res.json();
+                card.classList.toggle('opacity-70', data.reviewed);
+                btn.classList.toggle('grad', ! data.reviewed);
+                btn.style.color = data.reviewed ? '' : 'var(--onacc)';
+                btn.innerHTML = data.reviewed
+                    ? '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg> ' + @json(__('رجّعه للانتظار'))
+                    : '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg> ' + @json(__('علّم كمراجَع'));
+            }
+        } catch (err) {}
         return;
     }
 
