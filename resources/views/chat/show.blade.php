@@ -10,7 +10,7 @@
         </a>
     </div>
 
-    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3">@include('partials.messages', ['messages' => $messages, 'me' => auth()->user()])</div>
 
     <form method="POST" action="{{ route('chat.store', $partner) }}" enctype="multipart/form-data" class="p-3 flex gap-2 items-center" style="border-top:1px solid var(--line)">
         @csrf
@@ -28,7 +28,7 @@
     const url = @json(route('chat.messages', $partner));
     const meId = @json(auth()->id());
 
-    let lastId = 0;
+    let lastId = 0;                  // set from the markup once the page is parsed
     let timer = null;
     let socketConnected = false;
     let delay = 5000;                 // first fallback poll after 5s
@@ -40,6 +40,10 @@
         const nodes = box.querySelectorAll('[data-msg-id]');
         return nodes.length ? parseInt(nodes[nodes.length - 1].dataset.msgId, 10) : 0;
     }
+
+    // The conversation ships with the page, so the poller only has to ask for
+    // what came after it.
+    lastId = newestId();
 
     // Images arrive after the markup, so the height is still growing when the
     // first scroll runs: scroll again once the new rows have laid out.

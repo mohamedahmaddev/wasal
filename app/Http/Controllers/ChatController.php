@@ -46,7 +46,12 @@ class ChatController extends Controller
 
         $this->messages->markRead($user, $me);
 
-        return view('chat.show', ['partner' => $user]);
+        // The conversation is rendered with the page: fetching it afterwards left
+        // the chat box empty for as long as one extra round trip took.
+        return view('chat.show', [
+            'partner' => $user,
+            'messages' => $this->messages->conversation($me, $user),
+        ]);
     }
 
     public function messages(Request $request, User $user): View|Response
