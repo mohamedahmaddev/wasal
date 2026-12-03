@@ -7,6 +7,18 @@
         <p class="muted text-sm mt-1">{{ __('التحكم في حسابك ومن تشوفه ومن ما بتشوفهوش.') }}</p>
     </div>
 
+    <div class="glass p-5">
+        <h2 class="font-bold flex items-center gap-2 mb-3"><x-icon name="globe" :size="20"/>{{ __('اللغة والحساب') }}</h2>
+        <div class="flex items-center gap-2 flex-wrap">
+            <a href="{{ route('lang.switch', app()->getLocale() === 'ar' ? 'en' : 'ar') }}" class="btn btn-soft">
+                <x-icon name="globe" :size="18"/>{{ app()->getLocale() === 'ar' ? 'English' : 'عربي' }}
+            </a>
+            <form method="POST" action="{{ route('logout') }}">@csrf
+                <button class="btn btn-soft" style="color:#fb7185"><x-icon name="logout" :size="18"/>{{ __('خروج') }}</button>
+            </form>
+        </div>
+    </div>
+
     <div class="glass p-5" id="blocked">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="ban" :size="20" style="color:#fb7185"/>{{ __('الحسابات المحظورة') }}</h2>
         <p class="muted text-xs mb-4">{{ __('المحظورين مش بيشوفوا بوستاتك ومش بيوصلوك رسايل، ومش بيظهروا لك في الفيد ولا في البحث.') }}</p>

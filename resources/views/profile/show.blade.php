@@ -8,7 +8,7 @@
             {{-- On a phone the action buttons wrap under the avatar instead of
                  fighting it for the same row, which used to overlap the picture. --}}
             <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-                <img src="{{ $profileUser->avatarUrl() }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover -mt-10 sm:-mt-12 shrink-0 self-start sm:self-auto" style="border:4px solid var(--bg)" alt="">
+                <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover -mt-10 sm:-mt-12 shrink-0 self-start sm:self-auto" style="border:4px solid var(--bg)" alt="">
                 <div class="flex items-center gap-2 flex-wrap pb-1 w-full sm:w-auto sm:justify-end">
                     @if(auth()->id() === $profileUser->id)
                         <a href="{{ route('profile.edit') }}" class="btn"><x-icon name="edit" :size="18"/>{{ __('تعديل البروفايل') }}</a>
@@ -42,7 +42,6 @@
                     @endif
                 </div>
             </div>
-            <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="w-24 h-24 rounded-full object-cover mx-auto -mt-16 border-4" style="border-color:var(--bg)" alt="">
             <h1 class="text-2xl font-bold mt-3 truncate">{{ $profileUser->name }}</h1>
             <div class="muted text-sm"><span dir="ltr">{{ '@'.$profileUser->username }}</span></div>
             @if($profileUser->bio)<p class="mt-3 muted leading-7">{{ $profileUser->bio }}</p>@endif

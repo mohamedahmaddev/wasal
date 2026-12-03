@@ -49,6 +49,9 @@ html body .ab.grad:hover{filter:brightness(1.06);color:var(--onacc)}
 .tabbar{position:fixed;bottom:12px;inset-inline:12px;z-index:60;display:none;justify-content:space-around;padding:8px;border-radius:999px}
 .tabbar a{width:48px;height:48px;border-radius:99px;display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative}
 .tabbar a.on{background-image:linear-gradient(135deg,var(--ga),var(--gb));color:var(--onacc)}
+/* Narrow phones: the top pill keeps the three everyday icons, the rest move into
+   Settings, so it cannot sit on top of the logo. */
+@media(max-width:767px){.hide-sm{display:none!important}.topbar{padding-top:0}}
 @media(max-width:767px){.tabbar{display:flex}.pill.desk{display:none}body{padding-bottom:96px;padding-top:68px}.topbar{display:none}}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
 /* theme legacy tailwind utilities used by remaining pages */

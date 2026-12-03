@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/css/wasal.css?v=10">
+    <link rel="stylesheet" href="/css/wasal.css?v=11">
 </head>
 <body>
 @auth
@@ -31,9 +31,9 @@
     <div class="glass pill fixed top-4 {{ $isAr ? 'left-4' : 'right-4' }} z-50" style="padding:5px">
         <button type="button" onclick="openSearch()" title="{{ __('بحث') }}" aria-label="{{ __('بحث') }}"><x-icon name="search" :size="20"/></button>
         <button type="button" onclick="toggleTheme()" title="theme"><x-icon name="moon" class="theme-moon"/><x-icon name="sun" class="theme-sun" style="display:none"/></button>
-        <a href="{{ route('lang.switch', $isAr ? 'en' : 'ar') }}" title="{{ $isAr ? 'English' : 'عربي' }}"><x-icon name="globe" :size="20"/></a>
+        <a href="{{ route('lang.switch', $isAr ? 'en' : 'ar') }}" class="hide-sm" title="{{ $isAr ? 'English' : 'عربي' }}"><x-icon name="globe" :size="20"/></a>
         <a href="{{ route('settings.index') }}" title="{{ __('الإعدادات') }}" aria-label="{{ __('الإعدادات') }}"><x-icon name="settings" :size="20"/></a>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button title="{{ __('خروج') }}"><x-icon name="logout" :size="20"/></button></form>
+        <form method="POST" action="{{ route('logout') }}" class="hide-sm">@csrf<button title="{{ __('خروج') }}"><x-icon name="logout" :size="20"/></button></form>
     </div>
 
 
