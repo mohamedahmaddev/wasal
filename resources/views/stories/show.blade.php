@@ -50,8 +50,8 @@
             @endforeach
         </div>
 
-        <button type="button" class="story-arrow prev" data-dir="-1" aria-label="{{ __('السابق') }}"><x-icon name="chev-r" :size="18"/></button>
-        <button type="button" class="story-arrow next" data-dir="1" aria-label="{{ __('التالي') }}"><x-icon name="chev-l" :size="18"/></button>
+        <button type="button" class="story-arrow prev" data-dir="-1" aria-label="{{ __('السابق') }}"><x-icon :name="$rtl ? 'chev-r' : 'chev-l'" :size="18"/></button>
+        <button type="button" class="story-arrow next" data-dir="1" aria-label="{{ __('التالي') }}"><x-icon :name="$rtl ? 'chev-l' : 'chev-r'" :size="18"/></button>
     </div>
     <div class="story-hint muted">{{ __('دوس على جنب الستوري تتنقل') }}</div>
 </div>

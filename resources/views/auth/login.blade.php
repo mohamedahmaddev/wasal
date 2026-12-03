@@ -18,7 +18,7 @@
             <label>{{ __('موقعك الإلكتروني') }} <input name="website" value="" tabindex="-1" autocomplete="off"></label>
         </div>
         <input type="hidden" name="form_started" value="{{ $formStarted }}">
-        <div class="field-wrap"><x-icon name="shield" :size="20"/><input name="captcha" required inputmode="numeric" pattern="[0-9]*" dir="ltr" class="field" placeholder="{{ __('تحقق بشري: كام') }} {{ $captchaQuestion }} = ؟"></div>
+        <div class="field-wrap"><x-icon name="shield" :size="20"/><input name="captcha" required inputmode="numeric" pattern="[0-9]*" dir="ltr" class="field" placeholder="{{ __('تحقق بشري: كام') }} {{ $captchaQuestion }} = {{ app()->getLocale() === 'ar' ? '؟' : '?' }}"></div>
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
         <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="auto"></div>
         <label class="flex items-center gap-2 text-sm muted px-2"><input type="checkbox" name="remember" class="rounded"> {{ __('فكرني') }}</label>
