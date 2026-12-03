@@ -15,7 +15,7 @@ class PostController extends Controller
     {
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
-            'image' => ['nullable', 'image', 'max:5120'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
         ]);
 
         $path = $request->hasFile('image')

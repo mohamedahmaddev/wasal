@@ -20,9 +20,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,1');
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -32,29 +32,29 @@ Route::middleware('auth')->group(function () {
     Route::get('explore', [FeedController::class, 'explore'])->name('explore');
     Route::get('search', SearchController::class)->name('search');
 
-    Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+    Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');
     Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
 
-    Route::post('stories', [StoryController::class, 'store'])->name('stories.store');
+    Route::post('stories', [StoryController::class, 'store'])->name('stories.store')->middleware('throttle:20,1');
     Route::get('stories/archive', [StoryController::class, 'archive'])->name('stories.archive');
     Route::get('stories/@{user:username}', [StoryController::class, 'show'])->name('stories.show');
     Route::delete('stories/{story}', [StoryController::class, 'destroy'])->name('stories.destroy');
 
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::get('chat/@{user:username}', [ChatController::class, 'show'])->name('chat.show');
-    Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages');
-    Route::post('chat/@{user:username}', [ChatController::class, 'store'])->name('chat.store');
+    Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages')->middleware('throttle:60,1');
+    Route::post('chat/@{user:username}', [ChatController::class, 'store'])->name('chat.store')->middleware('throttle:30,1');
 
-    Route::post('posts/{post}/like', [LikeController::class, 'toggle'])->name('posts.like');
-    Route::post('posts/{post}/comments', [CommentController::class, 'store'])->name('posts.comments.store');
+    Route::post('posts/{post}/like', [LikeController::class, 'toggle'])->name('posts.like')->middleware('throttle:60,1');
+    Route::post('posts/{post}/comments', [CommentController::class, 'store'])->name('posts.comments.store')->middleware('throttle:30,1');
     Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
-    Route::post('users/{user}/follow', [FollowController::class, 'toggle'])->name('users.follow');
+    Route::post('users/{user}/follow', [FollowController::class, 'toggle'])->name('users.follow')->middleware('throttle:30,1');
     Route::post('users/{user}/block', [BlockController::class, 'toggle'])->name('users.block');
     Route::post('users/{user}/report', [ReportController::class, 'store'])->name('users.report');
 
-    Route::post('posts/{post}/repost', [PostController::class, 'repost'])->name('posts.repost');
+    Route::post('posts/{post}/repost', [PostController::class, 'repost'])->name('posts.repost')->middleware('throttle:30,1');
     Route::get('hashtags/{hashtag:name}', [HashtagController::class, 'show'])->name('hashtags.show');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');

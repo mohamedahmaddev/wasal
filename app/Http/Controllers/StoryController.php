@@ -31,7 +31,7 @@ class StoryController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'image' => ['nullable', 'image', 'max:5120', 'required_without:body'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120', 'required_without:body'],
             'body' => ['nullable', 'string', 'max:500', 'required_without:image'],
         ]);
 

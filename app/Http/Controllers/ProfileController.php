@@ -60,7 +60,7 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'min:3', 'max:30', 'alpha_dash', Rule::unique('users')->ignore($user->id)],
             'bio' => ['nullable', 'string', 'max:500'],
-            'avatar' => ['nullable', 'image', 'max:5120'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
             'password' => ['nullable', 'confirmed', Password::defaults()],
             'story_privacy' => ['required', Rule::in(['everyone', 'followers'])],
             'message_privacy' => ['required', Rule::in(['everyone', 'followers', 'off'])],

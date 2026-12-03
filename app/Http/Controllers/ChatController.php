@@ -81,7 +81,7 @@ class ChatController extends Controller
 
         $validated = $request->validate([
             'body' => ['nullable', 'string', 'max:2000', 'required_without:image'],
-            'image' => ['nullable', 'image', 'max:5120', 'required_without:body'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120', 'required_without:body'],
         ]);
 
         $path = $request->hasFile('image')
