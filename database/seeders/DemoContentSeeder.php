@@ -30,16 +30,30 @@ class DemoContentSeeder extends Seeder
 
     public function run(): void
     {
-        $people = collect(self::PEOPLE)->map(fn (array $person) => User::firstOrCreate(
-            ['email' => $person['email']],
-            [
-                'name' => $person['name'],
-                'username' => $person['username'],
-                'bio' => $person['bio'],
-                'password' => Hash::make(Str::random(40)),
-                'email_verified_at' => now(),
-            ],
-        ));
+        // DEMO_PASSWORD gives the demo accounts a password that survives a
+        // restart: the free instance wipes SQLite and reseeds, so a random one
+        // would lock the demo users out on every deploy.
+        $demoPassword = (string) env('DEMO_PASSWORD', '');
+
+        $people = collect(self::PEOPLE)->map(function (array $person) use ($demoPassword) {
+            $user = User::firstOrCreate(
+                ['email' => $person['email']],
+                [
+                    'name' => $person['name'],
+                    'username' => $person['username'],
+                    'bio' => $person['bio'],
+                    'password' => Hash::make($demoPassword !== '' ? $demoPassword : Str::random(40)),
+                    'email_verified_at' => now(),
+                ],
+            );
+
+            if ($demoPassword !== '' && ! Hash::check($demoPassword, $user->password)) {
+                $user->password = Hash::make($demoPassword);
+                $user->save();
+            }
+
+            return $user;
+        });
 
         [$sara, $ahmed, $mona, $youssef] = $people->all();
 
