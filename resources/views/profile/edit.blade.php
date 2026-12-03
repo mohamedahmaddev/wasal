@@ -1,52 +1,69 @@
 @extends('layouts.app', ['title' => __('تعديل البروفايل - وصال')])
 
 @section('content')
-<div class="max-w-md mx-auto bg-white rounded-2xl shadow p-8">
-    <h1 class="text-2xl font-bold text-gray-800 mb-6">{{ __('تعديل البروفايل') }}</h1>
+<div class="max-w-md mx-auto space-y-4">
+    <div class="glass p-4 flex items-center gap-3">
+        <span class="ib" style="width:38px;height:38px"><x-icon name="edit" :size="20"/></span>
+        <div class="flex-1">
+            <h1 class="font-bold">{{ __('تعديل البروفايل') }}</h1>
+            <p class="text-xs muted">{{ __('صورتك واسمك وإعدادات الخصوصية') }}</p>
+        </div>
+        <a href="{{ route('profile.show', $user) }}" class="ab">{{ __('البروفايل') }}</a>
+    </div>
 
-    <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="space-y-4">
+    <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="glass p-5 space-y-4">
         @csrf @method('PUT')
+
         <div class="flex items-center gap-4">
             <img src="{{ $user->avatarUrl() }}" class="w-16 h-16 rounded-full object-cover" alt="">
-            <input type="file" name="avatar" accept="image/*" class="text-sm text-gray-500">
+            <label class="ab" style="cursor:pointer">
+                <x-icon name="image" :size="16"/>{{ __('غيّر الصورة') }}
+                <input type="file" name="avatar" accept="image/*" class="hidden">
+            </label>
+        </div>
+
+        @php $inputStyle = 'width:100%;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--text)'; @endphp
+
+        <div>
+            <label class="block text-sm muted mb-1">{{ __('الاسم') }}</label>
+            <input name="name" value="{{ old('name', $user->name) }}" required style="{{ $inputStyle }}">
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">{{ __('الاسم') }}</label>
-            <input name="name" value="{{ old('name', $user->name) }}" required class="w-full border rounded-lg px-3 py-2">
+            <label class="block text-sm muted mb-1">{{ __('اسم المستخدم') }}</label>
+            <input name="username" value="{{ old('username', $user->username) }}" required dir="ltr" style="{{ $inputStyle }}">
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">{{ __('اسم المستخدم') }}</label>
-            <input name="username" value="{{ old('username', $user->username) }}" required dir="ltr" class="w-full border rounded-lg px-3 py-2">
+            <label class="block text-sm muted mb-1">{{ __('نبذة (بايو)') }}</label>
+            <textarea name="bio" rows="3" style="{{ $inputStyle }}">{{ old('bio', $user->bio) }}</textarea>
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">{{ __('نبذة (بايو)') }}</label>
-            <textarea name="bio" rows="3" class="w-full border rounded-lg px-3 py-2">{{ old('bio', $user->bio) }}</textarea>
+            <label class="block text-sm muted mb-1">{{ __('باسورد جديدة (سيبها فاضية لو مش عايز تغيرها)') }}</label>
+            <input type="password" name="password" dir="ltr" style="{{ $inputStyle }}">
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">{{ __('باسورد جديدة (سيبها فاضية لو مش عايز تغيرها)') }}</label>
-            <input type="password" name="password" dir="ltr" class="w-full border rounded-lg px-3 py-2">
+            <input type="password" name="password_confirmation" dir="ltr" placeholder="{{ __('تأكيد الباسورد') }}" style="{{ $inputStyle }}">
         </div>
+
+        <div style="height:1px;background:var(--line)"></div>
+
+        <h2 class="font-bold">{{ __('إعدادات الخصوصية') }}</h2>
         <div>
-            <input type="password" name="password_confirmation" dir="ltr" placeholder="{{ __('تأكيد الباسورد') }}" class="w-full border rounded-lg px-3 py-2">
-        </div>
-        <hr class="my-2">
-        <h2 class="text-lg font-bold text-gray-700">{{ __('إعدادات الخصوصية') }}</h2>
-        <div>
-            <label class="block text-sm text-gray-600 mb-1">{{ __('مين يشوف الستوريات بتاعتك') }}</label>
-            <select name="story_privacy" class="w-full border rounded-lg px-3 py-2">
+            <label class="block text-sm muted mb-1">{{ __('مين يشوف الستوريات بتاعتك') }}</label>
+            <select name="story_privacy" style="{{ $inputStyle }}">
                 <option value="everyone" {{ old('story_privacy', $user->story_privacy) === 'everyone' ? 'selected' : '' }}>{{ __('الكل') }}</option>
                 <option value="followers" {{ old('story_privacy', $user->story_privacy) === 'followers' ? 'selected' : '' }}>{{ __('المتابعين بس') }}</option>
             </select>
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">{{ __('مين يقدر يبعتلك رسايل') }}</label>
-            <select name="message_privacy" class="w-full border rounded-lg px-3 py-2">
+            <label class="block text-sm muted mb-1">{{ __('مين يقدر يبعتلك رسايل') }}</label>
+            <select name="message_privacy" style="{{ $inputStyle }}">
                 <option value="everyone" {{ old('message_privacy', $user->message_privacy) === 'everyone' ? 'selected' : '' }}>{{ __('الكل') }}</option>
-                <option value="followers" {{ old('message_privacy', $user->message_privacy) === 'followers' ? 'selected' : '' }}">{{ __('المتابعين بس') }}</option>
+                <option value="followers" {{ old('message_privacy', $user->message_privacy) === 'followers' ? 'selected' : '' }}>{{ __('المتابعين بس') }}</option>
                 <option value="off" {{ old('message_privacy', $user->message_privacy) === 'off' ? 'selected' : '' }}>{{ __('محدش') }}</option>
             </select>
         </div>
-        <button class="w-full bg-teal-700 text-white rounded-lg py-2 font-bold hover:bg-teal-800">{{ __('حفظ') }}</button>
+
+        <button class="btn w-full"><x-icon name="check" :size="18"/>{{ __('حفظ') }}</button>
     </form>
 </div>
 @endsection

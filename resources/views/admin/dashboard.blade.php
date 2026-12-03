@@ -1,37 +1,51 @@
 @extends('layouts.app', ['title' => __('لوحة الأدمن')])
 
 @section('content')
-<div class="space-y-6">
-    <h1 class="text-2xl font-bold text-gray-800">🛠 {{ __('لوحة الأدمن') }}</h1>
+<div class="space-y-4">
+    <div class="glass p-4 flex items-center gap-3">
+        <span class="ib grad" style="width:38px;height:38px;color:var(--onacc)"><x-icon name="shield" :size="20"/></span>
+        <div class="flex-1">
+            <h1 class="font-bold">{{ __('لوحة الأدمن') }}</h1>
+            <p class="text-xs muted">{{ __('نظرة سريعة على وصال') }}</p>
+        </div>
+    </div>
 
-    <div class="flex gap-3 text-sm">
-        <a href="{{ route('admin.dashboard') }}" class="bg-teal-700 text-white rounded-lg px-4 py-2 font-bold">{{ __('الإحصائيات') }}</a>
-        <a href="{{ route('admin.users') }}" class="bg-white border rounded-lg px-4 py-2 hover:bg-gray-50">{{ __('المستخدمين') }}</a>
-        <a href="{{ route('admin.posts') }}" class="bg-white border rounded-lg px-4 py-2 hover:bg-gray-50">{{ __('البوستات') }}</a>
-        <a href="{{ route('admin.reports') }}" class="bg-white border rounded-lg px-4 py-2 hover:bg-gray-50">
-            {{ __('البلاغات') }}
+    <div class="flex gap-2 flex-wrap">
+        <a href="{{ route('admin.dashboard') }}" class="ab grad" style="color:var(--onacc)"><x-icon name="shield" :size="15"/>{{ __('الإحصائيات') }}</a>
+        <a href="{{ route('admin.users') }}" class="ab"><x-icon name="users" :size="15"/>{{ __('المستخدمين') }}</a>
+        <a href="{{ route('admin.posts') }}" class="ab"><x-icon name="send" :size="15"/>{{ __('البوستات') }}</a>
+        <a href="{{ route('admin.reports') }}" class="ab">
+            <x-icon name="flag" :size="15"/>{{ __('البلاغات') }}
             @if($stats['reports_pending'] ?? false)
-                <span class="bg-red-500 text-white text-xs rounded-full px-1.5">{{ $stats['reports_pending'] }}</span>
+                <span class="text-[11px] font-bold" style="background:var(--like);color:#fff;border-radius:999px;padding:1px 7px">{{ $stats['reports_pending'] }}</span>
             @endif
         </a>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
         @foreach([__('المستخدمين') => $stats['users'], __('البوستات') => $stats['posts'], __('التعليقات') => $stats['comments'], __('اللايكات') => $stats['likes'], __('الستوريات') => $stats['stories'], __('الرسايل') => $stats['messages'], __('بلاغات مستنية') => $stats['reports_pending']] as $label => $value)
-            <div class="bg-white rounded-2xl shadow p-5 text-center">
-                <div class="text-3xl font-bold text-teal-700">{{ $value }}</div>
-                <div class="text-sm text-gray-500 mt-1">{{ $label }}</div>
+            <div class="glass p-4 text-center">
+                <div class="text-3xl font-bold grad-text">{{ $value }}</div>
+                <div class="text-xs muted mt-1">{{ $label }}</div>
             </div>
         @endforeach
+        <div class="glass p-4 text-center">
+            <div class="text-3xl font-bold grad-text">{{ number_format(($stats['media_bytes'] ?? 0) / 1048576, 1) }}</div>
+            <div class="text-xs muted mt-1">{{ __('ميجا مرفقات') }} · {{ $stats['media_count'] ?? 0 }} {{ __('ملف') }}</div>
+        </div>
     </div>
 
-    <div class="bg-white rounded-2xl shadow p-5">
-        <h2 class="font-bold text-gray-700 mb-3">{{ __('أحدث المستخدمين') }}</h2>
-        <div class="divide-y">
+    <div class="glass p-4">
+        <h2 class="font-bold mb-3">{{ __('أحدث المستخدمين') }}</h2>
+        <div class="space-y-2">
             @foreach($latestUsers as $user)
-                <div class="py-2 flex items-center justify-between text-sm">
-                    <span>{{ $user->name }} <span class="text-gray-400" dir="ltr">{{ '@'.$user->username }}</span></span>
-                    <span class="text-gray-400">{{ $user->created_at->diffForHumans() }}</span>
+                <div class="flex items-center gap-3">
+                    <img src="{{ $user->avatarUrl() }}" class="w-9 h-9 rounded-full object-cover shrink-0" alt="">
+                    <div class="flex-1 min-w-0">
+                        <a href="{{ route('profile.show', $user) }}" class="text-sm font-bold" style="color:var(--text)">{{ $user->name }}</a>
+                        <div class="text-xs muted" dir="ltr">{{ '@'.$user->username }}</div>
+                    </div>
+                    <span class="text-xs muted shrink-0">{{ $user->created_at->diffForHumans() }}</span>
                 </div>
             @endforeach
         </div>

@@ -2,21 +2,32 @@
 
 @section('content')
 <div class="space-y-4">
-    <div class="flex items-center justify-between">
-        <h2 class="text-xl font-bold flex items-center gap-2"><x-icon name="bell" :size="22"/>{{ __('الإشعارات') }}</h2>
-        <form method="POST" action="{{ route('notifications.read') }}">
-            @csrf
-            <button class="ab"><x-icon name="check" :size="16"/>{{ __('علّم الكل كمقروء') }}</button>
-        </form>
+    <div class="glass p-4 flex items-center gap-3">
+        <span class="ib" style="width:38px;height:38px"><x-icon name="bell" :size="20"/></span>
+        <div class="flex-1">
+            <h1 class="font-bold">{{ __('الإشعارات') }}</h1>
+            <p class="text-xs muted">{{ __('كل اللي حصل على حسابك') }}</p>
+        </div>
+        @if($notifications->count())
+            <form method="POST" action="{{ route('notifications.read') }}">
+                @csrf
+                <button class="ab"><x-icon name="check" :size="16"/>{{ __('علّم الكل كمقروء') }}</button>
+            </form>
+        @endif
     </div>
 
     @forelse($notifications as $notification)
         <a href="{{ $notification->data['url'] ?? '#' }}" class="block glass glass-hover p-4 {{ $notification->read_at ? 'opacity-60' : '' }}" style="{{ $notification->read_at ? '' : 'border-inline-start:4px solid var(--acc)' }}">
-            <div class="text-gray-800">{{ $notification->data['message'] ?? '' }}</div>
-            <div class="text-xs text-gray-400 mt-1">{{ $notification->created_at->diffForHumans() }}</div>
+            <div style="color:var(--text)">{{ $notification->data['message'] ?? '' }}</div>
+            <div class="text-xs muted mt-1">{{ $notification->created_at->diffForHumans() }}</div>
         </a>
     @empty
-        <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-500">{{ __('مفيش إشعارات لسه.') }}</div>
+        <div class="glass p-10 text-center">
+            <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:var(--soft);color:var(--muted)"><x-icon name="bell" :size="26"/></div>
+            <div class="font-bold mb-1">{{ __('مفيش إشعارات لسه.') }}</div>
+            <div class="text-sm muted mb-5">{{ __('لما حد يعمل لايك أو تعليق أو يتابعك، هتلاقي الخبر هنا.') }}</div>
+            <a href="{{ route('feed') }}" class="btn"><x-icon name="home" :size="18"/>{{ __('رجوع للرئيسية') }}</a>
+        </div>
     @endforelse
 
     {{ $notifications->links() }}

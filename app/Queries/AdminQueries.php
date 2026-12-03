@@ -26,6 +26,9 @@ class AdminQueries
             'stories' => Story::count(),
             'messages' => Message::count(),
             'reports_pending' => Report::whereNull('reviewed_at')->count(),
+            // Uploads live in the database, so their size is quota the admin watches.
+            'media_count' => \App\Models\Media::count(),
+            'media_bytes' => (int) \App\Models\Media::sum('byte_size'),
         ];
     }
 
