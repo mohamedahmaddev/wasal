@@ -28,6 +28,13 @@ class PostController extends Controller
         return back()->with('status', 'البوست اتنشر ✅');
     }
 
+    public function show(Post $post): \Illuminate\View\View
+    {
+        $post->load(['user', 'likes', 'comments.user']);
+
+        return view('posts.show', compact('post'));
+    }
+
     public function destroy(Request $request, Post $post): RedirectResponse
     {
         abort_unless($post->user_id === $request->user()->id, 403);

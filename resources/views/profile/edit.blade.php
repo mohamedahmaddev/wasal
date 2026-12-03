@@ -1,8 +1,8 @@
-@extends('layouts.app', ['title' => 'تعديل البروفايل - وصال'])
+@extends('layouts.app', ['title' => __('تعديل البروفايل - وصال')])
 
 @section('content')
 <div class="max-w-md mx-auto bg-white rounded-2xl shadow p-8">
-    <h1 class="text-2xl font-bold text-gray-800 mb-6">تعديل البروفايل</h1>
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">{{ __('تعديل البروفايل') }}</h1>
 
     <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="space-y-4">
         @csrf @method('PUT')
@@ -11,25 +11,25 @@
             <input type="file" name="avatar" accept="image/*" class="text-sm text-gray-500">
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">الاسم</label>
+            <label class="block text-sm text-gray-600 mb-1">{{ __('الاسم') }}</label>
             <input name="name" value="{{ old('name', $user->name) }}" required class="w-full border rounded-lg px-3 py-2">
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">اسم المستخدم</label>
+            <label class="block text-sm text-gray-600 mb-1">{{ __('اسم المستخدم') }}</label>
             <input name="username" value="{{ old('username', $user->username) }}" required dir="ltr" class="w-full border rounded-lg px-3 py-2">
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">نبذة (بايو)</label>
+            <label class="block text-sm text-gray-600 mb-1">{{ __('نبذة (بايو)') }}</label>
             <textarea name="bio" rows="3" class="w-full border rounded-lg px-3 py-2">{{ old('bio', $user->bio) }}</textarea>
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-1">باسورد جديدة (سيبها فاضية لو مش عايز تغيرها)</label>
+            <label class="block text-sm text-gray-600 mb-1">{{ __('باسورد جديدة (سيبها فاضية لو مش عايز تغيرها)') }}</label>
             <input type="password" name="password" dir="ltr" class="w-full border rounded-lg px-3 py-2">
         </div>
         <div>
-            <input type="password" name="password_confirmation" dir="ltr" placeholder="تأكيد الباسورد" class="w-full border rounded-lg px-3 py-2">
+            <input type="password" name="password_confirmation" dir="ltr" placeholder="{{ __('تأكيد الباسورد') }}" class="w-full border rounded-lg px-3 py-2">
         </div>
-        <button class="w-full bg-teal-700 text-white rounded-lg py-2 font-bold hover:bg-teal-800">حفظ</button>
+        <button class="w-full bg-teal-700 text-white rounded-lg py-2 font-bold hover:bg-teal-800">{{ __('حفظ') }}</button>
     </form>
 </div>
 @endsection

@@ -1,8 +1,8 @@
-@extends('layouts.app', ['title' => $title.' - '.$profileUser->name])
+@extends('layouts.app', ['title' => __($title).' - '.$profileUser->name])
 
 @section('content')
 <div class="space-y-4">
-    <h2 class="text-xl font-bold text-gray-700">{{ $title }} — {{ $profileUser->name }}</h2>
+    <h2 class="text-xl font-bold text-gray-700">{{ __($title) }} — {{ $profileUser->name }}</h2>
 
     @forelse($users as $user)
         <div class="bg-white rounded-2xl shadow p-4 flex items-center justify-between">
@@ -17,13 +17,13 @@
                 <form method="POST" action="{{ route('users.follow', $user) }}">
                     @csrf
                     <button class="rounded-lg px-4 py-1.5 text-sm font-bold {{ auth()->user()->isFollowing($user) ? 'bg-gray-200 text-gray-700' : 'bg-teal-700 text-white' }}">
-                        {{ auth()->user()->isFollowing($user) ? 'إلغاء المتابعة' : 'متابعة' }}
+                        {{ auth()->user()->isFollowing($user) ? __('إلغاء المتابعة') : __('متابعة') }}
                     </button>
                 </form>
             @endif
         </div>
     @empty
-        <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-500">مفيش حد هنا لسه.</div>
+        <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-500">{{ __('مفيش حد هنا لسه.') }}</div>
     @endforelse
 
     {{ $users->links() }}

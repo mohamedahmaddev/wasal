@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => $profileUser->name.' - وصال'])
+@extends('layouts.app', ['title' => $profileUser->name.' - '.__('وصال')])
 
 @section('content')
 <div class="space-y-5">
@@ -12,30 +12,31 @@
                     <p class="text-gray-600">{{ $profileUser->bio }}</p>
                 @endif
             </div>
-            <div>
+            <div class="flex flex-col gap-2">
                 @if(auth()->id() === $profileUser->id)
-                    <a href="{{ route('profile.edit') }}" class="bg-gray-200 text-gray-700 rounded-lg px-4 py-2 text-sm font-bold hover:bg-gray-300">تعديل البروفايل</a>
+                    <a href="{{ route('profile.edit') }}" class="bg-gray-200 text-gray-700 rounded-lg px-4 py-2 text-sm font-bold hover:bg-gray-300 text-center">{{ __('تعديل البروفايل') }}</a>
                 @else
                     <form method="POST" action="{{ route('users.follow', $profileUser) }}">
                         @csrf
-                        <button class="rounded-lg px-5 py-2 text-sm font-bold {{ auth()->user()->isFollowing($profileUser) ? 'bg-gray-200 text-gray-700 hover:bg-gray-300' : 'bg-teal-700 text-white hover:bg-teal-800' }}">
-                            {{ auth()->user()->isFollowing($profileUser) ? 'إلغاء المتابعة' : 'متابعة' }}
+                        <button class="w-full rounded-lg px-5 py-2 text-sm font-bold {{ auth()->user()->isFollowing($profileUser) ? 'bg-gray-200 text-gray-700 hover:bg-gray-300' : 'bg-teal-700 text-white hover:bg-teal-800' }}">
+                            {{ auth()->user()->isFollowing($profileUser) ? __('إلغاء المتابعة') : __('متابعة') }}
                         </button>
                     </form>
+                    <a href="{{ route('chat.show', $profileUser) }}" class="bg-teal-50 text-teal-700 rounded-lg px-4 py-2 text-sm font-bold hover:bg-teal-100 text-center">💬 {{ __('رسالة') }}</a>
                 @endif
             </div>
         </div>
         <div class="flex gap-8 mt-5 border-t pt-4 text-center">
-            <div><span class="font-bold text-lg">{{ $profileUser->posts_count }}</span> <span class="text-gray-500 text-sm">بوست</span></div>
-            <a href="{{ route('profile.followers', $profileUser) }}"><span class="font-bold text-lg">{{ $profileUser->followers_count }}</span> <span class="text-gray-500 text-sm">متابِع</span></a>
-            <a href="{{ route('profile.following', $profileUser) }}"><span class="font-bold text-lg">{{ $profileUser->following_count }}</span> <span class="text-gray-500 text-sm">بيتابع</span></a>
+            <div><span class="font-bold text-lg">{{ $profileUser->posts_count }}</span> <span class="text-gray-500 text-sm">{{ __('بوستات') }}</span></div>
+            <a href="{{ route('profile.followers', $profileUser) }}"><span class="font-bold text-lg">{{ $profileUser->followers_count }}</span> <span class="text-gray-500 text-sm">{{ __('متابِع') }}</span></a>
+            <a href="{{ route('profile.following', $profileUser) }}"><span class="font-bold text-lg">{{ $profileUser->following_count }}</span> <span class="text-gray-500 text-sm">{{ __('بيتابع') }}</span></a>
         </div>
     </div>
 
     @forelse($posts as $post)
         @include('partials.post', ['post' => $post])
     @empty
-        <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-500">مفيش بوستات لسه.</div>
+        <div class="bg-white rounded-2xl shadow p-8 text-center text-gray-500">{{ __('مفيش بوستات لسه.') }}</div>
     @endforelse
 
     {{ $posts->links() }}

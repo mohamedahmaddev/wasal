@@ -7,7 +7,9 @@ use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\StoryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
@@ -27,7 +29,17 @@ Route::middleware('auth')->group(function () {
     Route::get('search', SearchController::class)->name('search');
 
     Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+    Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+
+    Route::post('stories', [StoryController::class, 'store'])->name('stories.store');
+    Route::get('stories/@{user:username}', [StoryController::class, 'show'])->name('stories.show');
+    Route::delete('stories/{story}', [StoryController::class, 'destroy'])->name('stories.destroy');
+
+    Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
+    Route::get('chat/@{user:username}', [ChatController::class, 'show'])->name('chat.show');
+    Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages');
+    Route::post('chat/@{user:username}', [ChatController::class, 'store'])->name('chat.store');
 
     Route::post('posts/{post}/like', [LikeController::class, 'toggle'])->name('posts.like');
     Route::post('posts/{post}/comments', [CommentController::class, 'store'])->name('posts.comments.store');
@@ -44,3 +56,10 @@ Route::middleware('auth')->group(function () {
     Route::get('@{user:username}/followers', [ProfileController::class, 'followers'])->name('profile.followers');
     Route::get('@{user:username}/following', [ProfileController::class, 'following'])->name('profile.following');
 });
+
+Route::get('lang/{locale}', function (string $locale) {
+    abort_unless(in_array($locale, ['ar', 'en'], true), 404);
+    session(['locale' => $locale]);
+
+    return back();
+})->name('lang.switch');
