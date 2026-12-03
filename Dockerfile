@@ -3,7 +3,7 @@ FROM php:8.5-cli
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpng-dev libjpeg62-turbo-dev libonig-dev libxml2-dev libzip-dev libsqlite3-dev pkg-config unzip \
         nginx gettext-base \
-    && docker-php-ext-install pdo_sqlite mbstring gd zip \
+    && docker-php-ext-install pdo_sqlite mbstring gd zip pcntl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
