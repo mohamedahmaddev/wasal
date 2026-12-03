@@ -79,9 +79,22 @@
         setTimeout(pin, 900);
     }
 
+    // A message can arrive twice: your own send and a poll that was already in
+    // flight both bring it back. Adding by id means the page shows it once.
     function append(html, force) {
         const stick = force || pinned;
-        box.insertAdjacentHTML('beforeend', html);
+        const rows = document.createElement('div');
+        rows.innerHTML = html;
+
+        let added = false;
+        rows.querySelectorAll('[data-msg-id]').forEach(function (node) {
+            if (box.querySelector('[data-msg-id="' + node.dataset.msgId + '"]')) return;
+            box.appendChild(node);
+            added = true;
+        });
+
+        if (! added) return;
+
         if (stick) scrollDown(true);
         else jump.classList.remove('hidden');   // a new message waits below
     }
@@ -95,9 +108,14 @@
     scrollDown(true);                                   // open on the newest message
     window.addEventListener('load', function () { scrollDown(); });
 
+    let polling = false;
+
     async function poll() {
         timer = null;
         if (document.hidden) return;   // no traffic while the tab is in the background
+        if (polling) { schedule(); return; }   // one request at a time
+
+        polling = true;
 
         try {
             const res = await fetch(url + (lastId ? '?after=' + lastId : ''), {
@@ -114,6 +132,8 @@
             }
         } catch (e) {
             delay = Math.min(delay * 2, IDLE_MAX);   // network trouble: slow down, keep trying
+        } finally {
+            polling = false;
         }
 
         schedule();
