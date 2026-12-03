@@ -7,15 +7,16 @@ use App\Models\Hashtag;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 
 class PostService
 {
+    public function __construct(private MediaService $media) {}
+
     public function create(User $author, string $body, ?UploadedFile $image = null): Post
     {
         $post = $author->posts()->create([
             'body' => $body,
-            'image' => $image?->store('posts', 'public'),
+            'image' => $this->media->store($image, 'posts'),
         ]);
 
         $tagIds = collect(Post::extractHashtags($body))
@@ -28,9 +29,7 @@ class PostService
 
     public function delete(Post $post): void
     {
-        if ($post->image) {
-            Storage::disk('public')->delete($post->image);
-        }
+        $this->media->delete($post->image);
 
         $post->delete();
     }

@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreStoryRequest;
 use App\Models\Story;
+use App\Services\StoryService;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class StoryController extends Controller
@@ -30,31 +30,18 @@ class StoryController extends Controller
         return view('stories.archive', ['stories' => $stories]);
     }
 
-    public function store(StoreStoryRequest $request): RedirectResponse
+    public function store(StoreStoryRequest $request, StoryService $stories): RedirectResponse
     {
-        $validated = $request->validated();
-
-        $path = $request->hasFile('image')
-            ? $request->file('image')->store('stories', 'public')
-            : null;
-
-        $request->user()->stories()->create([
-            'image' => $path,
-            'body' => $validated['body'] ?? null,
-        ]);
+        $stories->create($request->user(), $request->validated(), $request->file('image'));
 
         return back()->with('status', __('الستوري اتنشرت ✨'));
     }
 
-    public function destroy(Request $request, Story $story): RedirectResponse
+    public function destroy(Request $request, Story $story, StoryService $stories): RedirectResponse
     {
         Gate::authorize('delete', $story);
 
-        if ($story->image) {
-            Storage::disk('public')->delete($story->image);
-        }
-
-        $story->delete();
+        $stories->delete($story);
 
         return redirect()->route('feed')->with('status', __('الستوري اتمسحت.'));
     }

@@ -8,6 +8,8 @@ use Illuminate\Http\UploadedFile;
 
 class ChatService
 {
+    public function __construct(private MediaService $media) {}
+
     /** @param array{body?: string|null} $data */
     public function send(User $sender, User $receiver, array $data, ?UploadedFile $image = null): Message
     {
@@ -15,7 +17,7 @@ class ChatService
             'sender_id' => $sender->id,
             'receiver_id' => $receiver->id,
             'body' => $data['body'] ?? null,
-            'image' => $image?->store('chat', 'public'),
+            'image' => $this->media->store($image, 'chat'),
         ]);
     }
 }
