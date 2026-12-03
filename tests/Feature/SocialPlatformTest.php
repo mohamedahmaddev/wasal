@@ -182,4 +182,26 @@ class SocialPlatformTest extends TestCase
         $this->actingAs($owner)->delete("/stories/{$story->id}")->assertRedirect();
         $this->assertDatabaseMissing('stories', ['id' => $story->id]);
     }
+
+    public function test_search_finds_posts_and_hashtags_too(): void
+    {
+        $user = $this->user(['message_privacy' => 'everyone']);
+        Post::create(['user_id' => $user->id, 'body' => 'كلام عن الوصفات #طبخ']);
+
+        $this->actingAs($user)->get('/search?q=الوصفات')->assertOk()->assertSee('كلام عن الوصفات');
+        $this->actingAs($user)->get('/search?q=طبخ')->assertOk()->assertSee('#طبخ');
+    }
+
+    public function test_following_answers_in_the_background(): void
+    {
+        $me = $this->user(['message_privacy' => 'everyone']);
+        $target = $this->user(['message_privacy' => 'everyone']);
+
+        $this->actingAs($me)
+            ->postJson('/users/'.$target->id.'/follow')
+            ->assertOk()
+            ->assertJson(['following' => true]);
+
+        $this->assertTrue($me->fresh()->isFollowing($target));
+    }
 }

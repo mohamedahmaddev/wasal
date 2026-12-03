@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\InteractionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class FollowController extends Controller
 {
-    public function toggle(Request $request, User $user, InteractionService $interactions): RedirectResponse
+    public function toggle(Request $request, User $user, InteractionService $interactions): RedirectResponse|JsonResponse
     {
         $me = $request->user();
 
@@ -19,7 +20,14 @@ class FollowController extends Controller
             return back()->with('status', __('مش متاح.'));
         }
 
-        $interactions->toggleFollow($me, $user);
+        $following = $interactions->toggleFollow($me, $user);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'following' => $following,
+                'followers' => $user->followers()->count(),
+            ]);
+        }
 
         return back();
     }

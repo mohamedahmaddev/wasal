@@ -14,7 +14,7 @@
                 </div>
             </a>
             @if(auth()->id() !== $user->id)
-                <form method="POST" action="{{ route('users.follow', $user) }}">
+                <form method="POST" data-follow action="{{ route('users.follow', $user) }}">
                     @csrf
                     <button class="rounded-lg px-4 py-1.5 text-sm font-bold {{ auth()->user()->isFollowing($user) ? 'bg-gray-200 text-gray-700' : 'bg-teal-700 text-white' }}">
                         {{ auth()->user()->isFollowing($user) ? __('إلغاء المتابعة') : __('متابعة') }}

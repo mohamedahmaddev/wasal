@@ -14,7 +14,7 @@
                         <a href="{{ route('profile.edit') }}" class="btn"><x-icon name="edit" :size="18"/>{{ __('تعديل البروفايل') }}</a>
                         <a href="{{ route('stories.archive') }}" class="ib" title="{{ __('أرشيف الستوريات') }}"><x-icon name="archive" :size="20"/></a>
                     @else
-                        <form method="POST" action="{{ route('users.follow', $profileUser) }}">
+                        <form method="POST" data-follow action="{{ route('users.follow', $profileUser) }}">
                             @csrf
                             <button class="btn {{ auth()->user()->isFollowing($profileUser) ? 'btn-soft' : '' }}">
                                 <x-icon name="{{ auth()->user()->isFollowing($profileUser) ? 'check' : 'plus' }}" :size="18"/>

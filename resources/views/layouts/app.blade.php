@@ -51,7 +51,7 @@
                         <img src="{{ $s->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
                         <div class="min-w-0"><div class="text-sm font-semibold truncate">{{ $s->name }}</div><div class="text-xs muted truncate" dir="ltr">{{ '@'.$s->username }}</div></div>
                     </a>
-                    <form method="POST" action="{{ route('users.follow', $s) }}">@csrf<button class="ib" style="width:34px;height:34px" title="{{ __('متابعة') }}"><x-icon name="plus" :size="16"/></button></form>
+                    <form method="POST" data-follow action="{{ route('users.follow', $s) }}">@csrf<button class="ib" data-icon style="width:34px;height:34px" title="{{ __('متابعة') }}"><x-icon name="plus" :size="16"/></button></form>
                 </div>
             @endforeach
         </div>
@@ -177,12 +177,48 @@ document.addEventListener('click', async function (e) {
     }
 });
 
+const FOLLOW_ON = @json(__('متابعة'));
+const FOLLOW_OFF = @json(__('إلغاء المتابعة'));
+
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     const d = f.dataset;
-    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined) return;
+    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined) return;
 
     e.preventDefault();
+
+    if (d.follow !== undefined) {
+        const btn = f.querySelector('button');
+        try {
+            const res = await ajaxPost(f);
+            const type = res.headers.get('content-type') || '';
+
+            // The server answers with a page when it refuses the follow (blocked,
+            // for example). Show it instead of doing nothing.
+            if (res.ok && ! type.includes('json')) {
+                f.submit();
+                return;
+            }
+
+            if (res.ok) {
+                const data = await res.json();
+                if (typeof data.following === 'boolean') {
+                    btn.classList.toggle('grad', data.following);
+                    if (btn.dataset.icon !== undefined) {
+                        btn.innerHTML = data.following
+                            ? '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>'
+                            : '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>';
+                    } else {
+                        btn.textContent = data.following ? FOLLOW_OFF : FOLLOW_ON;
+                    }
+                }
+            } else if (res.status === 422) {
+                const data = await res.json().catch(() => ({}));
+                if (data.message) alert(data.message);
+            }
+        } catch (err) {}
+        return;
+    }
 
     if (d.like !== undefined) {
         const btn = f.querySelector('button');
