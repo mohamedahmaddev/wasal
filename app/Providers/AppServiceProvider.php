@@ -14,6 +14,8 @@ use App\Listeners\SendSocialNotification;
 use App\View\Composers\LayoutComposer;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -40,6 +42,43 @@ class AppServiceProvider extends ServiceProvider
         foreach ([PostLiked::class, CommentPosted::class, PostReposted::class, UserFollowed::class] as $event) {
             Event::listen($event, SendSocialNotification::class);
         }
+
+        // Arabic reset email. Laravel's default copy is English and reads like
+        // a system message; this keeps the tone of the rest of wasal and names
+        // the expiry in hours instead of minutes.
+        ResetPassword::toMailUsing(function ($notifiable, string $token) {
+            $locale = method_exists($notifiable, 'preferredLocale') ? $notifiable->preferredLocale() : app()->getLocale();
+            $minutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60);
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            $ar = [
+                'subject' => 'تعيين باسورد جديد لحسابك على وصال',
+                'line1' => 'وصلنا طلب إنك تعيّن باسورد جديد لحسابك على وصال.',
+                'action' => 'تعيين باسورد جديد',
+                'line2' => 'اللينك ده صالح لمدة '.round($minutes / 60).' ساعة وبعدها لازم تطلب واحد جديد.',
+                'line3' => 'لو مش إنت اللي طلبت ده، تجاهل الإيميل ده وباسوردك هيفضل زي ما هو.',
+            ];
+            $en = [
+                'subject' => 'Set a new password for your wasal account',
+                'line1' => 'We got a request to set a new password for your wasal account.',
+                'action' => 'Set a new password',
+                'line2' => 'This link works for '.round($minutes / 60).' hours. After that, request a new one.',
+                'line3' => 'If you did not ask for this, ignore this email and your password stays the same.',
+            ];
+            $t = $locale === 'en' ? $en : $ar;
+
+            return (new \Illuminate\Notifications\Messages\MailMessage)
+                ->subject($t['subject'])
+                ->greeting($locale === 'en' ? 'Hi '.$notifiable->name : 'أهلاً '.$notifiable->name)
+                ->line($t['line1'])
+                ->action($t['action'], $url)
+                ->line($t['line2'])
+                ->line($t['line3'])
+                ->salutation($locale === 'en' ? 'wasal' : 'وصال');
+        });
 
         // Named global limiter: keyed by IP so it never shares a counter
         // with the route-fingerprint throttles on individual routes.

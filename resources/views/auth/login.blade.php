@@ -22,6 +22,7 @@
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
         <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="auto"></div>
         <label class="flex items-center gap-2 text-sm muted px-2"><input type="checkbox" name="remember" class="rounded"> {{ __('فكرني') }}</label>
+        <p class="text-sm text-center"><a href="{{ route('password.request') }}" class="muted">{{ __('نسيت الباسورد؟') }}</a></p>
         <button class="btn w-full" style="padding:.95rem"><x-icon name="send" :size="20"/>{{ __('دخول') }}</button>
     </form>
 
