@@ -34,7 +34,17 @@ set_env REVERB_HOST "${REVERB_HOST:-127.0.0.1}"
 set_env REVERB_PORT "${REVERB_PORT:-8080}"
 set_env REVERB_SCHEME "${REVERB_SCHEME:-http}"
 
-php artisan key:generate --force
+# Anything else Render provides wins over the placeholder in .env.example: an
+# empty placeholder (TURNSTILE_SITE_KEY=, for instance) would otherwise beat the
+# real dashboard value and silently fall back to a test key.
+grep -oE '^[A-Z0-9_]+=' .env.example | tr -d '=' | while read -r key; do
+    eval "value=\${$key-}"
+    if [ -n "$value" ]; then set_env "$key" "$value"; fi
+done
+
+# Only mint a key when none is configured; regenerating one on every boot would
+# sign every session out on each restart.
+grep -qE '^APP_KEY=base64:' .env || php artisan key:generate --force
 
 mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
 touch "${DB_DATABASE:-database/database.sqlite}"
