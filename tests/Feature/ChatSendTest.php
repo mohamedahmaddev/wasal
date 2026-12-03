@@ -124,4 +124,33 @@ class ChatSendTest extends TestCase
             ->postJson('/chat/@'.$partner->username, ['kind' => 'voice'])
             ->assertStatus(422);
     }
+
+    public function test_a_voice_comment_is_stored_and_rendered(): void
+    {
+        $user = User::factory()->create();
+        $post = \App\Models\Post::create(['user_id' => $user->id, 'body' => 'بوست']);
+
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $file = \Illuminate\Http\UploadedFile::fake()->create('voice.webm', 30, 'audio/webm');
+
+        $response = $this->actingAs($user)
+            ->postJson('/posts/'.$post->id.'/comments', ['audio' => $file])
+            ->assertOk();
+
+        $comment = \App\Models\Comment::first();
+        $this->assertNotNull($comment->audio);
+        $this->assertNull($comment->body);
+        $this->assertStringContainsString('<audio', (string) $response->json('html'));
+    }
+
+    public function test_a_comment_needs_text_or_a_recording(): void
+    {
+        $user = User::factory()->create();
+        $post = \App\Models\Post::create(['user_id' => $user->id, 'body' => 'بوست']);
+
+        $this->actingAs($user)
+            ->postJson('/posts/'.$post->id.'/comments', [])
+            ->assertStatus(422);
+    }
 }

@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCommentRequest;
 use App\Events\CommentPosted;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Services\MediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,9 +18,12 @@ class CommentController extends Controller
     {
         $validated = $request->validated();
 
+        $audio = $request->file('audio');
+
         $comment = $post->comments()->create([
             'user_id' => $request->user()->id,
-            'body' => $validated['body'],
+            'body' => $audio ? null : ($validated['body'] ?? null),
+            'audio' => app(MediaService::class)->store($audio, 'comments'),
         ]);
 
         CommentPosted::dispatch($comment, $request->user());

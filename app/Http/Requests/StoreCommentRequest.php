@@ -15,7 +15,8 @@ class StoreCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['required', 'string', 'max:1000'],
+            'body' => ['nullable', 'string', 'max:1000', 'required_without:audio'],
+            'audio' => ['nullable', 'file', 'mimetypes:audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,application/ogg,video/webm', 'max:10240', 'required_without:body'],
         ];
     }
 }
