@@ -11,14 +11,15 @@
             <img src="{{ $post->original()->user->avatarUrl() }}" class="w-11 h-11 rounded-full object-cover" alt="">
             <div class="min-w-0">
                 <div class="font-bold truncate">{{ $post->original()->user->name }}</div>
-                <div class="text-xs muted" dir="ltr">{{ '@'.$post->original()->user->username }} · {{ $post->original()->created_at->diffForHumans() }}</div>
+                <div class="text-xs muted" dir="ltr">{{ '@'.$post->original()->user->username }} · {{ $post->original()->created_at->diffForHumans() }}@if($post->original()->edited_at) · {{ __('معدّل') }}@endif</div>
             </div>
         </a>
         @if(!empty($post->suggested) && auth()->id() !== $post->user_id)
             <span class="tag">{{ __('مقترح لك') }}</span>
         @endif
         <div class="flex items-center gap-1">
-            @if(auth()->id() === $post->user_id)
+            @if(auth()->id() === $post->user_id && ! $post->repost_of_id)
+                <a href="{{ route('posts.edit', $post) }}" class="ib" style="width:38px;height:38px" title="{{ __('تعديل') }}" aria-label="{{ __('تعديل البوست') }}"><x-icon name="edit" :size="18"/></a>
                 <form method="POST" action="{{ route('posts.destroy', $post) }}" data-confirm="{{ __('تمسح البوست؟') }}" data-confirm-text="{{ __('هيتمسح معاه التعليقات واللايكات.') }}">
                     @csrf @method('DELETE')
                     <button class="ib" style="color:#fb7185;width:38px;height:38px" title="{{ __('مسح') }}"><x-icon name="trash" :size="18"/></button>

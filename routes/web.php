@@ -53,6 +53,8 @@ Route::middleware('auth')->group(function () {
 
     Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');
     Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
+    Route::get('posts/{post}/edit', [PostController::class, 'edit'])->name('posts.edit');
+    Route::put('posts/{post}', [PostController::class, 'update'])->name('posts.update')->middleware('throttle:20,1');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
 
     Route::post('stories', [StoryController::class, 'store'])->name('stories.store')->middleware('throttle:20,1');
@@ -113,6 +115,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
     Route::post('notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+    Route::get('notifications/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
 
     Route::get('profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');

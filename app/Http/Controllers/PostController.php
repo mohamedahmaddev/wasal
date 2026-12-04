@@ -27,6 +27,22 @@ class PostController extends Controller
         return view('posts.show', compact('post'));
     }
 
+    public function edit(Request $request, Post $post): \Illuminate\View\View
+    {
+        Gate::authorize('update', $post);
+
+        return view('posts.edit', compact('post'));
+    }
+
+    public function update(StorePostRequest $request, Post $post, PostService $posts): RedirectResponse
+    {
+        Gate::authorize('update', $post);
+
+        $posts->update($post, (string) $request->validated('body'));
+
+        return redirect()->route('posts.show', $post)->with('status', __('اتحفظ التعديل ✅'));
+    }
+
     public function repost(Request $request, Post $post, PostService $posts): RedirectResponse|JsonResponse
     {
         $validated = $request->validate(['body' => ['nullable', 'string', 'max:500']]);

@@ -17,9 +17,7 @@
     </div>
 
     @forelse($notifications as $notification)
-        @php($link = $notification->data['url'] ?? '#')
-        @php($link = preg_match('#^https?://[^/]+(/.*)$#', $link, $m) ? $m[1] : $link)
-        <a href="{{ $link }}" class="block glass glass-hover p-4 {{ $notification->read_at ? 'opacity-60' : '' }}" style="{{ $notification->read_at ? '' : 'border-inline-start:4px solid var(--acc)' }}">
+        <a href="{{ route('notifications.open', $notification->id) }}" class="block glass glass-hover p-4 {{ $notification->read_at ? 'opacity-60' : '' }}" style="{{ $notification->read_at ? '' : 'border-inline-start:4px solid var(--acc)' }}">
             <div style="color:var(--text)">{{ $notification->data['message'] ?? '' }}</div>
             <div class="text-xs muted mt-1">{{ $notification->created_at->diffForHumans() }}</div>
         </a>

@@ -33,6 +33,17 @@ class PostService
         return $post;
     }
 
+    /** Fix a typo in your own post. The interactions stay; only the words change. */
+    public function update(Post $post, string $body): Post
+    {
+        $post->update(['body' => $body, 'edited_at' => now()]);
+
+        $this->posts->syncHashtags($post, Post::extractHashtags($body));
+        Cache::forget('trending_ids');
+
+        return $post;
+    }
+
     public function delete(Post $post): void
     {
         $this->media->delete($post->image);
