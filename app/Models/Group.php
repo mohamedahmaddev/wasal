@@ -49,6 +49,28 @@ class Group extends Model
         return $this->cover ? \App\Services\MediaService::urlFor($this->cover) : null;
     }
 
+    /** The owner or one of the admins: the people who run the group. */
+    public function isAdmin(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        $role = $this->members()->whereKey($user->getKey())->first()?->pivot?->role;
+
+        return in_array($role, ['owner', 'admin'], true);
+    }
+
+    /** The role this person has in the group, or null when they are not in it. */
+    public function roleOf(?User $user): ?string
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        return $this->members()->whereKey($user->getKey())->first()?->pivot?->role;
+    }
+
     public function isMember(?User $user): bool
     {
         return $user !== null && $this->members()->whereKey($user->getKey())->exists();

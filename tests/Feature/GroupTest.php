@@ -129,7 +129,7 @@ class GroupTest extends TestCase
         $this->assertSame('rejected', $request->fresh()->status);
     }
 
-    public function test_only_the_owner_can_answer_requests(): void
+    public function test_an_admin_can_answer_requests(): void
     {
         $owner = User::factory()->create();
         $admin = User::factory()->create();
@@ -141,8 +141,8 @@ class GroupTest extends TestCase
         $this->actingAs($other)->post('/groups/shut/join');
         $request = GroupJoinRequest::firstOrFail();
 
-        $this->actingAs($admin)->post("/groups/shut/requests/{$request->id}/approve")->assertForbidden();
-        $this->assertFalse($group->isMember($other));
+        $this->actingAs($admin)->post("/groups/shut/requests/{$request->id}/approve")->assertRedirect();
+        $this->assertTrue($group->fresh()->isMember($other));
     }
 
     public function test_a_request_can_be_taken_back(): void

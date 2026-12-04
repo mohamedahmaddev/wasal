@@ -8,6 +8,16 @@
         <span class="text-xs muted">{{ $members->total() }}</span>
     </div>
 
+    <form method="GET" action="{{ route('groups.members', $group) }}" class="flex flex-wrap gap-2 items-center">
+        <input name="q" value="{{ $q }}" placeholder="{{ __('دوّر على عضو بالاسم') }}" class="flex-1" style="border-radius:999px;min-width:160px">
+        <select name="role" class="text-sm" onchange="this.form.submit()" style="border-radius:999px">
+            <option value="">{{ __('الكل') }}</option>
+            <option value="admin" @selected($role === 'admin')>{{ __('الأدمنز') }}</option>
+            <option value="member" @selected($role === 'member')>{{ __('الأعضاء') }}</option>
+        </select>
+        <button class="ib grad" style="color:var(--onacc)" title="{{ __('بحث') }}"><x-icon name="search" :size="18"/></button>
+    </form>
+
     @if($canManage)
         <form method="POST" action="{{ route('groups.invite', $group) }}" class="flex gap-2 items-center">
             @csrf
@@ -36,7 +46,8 @@
                 <span class="text-xs muted">{{ __('عضو') }}</span>
             @endif
 
-            @if($canManage && $role !== 'owner')
+            @php($canTouch = $canManage && $role !== 'owner' && ($isOwner || $role === 'member'))
+            @if($canTouch)
                 <form method="POST" action="{{ route('groups.members.role', [$group, $m]) }}">
                     @csrf
                     <input type="hidden" name="role" value="{{ $role === 'admin' ? 'member' : 'admin' }}">
@@ -55,6 +66,10 @@
             @endif
         </div>
     @endforeach
+
+    @if($members->isEmpty())
+        <div class="p-6 text-center muted">{{ __('مفيش أعضاء بالفلتر ده.') }}</div>
+    @endif
 
     <div>{{ $members->links() }}</div>
 </div>

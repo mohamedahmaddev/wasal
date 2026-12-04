@@ -88,7 +88,7 @@ class GroupController extends Controller
             'members' => $canSee ? $group->members()->orderByDesc('group_members.role')->limit(12)->get() : collect(),
             'membersCount' => $group->members()->count(),
             'myRequest' => $group->requestFrom($me),
-            'requests' => $group->isOwner($me)
+            'requests' => $group->isAdmin($me)
                 ? $group->joinRequests()->with('user')->where('status', 'pending')->latest()->get()
                 : collect(),
         ]);
@@ -129,7 +129,7 @@ class GroupController extends Controller
     /** The owner says yes to someone who asked to join a private group. */
     public function approve(Request $request, Group $group, GroupJoinRequest $joinRequest): RedirectResponse
     {
-        abort_unless($group->isOwner($request->user()), 403);
+        abort_unless($group->isAdmin($request->user()), 403);
         abort_unless($joinRequest->group_id === $group->id, 404);
 
         $group->members()->syncWithoutDetaching([$joinRequest->user_id => ['role' => 'member']]);
@@ -148,7 +148,7 @@ class GroupController extends Controller
     /** The owner says no. The request stays on record but stops showing. */
     public function reject(Request $request, Group $group, GroupJoinRequest $joinRequest): RedirectResponse
     {
-        abort_unless($group->isOwner($request->user()), 403);
+        abort_unless($group->isAdmin($request->user()), 403);
         abort_unless($joinRequest->group_id === $group->id, 404);
 
         $joinRequest->update(['status' => 'rejected']);
@@ -243,12 +243,30 @@ class GroupController extends Controller
 
     public function members(Request $request, Group $group): View
     {
-        abort_unless($group->isMember($request->user()), 403);
+        $me = $request->user();
+        abort_unless($group->isMember($me), 403);
+
+        $q = trim((string) $request->query('q', ''));
+        $role = (string) $request->query('role', '');
+
+        $members = $group->members()
+            ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {
+                $like = '%'.$q.'%';
+                $inner->where('users.name', 'like', $like)->orWhere('users.username', 'like', $like);
+            }))
+            ->when(in_array($role, ['admin', 'member'], true), fn ($query) => $query->where('group_members.role', $role))
+            ->orderByRaw("case group_members.role when 'owner' then 0 when 'admin' then 1 else 2 end")
+            ->orderBy('users.name')
+            ->paginate(30)
+            ->withQueryString();
 
         return view('groups.members', [
             'group' => $group,
-            'members' => $group->members()->orderByRaw("case group_members.role when 'owner' then 0 when 'admin' then 1 else 2 end")->orderBy('users.name')->paginate(30),
-            'canManage' => $group->isOwner($request->user()),
+            'members' => $members,
+            'canManage' => $group->isAdmin($me),
+            'isOwner' => $group->isOwner($me),
+            'q' => $q,
+            'role' => $role,
         ]);
     }
 
@@ -288,11 +306,17 @@ class GroupController extends Controller
         return back()->with('status', __('ضفت :name للجروب.', ['name' => $invitee->name]));
     }
 
-    /** The owner can make a member an admin, or take that back. */
+    /** The owner or an admin can make a member an admin, or take that back. */
     public function setRole(Request $request, Group $group, User $user): RedirectResponse
     {
-        abort_unless($group->isOwner($request->user()), 403);
+        abort_unless($group->isAdmin($request->user()), 403);
         abort_if($group->isOwner($user), 403);
+
+        // Only the owner decides who is an admin: an admin can hand the badge
+        // back, but cannot promote people or demote other admins.
+        if (! $group->isOwner($request->user())) {
+            abort_unless($group->roleOf($user) === 'admin' && $request->input('role') === 'member', 403);
+        }
 
         $data = $request->validate(['role' => ['required', 'in:admin,member']]);
 
@@ -303,11 +327,16 @@ class GroupController extends Controller
             : __(':name بقى عضو عادي.', ['name' => $user->name]));
     }
 
-    /** The owner can remove anyone but themselves. */
+    /** The owner removes anyone but themselves; an admin removes plain members. */
     public function removeMember(Request $request, Group $group, User $user): RedirectResponse
     {
-        abort_unless($group->isOwner($request->user()), 403);
+        abort_unless($group->isAdmin($request->user()), 403);
         abort_if($group->isOwner($user), 403);
+        abort_if($user->is($request->user()), 403);
+
+        if (! $group->isOwner($request->user())) {
+            abort_unless($group->roleOf($user) === 'member', 403);
+        }
 
         $group->members()->detach($user->id);
 

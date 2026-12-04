@@ -87,18 +87,23 @@ class GroupManageTest extends TestCase
         $this->assertSame('owner', $group->members()->whereKey($owner->id)->first()->pivot->role);
     }
 
-    public function test_only_the_owner_can_remove_someone(): void
+    public function test_an_admin_removes_plain_members_but_not_other_admins(): void
     {
         $owner = User::factory()->create();
         $admin = User::factory()->create();
+        $otherAdmin = User::factory()->create();
         $member = User::factory()->create();
         $group = $this->group($owner);
         $group->members()->attach($admin->id, ['role' => 'admin']);
+        $group->members()->attach($otherAdmin->id, ['role' => 'admin']);
         $group->members()->attach($member->id, ['role' => 'member']);
 
-        $this->actingAs($admin)->delete("/groups/crew/members/{$member->id}")->assertForbidden();
+        // An admin cannot touch another admin or the owner.
+        $this->actingAs($admin)->delete("/groups/crew/members/{$otherAdmin->id}")->assertForbidden();
+        $this->actingAs($admin)->delete("/groups/crew/members/{$owner->id}")->assertForbidden();
 
-        $this->actingAs($owner)->delete("/groups/crew/members/{$member->id}")->assertRedirect();
+        // A plain member is fair game.
+        $this->actingAs($admin)->delete("/groups/crew/members/{$member->id}")->assertRedirect();
         $this->assertFalse($group->isMember($member));
     }
 
@@ -110,5 +115,56 @@ class GroupManageTest extends TestCase
 
         $this->actingAs($owner)->get('/groups/crew/members')->assertOk();
         $this->actingAs($stranger)->get('/groups/crew/members')->assertForbidden();
+    }
+
+    public function test_members_can_be_searched_and_filtered_by_role(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create(['name' => 'أحمد الأدمن', 'username' => 'admin_one']);
+        $member = User::factory()->create(['name' => 'منى العضو', 'username' => 'mona_member']);
+        $group = $this->group($owner);
+        $group->members()->attach($admin->id, ['role' => 'admin']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        // The header shows the filtered total, so one match means the filter worked.
+        $this->actingAs($owner)->get('/groups/crew/members?q='.urlencode('منى'))
+            ->assertOk()->assertSee('منى العضو')->assertSee('<span class="text-xs muted">1</span>', false);
+
+        $this->actingAs($owner)->get('/groups/crew/members?role=admin')
+            ->assertOk()->assertSee('أحمد الأدمن')->assertSee('<span class="text-xs muted">1</span>', false);
+
+        // Nothing matches: the page says so instead of showing everyone.
+        $this->actingAs($owner)->get('/groups/crew/members?q=nobody_matches_this')
+            ->assertOk()->assertSee(__('مفيش أعضاء بالفلتر ده.'));
+    }
+
+    public function test_only_the_owner_hands_out_the_admin_badge(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->group($owner);
+        $group->members()->attach($admin->id, ['role' => 'admin']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $this->actingAs($admin)->post("/groups/crew/members/{$member->id}/role", ['role' => 'admin'])->assertForbidden();
+        $this->assertSame('member', $group->members()->whereKey($member->id)->first()->pivot->role);
+
+        $this->actingAs($owner)->post("/groups/crew/members/{$member->id}/role", ['role' => 'admin'])->assertRedirect();
+        $this->assertSame('admin', $group->members()->whereKey($member->id)->first()->pivot->role);
+    }
+
+    public function test_an_admin_sees_pending_requests_on_the_group_page(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $asker = User::factory()->create();
+        $group = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+        $group->members()->attach($admin->id, ['role' => 'admin']);
+
+        $this->actingAs($asker)->post('/groups/shut/join');
+
+        $this->actingAs($admin)->get('/groups/shut')->assertOk()->assertSee('طلبات انضمام');
     }
 }
