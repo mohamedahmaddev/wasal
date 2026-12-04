@@ -133,7 +133,7 @@ class PresenceTest extends TestCase
             'story_privacy' => 'everyone',
             'message_privacy' => 'everyone',
             'presence_privacy' => 'nobody',
-        ])->assertRedirect();
+        ])->assertSessionHasNoErrors()->assertRedirect();
 
         $this->assertSame('nobody', $me->fresh()->presence_privacy);
     }

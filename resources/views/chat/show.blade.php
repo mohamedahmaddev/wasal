@@ -11,6 +11,7 @@
             @if($presence)
                 <span class="text-xs" id="presence" style="color:{{ $partner->isOnline() ? '#34d399' : 'var(--muted)' }}">{{ $presence }}</span>
             @endif
+            <span class="text-xs hidden" id="typing" style="color:var(--acc)">{{ __('بيكتب...') }}</span>
         </a>
     </div>
 
@@ -916,3 +917,44 @@
 })();
 </script>
 @endsection
+
+@once
+<script>
+// "Typing" is a whisper on a channel only the two sides may join, so it costs
+// no request and no database row. If the socket is down nothing happens.
+(function () {
+    const ME = @json(auth()->id());
+    const THEM = @json($partner->id);
+    const api = window.wasal;
+    const box = document.getElementById('typing');
+    const presence = document.getElementById('presence');
+    if (! ME || ! THEM || ! box || ! api || ! api.channel) return;
+
+    const chan = api.channel('conversation.' + Math.min(ME, THEM) + '-' + Math.max(ME, THEM));
+    if (! chan) return;
+
+    let hideTimer = null;
+    chan.bind('client-typing', function () {
+        box.classList.remove('hidden');
+        if (presence) presence.classList.add('hidden');
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(function () {
+            box.classList.add('hidden');
+            if (presence) presence.classList.remove('hidden');
+        }, 3500);
+    });
+
+    const input = document.querySelector('input[name=body]');
+    if (! input) return;
+
+    let last = 0;
+    input.addEventListener('input', function () {
+        if (input.value.trim() === '') return;
+        const now = Date.now();
+        if (now - last < 2500) return;      // one whisper every 2.5s is enough
+        last = now;
+        try { chan.trigger('client-typing', {id: ME}); } catch (e) {}
+    });
+})();
+</script>
+@endonce

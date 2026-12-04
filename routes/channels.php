@@ -9,3 +9,9 @@ use Illuminate\Support\Facades\Broadcast;
  */
 Broadcast::channel('chat.{userId}', fn (User $user, int $userId) => $user->id === $userId);
 Broadcast::channel('user.{userId}', fn (User $user, int $userId) => $user->id === $userId);
+
+// One channel per pair of people, so a typing whisper only reaches the two
+// sides of the conversation.
+Broadcast::channel('conversation.{a}.{b}', function (User $user, int $a, int $b) {
+    return $user->id === $a || $user->id === $b;
+});

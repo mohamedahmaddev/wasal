@@ -49,6 +49,15 @@
         }
     };
 
+    // The raw private channel, for client events (a typing whisper).
+    api.channel = function (name) {
+        try {
+            return api.pusher.subscribe('private-' + name);
+        } catch (e) {
+            return null;
+        }
+    };
+
     api.subscribe = function (name, event, handler) {
         try {
             return api.pusher.subscribe('private-' + name).bind(event, handler);
