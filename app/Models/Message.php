@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'audio', 'kind', 'client_id', 'reply_to_id', 'read_at', 'edited_at'])]
+#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'video', 'audio', 'kind', 'client_id', 'reply_to_id', 'read_at', 'edited_at'])]
 class Message extends Model
 {
     protected function casts(): array
@@ -36,6 +36,9 @@ class Message extends Model
         if ($this->kind === 'voice') {
             return '🎤 '.__('رسالة صوتية');
         }
+        if ($this->kind === 'video') {
+            return '🎬 '.__('فيديو');
+        }
         if ($this->body) {
             return \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $this->body), 80);
         }
@@ -61,6 +64,11 @@ class Message extends Model
     public function audioUrl(): ?string
     {
         return \App\Services\MediaService::urlFor($this->audio);
+    }
+
+    public function videoUrl(): ?string
+    {
+        return \App\Services\MediaService::urlFor($this->video);
     }
 
     public function receiver(): BelongsTo

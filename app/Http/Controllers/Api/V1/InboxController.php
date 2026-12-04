@@ -32,6 +32,7 @@ class InboxController extends Controller
             'kind' => $m->kind,
             'body' => $deleted ? null : $m->body,
             'image' => $deleted ? null : $m->imageUrl(),
+            'video' => $deleted ? null : $m->videoUrl(),
             'audio' => $deleted ? null : $m->audioUrl(),
             'deleted' => $deleted,
             'edited' => (bool) $m->edited_at && ! $deleted,
@@ -130,17 +131,20 @@ class InboxController extends Controller
             'reply_to_id' => ['nullable', 'integer'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
             'audio' => ['nullable', 'file', 'mimes:mp3,m4a,aac,ogg,wav,webm,3gp,mp4', 'max:15360'],
+            'video' => ['nullable', 'file', 'mimes:mp4,webm,mov,m4v', 'max:20480'],
         ]);
 
         $audio = $request->file('audio');
         $image = $request->file('image');
-        abort_if(! $audio && ! $image && blank($v['body'] ?? null), 422, __('اكتب رسالة أو ابعت صورة أو صوت.'));
+        $video = $request->file('video');
+        abort_if(! $audio && ! $image && ! $video && blank($v['body'] ?? null), 422, __('اكتب رسالة أو ابعت صورة أو صوت أو فيديو.'));
 
-        $kind = $audio ? 'voice' : 'text';
+        $kind = $video ? 'video' : ($audio ? 'voice' : 'text');
         $data = new SendMessageData(
             $kind === 'text' ? ($v['body'] ?? null) : null,
             $image,
             $audio,
+            $video,
             $kind,
             $v['client_id'] ?? null,
             isset($v['reply_to_id']) ? (int) $v['reply_to_id'] : null,
@@ -190,7 +194,7 @@ class InboxController extends Controller
 
         if (! $message->deleted_at) {
             // Same shape as the website: the text and files go, the bubble stays.
-            $message->forceFill(['deleted_at' => now(), 'body' => null, 'image' => null, 'audio' => null, 'kind' => 'text', 'reply_to_id' => null])->save();
+            $message->forceFill(['deleted_at' => now(), 'body' => null, 'image' => null, 'video' => null, 'audio' => null, 'kind' => 'text', 'reply_to_id' => null])->save();
             $message->reactions()->delete();
 
             try {

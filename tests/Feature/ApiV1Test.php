@@ -242,6 +242,21 @@ class ApiV1Test extends TestCase
         $this->deleteJson("/api/v1/chats/{$b->username}/messages/{$image['data']['id']}", [], $stranger)->assertNotFound();
     }
 
+    public function test_a_chat_message_can_be_a_video_clip(): void
+    {
+        $me = User::factory()->create();
+        $other = User::factory()->create();
+
+        $res = $this->post('/api/v1/chats/'.$other->username.'/messages', [
+            'video' => UploadedFile::fake()->create('clip.mp4', 900, 'video/mp4'),
+        ], $this->bearer($me))->assertCreated();
+
+        $res->assertJsonPath('data.kind', 'video');
+        $this->assertNotNull($res->json('data.video'));
+        $this->assertNull($res->json('data.image'));
+        $this->assertSame('🎬 فيديو', \App\Models\Message::first()->snippet());
+    }
+
     public function test_a_comment_can_be_a_voice_note(): void
     {
         Storage::fake('public');

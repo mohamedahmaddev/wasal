@@ -68,6 +68,7 @@ class ChatService
             'client_id' => $data->clientId,
             'reply_to_id' => $replyId,
             'image' => $this->media->store($data->image, 'chat'),
+            'video' => $this->media->store($data->video, 'chat/video'),
             'audio' => $this->media->store($data->audio, 'chat/voice'),
         ]);
 
