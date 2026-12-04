@@ -75,6 +75,8 @@ Route::middleware('auth')->group(function () {
     Route::post('users/{user}/report', [ReportController::class, 'store'])->name('users.report');
 
     Route::post('posts/{post}/repost', [PostController::class, 'repost'])->name('posts.repost')->middleware('throttle:30,1');
+    Route::post('posts/{post}/save', [PostController::class, 'save'])->name('posts.save')->middleware('throttle:60,1');
+    Route::get('saved', [PostController::class, 'saved'])->name('posts.saved');
     Route::get('hashtags/{hashtag:name}', [HashtagController::class, 'show'])->name('hashtags.show');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');

@@ -17,12 +17,20 @@
         @if(!empty($post->suggested) && auth()->id() !== $post->user_id)
             <span class="tag">{{ __('مقترح لك') }}</span>
         @endif
-        @if(auth()->id() === $post->user_id)
-            <form method="POST" action="{{ route('posts.destroy', $post) }}" data-confirm="{{ __('تمسح البوست؟') }}" data-confirm-text="{{ __('هيتمسح معاه التعليقات واللايكات.') }}">
-                @csrf @method('DELETE')
-                <button class="ib" style="color:#fb7185;width:38px;height:38px" title="{{ __('مسح') }}"><x-icon name="trash" :size="18"/></button>
-            </form>
-        @endif
+        <div class="flex items-center gap-1">
+            @if(auth()->id() === $post->user_id)
+                <form method="POST" action="{{ route('posts.destroy', $post) }}" data-confirm="{{ __('تمسح البوست؟') }}" data-confirm-text="{{ __('هيتمسح معاه التعليقات واللايكات.') }}">
+                    @csrf @method('DELETE')
+                    <button class="ib" style="color:#fb7185;width:38px;height:38px" title="{{ __('مسح') }}"><x-icon name="trash" :size="18"/></button>
+                </form>
+            @endif
+            <button type="button" class="ib" style="width:38px;height:38px" title="{{ __('خيارات') }}"
+                    data-post-menu
+                    data-post-url="{{ route('posts.show', $post->original()) }}"
+                    data-save-url="{{ route('posts.save', $post->original()) }}"
+                    data-saved="{{ auth()->user()->savedPosts()->where('post_id', $post->original()->id)->exists() ? '1' : '0' }}"
+                    data-author="{{ $post->original()->user->name }}"><x-icon name="more" :size="18"/></button>
+        </div>
     </div>
 
     @if($post->original()->body)

@@ -139,6 +139,113 @@ window.wasalDialog = function (opts) {
 
 // Any form marked data-confirm asks first. Capture phase, so it runs before
 // the in-place handlers below; once confirmed it submits again untouched.
+// Post menu: copy the link, save the post, or close. Also opens on a long
+// press so a phone does not need the small button.
+function openPostMenu(btn) {
+    if (document.getElementById('post-menu')) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'wd-backdrop';
+    wrap.id = 'post-menu';
+    const sheet = document.createElement('div');
+    sheet.className = 'wd-sheet';
+
+    const h = document.createElement('div');
+    h.className = 'font-bold';
+    h.style.cssText = 'margin:0 4px 10px';
+    h.textContent = btn.dataset.author || @json(__('خيارات'));
+
+    const mk = function (label, primary) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'wd-btn' + (primary ? ' primary' : '');
+        b.style.cssText = 'width:100%;margin-top:8px';
+        b.textContent = label;
+        return b;
+    };
+
+    const copy = mk(@json(__('انسخ لينك البوست')), false);
+    const save = mk(btn.dataset.saved === '1' ? @json(__('شيله من المحفوظات')) : @json(__('حفظ البوست')), false);
+    const close = mk(@json(__('إلغاء')), true);
+
+    const url = new URL(btn.dataset.postUrl, location.origin).href;
+
+    copy.addEventListener('click', async function () {
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(url);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                ta.style.cssText = 'position:fixed;opacity:0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            wasalToast(@json(__('اتنسخ اللينك ✅')));
+        } catch (err) {
+            wasalToast(@json(__('مش قادر أنسخ اللينك.')));
+        }
+        wrap.remove();
+    });
+
+    save.addEventListener('click', async function () {
+        save.disabled = true;
+        try {
+            const res = await fetch(btn.dataset.saveUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': (document.querySelector('meta[name=csrf-token]') || {}).content || '',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                },
+            });
+            if (! res.ok) throw new Error('bad');
+            const data = await res.json();
+            btn.dataset.saved = data.saved ? '1' : '0';
+            wasalToast(data.message);
+        } catch (err) {
+            wasalToast(@json(__('مش قادر أحفظ دلوقتي.')));
+        }
+        wrap.remove();
+    });
+
+    close.addEventListener('click', function () { wrap.remove(); });
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) wrap.remove(); });
+
+    sheet.appendChild(h);
+    sheet.appendChild(copy);
+    sheet.appendChild(save);
+    sheet.appendChild(close);
+    wrap.appendChild(sheet);
+    document.body.appendChild(wrap);
+}
+
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-post-menu]');
+    if (! btn) return;
+    e.preventDefault();
+    openPostMenu(btn);
+});
+
+// Long press anywhere on a post opens the same menu.
+let pressTimer = null;
+function stopPress() { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } }
+document.addEventListener('pointerdown', function (e) {
+    const art = e.target.closest('article[data-post-id]');
+    if (! art || e.target.closest('a, button, input, textarea, select, form')) return;
+    stopPress();
+    pressTimer = setTimeout(function () {
+        pressTimer = null;
+        const b = art.querySelector('[data-post-menu]');
+        if (b) openPostMenu(b);
+    }, 550);
+});
+['pointerup', 'pointercancel', 'pointermove', 'scroll'].forEach(function (ev) {
+    document.addEventListener(ev, stopPress, true);
+});
+
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     if (! f.matches || ! f.matches('form[data-confirm]') || f.dataset.confirmed) return;

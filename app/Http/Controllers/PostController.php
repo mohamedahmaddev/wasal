@@ -46,6 +46,37 @@ class PostController extends Controller
         return back()->with('status', $result === 'removed' ? __('شيلت الريبوست.') : __('عملت ريبوست 🔁'));
     }
 
+    /** Save or unsave a post for the person asking. */
+    public function save(Request $request, Post $post): JsonResponse
+    {
+        $me = $request->user();
+        $target = $post->repost_of_id ? $post->repostOf : $post;
+
+        $on = $me->savedPosts()->where('post_id', $target->id)->exists();
+
+        if ($on) {
+            $me->savedPosts()->detach($target->id);
+        } else {
+            $me->savedPosts()->attach($target->id);
+        }
+
+        return response()->json([
+            'saved' => ! $on,
+            'message' => $on ? __('شيلته من المحفوظات.') : __('اتحفظ في المحفوظات.'),
+        ]);
+    }
+
+    /** Everything this person saved, newest save first. */
+    public function saved(Request $request): \Illuminate\View\View
+    {
+        $posts = $request->user()->savedPosts()
+            ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+            ->orderByDesc('saved_posts.created_at')
+            ->paginate(15);
+
+        return view('posts.saved', compact('posts'));
+    }
+
     public function destroy(Request $request, Post $post, PostService $posts): RedirectResponse
     {
         Gate::authorize('delete', $post);

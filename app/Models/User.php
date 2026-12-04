@@ -67,6 +67,12 @@ class User extends Authenticatable
         return $this->following()->where('followed_id', $user->id)->exists();
     }
 
+    /** Posts this user saved from the post menu. */
+    public function savedPosts(): BelongsToMany
+    {
+        return $this->belongsToMany(\App\Models\Post::class, 'saved_posts')->withTimestamps();
+    }
+
     /** Users this user has blocked. */
     public function blockedUsers(): BelongsToMany
     {

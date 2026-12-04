@@ -13,6 +13,7 @@
             <a href="{{ route('lang.switch', app()->getLocale() === 'ar' ? 'en' : 'ar') }}" class="btn btn-soft">
                 <x-icon name="globe" :size="18"/>{{ app()->getLocale() === 'ar' ? 'English' : 'عربي' }}
             </a>
+            <a href="{{ route('posts.saved') }}" class="btn btn-soft"><x-icon name="archive" :size="18"/>{{ __('المحفوظات') }}</a>
             <form method="POST" action="{{ route('logout') }}">@csrf
                 <button class="btn btn-soft" style="color:#fb7185"><x-icon name="logout" :size="18"/>{{ __('خروج') }}</button>
             </form>

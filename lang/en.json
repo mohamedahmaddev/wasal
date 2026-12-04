@@ -196,5 +196,18 @@
     "إلغاء": "Cancel",
     "مين يشوف إنك متصل": "Who sees that you're online",
     "متصل الآن": "Online now",
-    "آخر ظهور": "Last seen"
+    "آخر ظهور": "Last seen",
+    "خيارات": "Options",
+    "انسخ لينك البوست": "Copy post link",
+    "حفظ البوست": "Save post",
+    "شيله من المحفوظات": "Remove from saved",
+    "اتنسخ اللينك ✅": "Link copied ✅",
+    "مش قادر أنسخ اللينك.": "Couldn't copy the link.",
+    "مش قادر أحفظ دلوقتي.": "Couldn't save right now.",
+    "اتحفظ في المحفوظات.": "Saved.",
+    "شيلته من المحفوظات.": "Removed from saved posts.",
+    "المحفوظات": "Saved",
+    "المحفوظات - وصال": "Saved - Wasal",
+    "البوستات اللي حفظتها من قايمة البوست، بترتيب آخر حفظ.": "Posts you saved from the post menu, newest save first.",
+    "مفيش حاجة محفوظة لسه. افتح قايمة أي بوست واضغط «حفظ البوست».": "Nothing saved yet. Open any post menu and tap Save post."
 }
