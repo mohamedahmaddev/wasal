@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/css/wasal.css?v=14">
+    <link rel="stylesheet" href="/css/wasal.css?v=15">
 </head>
 <body>
 @auth
@@ -803,6 +803,120 @@ document.addEventListener('submit', async function (e) {
 
     document.addEventListener('pointerover', from, {passive: true});
     document.addEventListener('touchstart', from, {passive: true});
+})();
+</script>
+<script>
+// Type @ and pick a person. The handle has to be exact, so the box offers the
+// names instead of making people guess: a mention that points nowhere is worse
+// than no mention at all.
+(function () {
+    let pop = null, box = null, people = [], cursor = 0, timer = null;
+
+    function token(el) {
+        const pos = el.selectionStart;
+        const before = el.value.slice(0, pos);
+        const hit = before.match(/(?:^|\s)@([A-Za-z0-9_-]{1,30})$/);
+        return hit ? { q: hit[1], start: pos - hit[1].length - 1 } : null;
+    }
+
+    function close() {
+        if (pop) pop.remove();
+        pop = null; box = null; people = []; cursor = 0;
+    }
+
+    function place() {
+        if (! pop || ! box) return;
+        const r = box.getBoundingClientRect();
+        pop.style.insetInlineStart = (r.left + window.scrollX) + 'px';
+        pop.style.top = (r.bottom + window.scrollY + 6) + 'px';
+        pop.style.width = Math.min(Math.max(r.width, 240), 320) + 'px';
+    }
+
+    function paint() {
+        if (! pop) return;
+        pop.textContent = '';
+        people.forEach((u, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = i === cursor ? 'on' : '';
+            const img = document.createElement('img');
+            img.src = u.avatar; img.alt = '';
+            const span = document.createElement('span');
+            const name = document.createElement('b');
+            name.textContent = u.name;
+            const handle = document.createElement('i');
+            handle.textContent = '@' + u.username;
+            span.append(name, handle);
+            b.append(img, span);
+            b.addEventListener('mousedown', (e) => { e.preventDefault(); pick(u); });
+            pop.appendChild(b);
+        });
+    }
+
+    function pick(user) {
+        const el = box;
+        const at = token(el);
+        if (! el || ! at) return close();
+        const insert = '@' + user.username + ' ';
+        const rest = el.value.slice(el.selectionStart);
+        el.value = el.value.slice(0, at.start) + insert + rest;
+        const caret = at.start + insert.length;
+        el.focus();
+        el.setSelectionRange(caret, caret);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        close();
+    }
+
+    function show(el) {
+        const at = token(el);
+        if (! at) return close();
+        fetch('/search/suggest?q=' + encodeURIComponent(at.q), { headers: { Accept: 'application/json' } })
+            .then((r) => r.ok ? r.json() : { users: [] })
+            .then((data) => {
+                const list = (data.users || []).filter((u) => u.username);
+                const still = document.activeElement === el && token(el);
+                if (! list.length || ! still || still.q !== at.q) { if (box === el) close(); return; }
+                people = list.slice(0, 5);
+                cursor = 0;
+                box = el;
+                if (! pop) {
+                    pop = document.createElement('div');
+                    pop.className = 'mpop glass';
+                    document.body.appendChild(pop);
+                }
+                paint();
+                place();
+            })
+            .catch(() => close());
+    }
+
+    document.addEventListener('input', (e) => {
+        const el = e.target;
+        if (! el || ! el.matches || ! el.matches('textarea[data-mentions]')) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => show(el), 160);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (! pop || ! box) return;
+        if (e.target !== box) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            cursor = (cursor + (e.key === 'ArrowDown' ? 1 : people.length - 1)) % people.length;
+            paint();
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+            e.preventDefault();
+            pick(people[cursor]);
+        } else if (e.key === 'Escape') {
+            close();
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (pop && ! pop.contains(e.target) && e.target !== box) close();
+    });
+    window.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place);
 })();
 </script>
 @stack('scripts')

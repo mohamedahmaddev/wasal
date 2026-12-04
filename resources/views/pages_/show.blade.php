@@ -41,7 +41,7 @@
                 @csrf
                 <img src="{{ auth()->user()->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover mt-1" alt="">
                 <div class="flex-1 min-w-0">
-                    <textarea name="body" rows="2" required placeholder="{{ __('اكتب حاجة على الصفحة...') }}" class="w-full resize-none" style="border-radius:20px"></textarea>
+                    <textarea data-mentions name="body" rows="2" required placeholder="{{ __('اكتب حاجة على الصفحة...') }}" class="w-full resize-none" style="border-radius:20px"></textarea>
                     <div class="flex items-center justify-between mt-2">
                         <label class="ib cursor-pointer" title="{{ __('صورة') }}"><x-icon name="image" :size="20"/>
                             <input type="file" name="image" accept="image/*" class="hidden">
