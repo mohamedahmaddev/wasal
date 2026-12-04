@@ -96,4 +96,36 @@ class PageTest extends TestCase
 
         $this->assertSame(2, Page::distinct()->count('slug'));
     }
+
+    public function test_the_owner_can_change_and_delete_the_page(): void
+    {
+        $owner = User::factory()->create();
+        $page = Page::create(['name' => 'Mine', 'slug' => 'mine', 'category' => 'general', 'owner_id' => $owner->id]);
+        Post::create(['user_id' => $owner->id, 'page_id' => $page->id, 'body' => 'on the page']);
+
+        $this->actingAs($owner)->put('/pages/mine', [
+            'name' => 'Mine Two',
+            'category' => 'business',
+            'about' => 'about us',
+        ])->assertRedirect('/pages/mine');
+
+        $this->assertSame('Mine Two', $page->fresh()->name);
+
+        $this->actingAs($owner)->delete('/pages/mine')->assertRedirect('/pages');
+
+        $this->assertSame(0, Page::count());
+        $this->assertSame(0, Post::count());
+    }
+
+    public function test_someone_else_cannot_change_the_page(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        Page::create(['name' => 'Mine', 'slug' => 'mine', 'category' => 'general', 'owner_id' => $owner->id]);
+
+        $this->actingAs($other)->put('/pages/mine', ['name' => 'Stolen', 'category' => 'general'])->assertForbidden();
+        $this->actingAs($other)->delete('/pages/mine')->assertForbidden();
+
+        $this->assertSame('Mine', Page::find(1)->name);
+    }
 }

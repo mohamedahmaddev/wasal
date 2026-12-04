@@ -13,6 +13,10 @@
                 </div>
             </div>
 
+            @if($group->isOwner(auth()->user()))
+                <a href="{{ route('groups.edit', $group) }}" class="ib" style="width:36px;height:36px" title="{{ __('تعديل الجروب') }}"><x-icon name="edit" :size="18"/></a>
+            @endif
+
             @if($isMember)
                 @unless($group->isOwner(auth()->user()))
                     <form method="POST" action="{{ route('groups.leave', $group) }}">
@@ -32,8 +36,12 @@
             <p class="mt-3 text-sm">{{ $group->description }}</p>
         @endif
 
+        @if($isMember)
+            <a href="{{ route('groups.members', $group) }}" class="text-xs mt-3 inline-block" style="color:var(--acc)">{{ __('كل الأعضاء') }} ({{ $membersCount }})</a>
+        @endif
+
         @if($members->count())
-            <div class="flex items-center gap-2 mt-4 flex-wrap">
+            <div class="flex items-center gap-2 mt-3 flex-wrap">
                 @foreach($members as $m)
                     <a href="{{ route('profile.show', $m) }}" title="{{ $m->name }}">
                         <img src="{{ $m->avatarUrl() }}" class="w-8 h-8 rounded-full object-cover" alt="{{ $m->name }}">

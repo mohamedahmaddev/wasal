@@ -1,0 +1,46 @@
+@extends('layouts.app', ['title' => __('تعديل الصفحة')])
+
+@section('content')
+<div class="glass p-5 max-w-xl mx-auto space-y-5">
+    <h1 class="font-bold text-lg flex items-center gap-2"><x-icon name="edit" :size="20"/>{{ __('تعديل الصفحة') }}</h1>
+
+    <form method="POST" action="{{ route('pages.update', $page) }}" class="space-y-4">
+        @csrf
+        @method('PUT')
+
+        <div>
+            <label class="text-sm muted block mb-1" for="p-name">{{ __('اسم الصفحة') }}</label>
+            <input id="p-name" name="name" required maxlength="60" value="{{ old('name', $page->name) }}" class="w-full">
+            @error('name')<div class="text-xs mt-1" style="color:#fb7185">{{ $message }}</div>@enderror
+        </div>
+
+        <div>
+            <label class="text-sm muted block mb-1" for="p-cat">{{ __('النوع') }}</label>
+            <select id="p-cat" name="category" class="w-full">
+                @foreach($categories as $c)
+                    <option value="{{ $c }}" @selected(old('category', $page->category) === $c)>{{ __($c) }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="text-sm muted block mb-1" for="p-about">{{ __('نبذة') }}</label>
+            <textarea id="p-about" name="about" rows="3" maxlength="300" class="w-full resize-none" style="border-radius:18px">{{ old('about', $page->about) }}</textarea>
+        </div>
+
+        <div class="flex gap-2">
+            <button class="btn" style="padding:.6rem 1.4rem"><x-icon name="check" :size="18"/>{{ __('احفظ') }}</button>
+            <a href="{{ route('pages.show', $page) }}" class="ab">{{ __('إلغاء') }}</a>
+        </div>
+    </form>
+
+    <div class="pt-4" style="border-top:1px solid var(--line)">
+        <form method="POST" action="{{ route('pages.destroy', $page) }}"
+              onsubmit="return confirm(@json(__('متأكد؟ الصفحة وبوستاتها هيتمسحوا خلاص.')))">
+            @csrf
+            @method('DELETE')
+            <button class="ab" style="color:#fb7185"><x-icon name="trash" :size="16"/>{{ __('امسح الصفحة') }}</button>
+        </form>
+    </div>
+</div>
+@endsection

@@ -108,6 +108,44 @@ class PageController extends Controller
         return back()->with('status', __('البوست اتنشر على الصفحة ✅'));
     }
 
+
+    public function edit(Request $request, Page $page): View
+    {
+        abort_unless($page->isOwner($request->user()), 403);
+
+        return view('pages_/edit', ['page' => $page, 'categories' => Page::CATEGORIES]);
+    }
+
+    public function update(Request $request, Page $page): RedirectResponse
+    {
+        abort_unless($page->isOwner($request->user()), 403);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:60'],
+            'category' => ['required', 'in:'.implode(',', Page::CATEGORIES)],
+            'about' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        $page->update($data);
+
+        return redirect()->route('pages.show', $page)->with('status', __('اتحفظت تعديلات الصفحة ✅'));
+    }
+
+    public function destroy(Request $request, Page $page, MediaService $media): RedirectResponse
+    {
+        abort_unless($page->isOwner($request->user()), 403);
+
+        foreach ($page->posts()->get() as $post) {
+            $media->delete($post->image);
+            $post->delete();
+        }
+
+        $page->followers()->detach();
+        $page->delete();
+
+        return redirect()->route('pages.index')->with('status', __('الصفحة اتمسحت.'));
+    }
+
     private function slugFor(string $name): string
     {
         $base = Str::slug($name);

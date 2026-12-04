@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Group;
 use App\Models\Post;
+use App\Models\User;
 use App\Services\MediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,6 +106,81 @@ class GroupController extends Controller
         ]);
 
         return back()->with('status', __('البوست اتنشر في الجروب ✅'));
+    }
+
+
+    public function edit(Request $request, Group $group): View
+    {
+        abort_unless($group->isOwner($request->user()), 403);
+
+        return view('groups.edit', ['group' => $group]);
+    }
+
+    public function update(Request $request, Group $group): RedirectResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:60'],
+            'description' => ['nullable', 'string', 'max:300'],
+            'privacy' => ['required', 'in:public,private'],
+        ]);
+
+        $group->update($data);
+
+        return redirect()->route('groups.show', $group)->with('status', __('اتحفظت تعديلات الجروب ✅'));
+    }
+
+    public function destroy(Request $request, Group $group, MediaService $media): RedirectResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403);
+
+        foreach ($group->posts()->get() as $post) {
+            $media->delete($post->image);
+            $post->delete();
+        }
+
+        $group->members()->detach();
+        $group->delete();
+
+        return redirect()->route('groups.index')->with('status', __('الجروب اتمسح.'));
+    }
+
+    public function members(Request $request, Group $group): View
+    {
+        abort_unless($group->isMember($request->user()), 403);
+
+        return view('groups.members', [
+            'group' => $group,
+            'members' => $group->members()->orderByRaw("case group_members.role when 'owner' then 0 when 'admin' then 1 else 2 end")->orderBy('users.name')->paginate(30),
+            'canManage' => $group->isOwner($request->user()),
+        ]);
+    }
+
+    /** The owner can make a member an admin, or take that back. */
+    public function setRole(Request $request, Group $group, User $user): RedirectResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403);
+        abort_if($group->isOwner($user), 403);
+
+        $data = $request->validate(['role' => ['required', 'in:admin,member']]);
+
+        $group->members()->updateExistingPivot($user->id, ['role' => $data['role']]);
+
+        return back()->with('status', $data['role'] === 'admin'
+            ? __(':name بقى أدمن.', ['name' => $user->name])
+            : __(':name بقى عضو عادي.', ['name' => $user->name]));
+    }
+
+    /** The owner can remove anyone but themselves. */
+    public function removeMember(Request $request, Group $group, User $user): RedirectResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403);
+        abort_if($group->isOwner($user), 403);
+
+        $group->members()->detach($user->id);
+
+        return back()->with('status', __(':name اتشال من الجروب.', ['name' => $user->name]));
     }
 
     private function slugFor(string $name): string

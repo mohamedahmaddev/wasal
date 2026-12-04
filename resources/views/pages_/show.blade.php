@@ -11,7 +11,7 @@
             </div>
 
             @if($page->isOwner(auth()->user()))
-                <span class="ab">{{ __('صفحتك') }}</span>
+                <a href="{{ route('pages.edit', $page) }}" class="ib" style="width:36px;height:36px" title="{{ __('تعديل الصفحة') }}"><x-icon name="edit" :size="18"/></a>
             @else
                 <form method="POST" action="{{ route('pages.follow', $page) }}" data-page-follow>
                     @csrf
