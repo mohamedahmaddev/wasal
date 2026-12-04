@@ -19,6 +19,8 @@ class StoryService
         return $this->stories->create($author, [
             'image' => $this->media->store($data->image, 'stories'),
             'body' => $data->body,
+            // A story follows the account setting unless one was picked.
+            'audience' => $data->audience ?: ($author->story_privacy === 'followers' ? 'followers' : 'everyone'),
         ]);
     }
 

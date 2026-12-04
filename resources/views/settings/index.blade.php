@@ -44,5 +44,47 @@
 
         <p class="muted text-sm {{ $blocked->count() ? 'hidden' : '' }}" id="blocked-empty">{{ __('مفيش حد محظور دلوقتي.') }}</p>
     </div>
+
+    @php($defaultLabel = auth()->user()->story_privacy === 'followers' ? __('المتابعين بس') : __('الكل'))
+    <div class="glass p-5" id="story-privacy">
+        <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="shield" :size="20"/>{{ __('مين يشوف ستورياتك') }}</h2>
+        <p class="muted text-xs mb-4">{{ __('الافتراضي في حسابك') }}: <b>{{ $defaultLabel }}</b> — {{ __('تغيّره من تعديل البروفايل. وهنا تظبط كل واحد لوحده.') }}</p>
+
+        <div class="space-y-2">
+            @foreach($followers as $f)
+                <div class="flex items-center gap-3" data-friend-row="{{ $f->id }}" style="padding:8px 0;border-bottom:1px solid var(--soft)">
+                    <a href="{{ route('profile.show', $f) }}" class="flex items-center gap-3 min-w-0 flex-1">
+                        <img src="{{ $f->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold truncate">{{ $f->name }}</div>
+                            <div class="text-xs muted truncate" dir="ltr">{{ '@'.$f->username }}</div>
+                        </div>
+                    </a>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <form method="POST" action="{{ route('settings.close', $f) }}" data-list-toggle>
+                            @csrf
+                            <button type="submit" class="btn btn-soft {{ in_array($f->id, $closeIds) ? 'on' : '' }}"
+                                    style="padding:.45rem .7rem" title="{{ __('المقربين') }}"
+                                    data-on-title="{{ __('شيله من المقربين') }}">
+                                <x-icon name="sparkles" :size="16"/>{{ __('مقرب') }}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('settings.hidden', $f) }}" data-list-toggle>
+                            @csrf
+                            <button type="submit" class="btn btn-soft {{ in_array($f->id, $hiddenIds) ? 'on' : '' }}"
+                                    style="padding:.45rem .7rem" title="{{ __('مخفي من ستورياتك') }}"
+                                    data-on-title="{{ __('رجّعه يشوف ستورياتك') }}">
+                                <x-icon name="lock" :size="16"/>{{ __('مخفي') }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <p class="muted text-sm {{ $followers->count() ? 'hidden' : '' }}" id="friends-empty">{{ __('مفيش متابعين لسه. لما حد يتابعك هيظهر هنا.') }}</p>
+        <p class="muted text-xs mt-3">{{ __('«مقرب» = يشوف ستورياتك اللي للكل والمتابعين والمقربين. «مخفي» = مش يشوف أي ستوري ليك، ومفيش حاجة تتفوق عليها.') }}</p>
+    </div>
 </div>
 @endsection
+

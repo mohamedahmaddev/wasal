@@ -2,16 +2,57 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    /** Settings: for now the blocked-accounts list, where blocking can be undone. */
+    /** Settings: blocked accounts, plus who sees your stories. */
     public function index(Request $request): View
     {
-        $blocked = $request->user()->blockedUsers()->orderBy('name')->get();
+        $me = $request->user();
 
-        return view('settings.index', compact('blocked'));
+        $blocked = $me->blockedUsers()->orderBy('name')->get();
+        $followers = $me->followers()->orderBy('name')->get();
+        $closeIds = $me->closeFriends()->pluck('users.id')->all();
+        $hiddenIds = $me->storyHidden()->pluck('users.id')->all();
+
+        return view('settings.index', compact('blocked', 'followers', 'closeIds', 'hiddenIds'));
+    }
+
+    /** Add or remove someone from the close-friends list. */
+    public function toggleCloseFriend(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 422);
+
+        $on = $me->closeFriends()->where('friend_id', $user->id)->exists();
+
+        if ($on) {
+            $me->closeFriends()->detach($user->id);
+        } else {
+            $me->closeFriends()->attach($user->id);
+        }
+
+        return response()->json(['on' => ! $on, 'message' => $on ? __('شيلته من المقربين.') : __('بقى في المقربين.')]);
+    }
+
+    /** Hide this account's stories from someone, or stop hiding them. */
+    public function toggleStoryHidden(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 422);
+
+        $on = $me->storyHidden()->where('hidden_id', $user->id)->exists();
+
+        if ($on) {
+            $me->storyHidden()->detach($user->id);
+        } else {
+            $me->storyHidden()->attach($user->id);
+        }
+
+        return response()->json(['on' => ! $on, 'message' => $on ? __('بقى يشوف ستورياتك تاني.') : __('مش هيشوف ستورياتك.')]);
     }
 }

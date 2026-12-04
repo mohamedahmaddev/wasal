@@ -92,6 +92,46 @@ class User extends Authenticatable
     }
 
     /** Can this user view $user's stories? */
+    /** People this user counts as close friends (for close-friends stories). */
+    public function closeFriends(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'close_friends', 'owner_id', 'friend_id')->withTimestamps();
+    }
+
+    /** People this user hides their stories from. */
+    public function storyHidden(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'story_hidden', 'owner_id', 'hidden_id')->withTimestamps();
+    }
+
+    /** Can this user see one specific story? */
+    public function canViewStory(\App\Models\Story $story): bool
+    {
+        if ($this->id === $story->user_id) {
+            return true;
+        }
+
+        $author = $story->user;
+
+        if ($author === null || $this->hasBlocked($author) || $author->hasBlocked($this)) {
+            return false;
+        }
+
+        // The hide-from list wins over every audience level.
+        if ($author->storyHidden()->where('hidden_id', $this->id)->exists()) {
+            return false;
+        }
+
+        // A story without its own choice follows the account default.
+        $audience = $story->audience ?: ($author->story_privacy === 'followers' ? 'followers' : 'everyone');
+
+        return match ($audience) {
+            'close' => $author->closeFriends()->where('friend_id', $this->id)->exists(),
+            'followers' => $author->followers()->where('follower_id', $this->id)->exists(),
+            default => true,
+        };
+    }
+
     public function canViewStoriesOf(User $user): bool
     {
         if ($this->id === $user->id) {

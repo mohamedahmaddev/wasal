@@ -45,6 +45,8 @@ Route::middleware('auth')->group(function () {
     Route::get('explore', [FeedController::class, 'explore'])->name('explore');
     Route::get('search', SearchController::class)->name('search');
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::post('settings/close-friends/{user}', [SettingsController::class, 'toggleCloseFriend'])->name('settings.close')->middleware('throttle:60,1');
+    Route::post('settings/story-hidden/{user}', [SettingsController::class, 'toggleStoryHidden'])->name('settings.hidden')->middleware('throttle:60,1');
     Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
 
     Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');

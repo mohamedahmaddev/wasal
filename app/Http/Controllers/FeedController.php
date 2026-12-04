@@ -28,7 +28,7 @@ class FeedController extends Controller
             ? $this->posts->timelineFor($user)->withQueryString()
             : $this->posts->rankedFor($user);
         $stories = $this->stories->activeForUsers($authorIds)
-            ->filter(fn ($story) => $user->canViewStoriesOf($story->user))
+            ->filter(fn ($story) => $user->canViewStory($story))
             ->groupBy('user_id');
 
         return view('feed.index', compact('posts', 'stories', 'sort'));

@@ -19,9 +19,13 @@ class StoryController extends Controller
 
     public function show(Request $request, User $user): View
     {
-        abort_unless($request->user()->canViewStoriesOf($user), 403);
+        $stories = $this->stories->activeFor($user)
+            ->filter(fn ($story) => $request->user()->canViewStory($story))
+            ->values();
 
-        return view('stories.show', ['profileUser' => $user, 'stories' => $this->stories->activeFor($user)]);
+        abort_if($stories->isEmpty(), 403);
+
+        return view('stories.show', ['profileUser' => $user, 'stories' => $stories]);
     }
 
     /** The owner's expired stories, Instagram-style archive. */

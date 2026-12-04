@@ -66,11 +66,21 @@ class MediaController extends Controller
                 && ($message->sender_id === $user->id || $message->receiver_id === $user->id);
         }
 
-        // A story follows the author's audience rules.
+        // A story follows its own audience (everyone / followers / close
+        // friends) plus the author's hide-from list, and stops being fetchable
+        // once it has expired.
         if ($folder === 'stories') {
             $story = Story::where('image', 'media:'.$media->id)->first();
 
-            return $story !== null && $user->canViewStoriesOf($story->user);
+            if ($story === null) {
+                return false;
+            }
+
+            if ($story->user_id !== $user->id && $story->created_at->lt(now()->subHours(Story::LIFETIME_HOURS))) {
+                return false;
+            }
+
+            return $user->canViewStory($story);
         }
 
         // Posts and comments: visible to signed-in people, unless either side

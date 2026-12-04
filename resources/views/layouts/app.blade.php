@@ -401,9 +401,30 @@ function wasalToast(msg) {
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     const d = f.dataset;
-    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.block === undefined && d.storyDelete === undefined && d.reportReview === undefined) return;
+    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.block === undefined && d.listToggle === undefined && d.storyDelete === undefined && d.reportReview === undefined) return;
 
     e.preventDefault();
+
+    if (d.listToggle !== undefined) {
+        const btn = f.querySelector('button');
+        try {
+            const res = await ajaxPost(f);
+            const type = res.headers.get('content-type') || '';
+            if (res.ok && type.includes('json')) {
+                const data = await res.json();
+                if (btn) {
+                    // Close friends / hidden: the same button flips on and off.
+                    if (! btn.dataset.offTitle) btn.dataset.offTitle = btn.title;
+                    btn.classList.toggle('on', !! data.on);
+                    btn.title = data.on ? (btn.dataset.onTitle || btn.dataset.offTitle) : btn.dataset.offTitle;
+                }
+                wasalToast(data.message);
+            } else {
+                f.submit();
+            }
+        } catch (err) { f.submit(); }
+        return;
+    }
 
     if (d.block !== undefined) {
         const btn = f.querySelector('button');
