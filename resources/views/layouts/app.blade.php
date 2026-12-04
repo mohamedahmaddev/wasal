@@ -890,11 +890,15 @@ document.addEventListener('submit', async function (e) {
             .catch(() => close());
     }
 
-    document.addEventListener('input', (e) => {
-        const el = e.target;
-        if (! el || ! el.matches || ! el.matches('textarea[data-mentions]')) return;
-        clearTimeout(timer);
-        timer = setTimeout(() => show(el), 160);
+    // 'input' covers ordinary typing, 'keyup' and 'compositionend' cover Arabic
+    // keyboards that only announce the word once the letters are composed.
+    ['input', 'keyup', 'compositionend'].forEach((evt) => {
+        document.addEventListener(evt, (e) => {
+            const el = e.target;
+            if (! el || ! el.matches || ! el.matches('textarea[data-mentions]')) return;
+            clearTimeout(timer);
+            timer = setTimeout(() => show(el), 160);
+        });
     });
 
     document.addEventListener('keydown', (e) => {
