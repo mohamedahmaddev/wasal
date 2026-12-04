@@ -130,6 +130,35 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _deleteMessage(ChatMessage message) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('deleteMessage')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('no'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('yes'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await state.api.deleteMessage(widget.partner.username, message.id);
+      if (!mounted) return;
+      setState(() {
+        final i = _messages.indexWhere((m) => m.id == message.id);
+        if (i >= 0) {
+          _messages[i] = ChatMessage(id: message.id, body: '', mine: true, deleted: true, createdAt: message.createdAt);
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
@@ -173,7 +202,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 final m = _messages[i];
                                 final mine = m.mine;
                                 final pending = m.id < 0;
-                                return Align(
+                                final bubble = Align(
                                   alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                                   child: Container(
                                     margin: const EdgeInsets.symmetric(vertical: 3),
@@ -235,6 +264,12 @@ class _ChatScreenState extends State<ChatScreen> {
                                       ],
                                     ),
                                   ),
+                                );
+
+                                if (!mine || pending || m.deleted) return bubble;
+                                return GestureDetector(
+                                  onLongPress: () => _deleteMessage(m),
+                                  child: bubble,
                                 );
                               },
                             ),

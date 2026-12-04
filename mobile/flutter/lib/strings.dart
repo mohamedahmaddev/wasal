@@ -59,6 +59,21 @@ class T {
     'emptyBio': 'مفيش بايو',
     'you': 'أنت',
     'noResults': 'مفيش نتائج',
+    'signUp': 'حساب جديد',
+    'haveAccount': 'عندك حساب؟',
+    'noAccount': 'معندكش حساب؟',
+    'name': 'الاسم',
+    'username': 'اسم المستخدم',
+    'email': 'الإيميل',
+    'createAccount': 'إنشاء الحساب',
+    'delete': 'حذف',
+    'deletePost': 'تحذف البوست ده؟',
+    'deleteComment': 'تحذف التعليق ده؟',
+    'deleteMessage': 'تحذف الرسالة دي؟',
+    'deleted': 'اتمسح',
+    'yes': 'احذف',
+    'no': 'لا',
+    'saved': 'تم',
   };
 
   static const _en = <String, String>{
@@ -112,6 +127,21 @@ class T {
     'emptyBio': 'No bio',
     'you': 'you',
     'noResults': 'Nothing found',
+    'signUp': 'Sign up',
+    'haveAccount': 'Already have an account?',
+    'noAccount': 'No account yet?',
+    'name': 'Name',
+    'username': 'Username',
+    'email': 'Email',
+    'createAccount': 'Create account',
+    'delete': 'Delete',
+    'deletePost': 'Delete this post?',
+    'deleteComment': 'Delete this comment?',
+    'deleteMessage': 'Delete this message?',
+    'deleted': 'deleted',
+    'yes': 'Delete',
+    'no': 'Cancel',
+    'saved': 'Done',
   };
 }
 

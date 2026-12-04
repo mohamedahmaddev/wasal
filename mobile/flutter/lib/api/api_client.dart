@@ -70,6 +70,13 @@ class ApiClient {
     return body;
   }
 
+  Future<dynamic> _delete(String path) async {
+    final res = await _http.delete(_uri(path), headers: _headers()).timeout(const Duration(seconds: 30));
+    final decoded = _decode(res);
+    if (res.statusCode >= 400) _fail(res, decoded);
+    return decoded;
+  }
+
   Future<dynamic> _post(String path, {Map<String, dynamic>? body, Map<String, String>? query}) async {
     final res = await _http
         .post(_uri(path, query), headers: _headers(json: true), body: jsonEncode(body ?? const {}))
@@ -97,6 +104,27 @@ class ApiClient {
       'challenge': challenge,
       'captcha': captcha,
       'device_name': deviceName,
+    }) as Map);
+    token = '${body['token']}';
+    return Author.fromJson(Map<String, dynamic>.from(body['user'] as Map));
+  }
+
+  Future<Author> register({
+    required String name,
+    required String username,
+    required String email,
+    required String password,
+    required String challenge,
+    required int captcha,
+  }) async {
+    final body = Map<String, dynamic>.from(await _post('/auth/register', body: {
+      'name': name,
+      'username': username,
+      'email': email,
+      'password': password,
+      'challenge': challenge,
+      'captcha': captcha,
+      'device_name': 'wasal-flutter',
     }) as Map);
     token = '${body['token']}';
     return Author.fromJson(Map<String, dynamic>.from(body['user'] as Map));
@@ -161,6 +189,19 @@ class ApiClient {
       comment: Comment.fromJson(Map<String, dynamic>.from(res['data'] as Map)),
       count: (res['count'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  Future<void> deletePost(int id) async {
+    await _delete('/posts/$id');
+  }
+
+  Future<int> deleteComment(int postId, int commentId) async {
+    final body = Map<String, dynamic>.from(await _delete('/posts/$postId/comments/$commentId') as Map);
+    return (body['count'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<void> deleteMessage(String username, int messageId) async {
+    await _delete('/chats/$username/messages/$messageId');
   }
 
   Future<Profile> profile(String username) async =>

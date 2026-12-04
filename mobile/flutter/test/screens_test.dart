@@ -204,6 +204,15 @@ void main() {
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/01-login.png'));
   });
 
+  testWidgets('signup snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    await _pumpApp(tester, state);
+    await tester.tap(find.text('معندكش حساب؟'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/08-signup.png'));
+  });
+
   testWidgets('feed snapshot', (tester) async {
     final state = AppState(api: _DemoApi());
     await state.load();

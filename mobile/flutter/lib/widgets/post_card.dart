@@ -8,10 +8,11 @@ import '../strings.dart';
 import 'common.dart';
 
 class PostCard extends StatefulWidget {
-  const PostCard({super.key, required this.post, this.onChanged});
+  const PostCard({super.key, required this.post, this.onChanged, this.onDeleted});
 
   final Post post;
   final VoidCallback? onChanged;
+  final VoidCallback? onDeleted;
 
   @override
   State<PostCard> createState() => _PostCardState();
@@ -48,9 +49,36 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
+  Future<void> _confirmDelete() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('deletePost')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('no'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('yes'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await state.api.deletePost(widget.post.id);
+      if (!mounted) return;
+      widget.onDeleted?.call();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('saved'))));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final t = T(AppScope.of(context).lang);
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final mine = widget.post.author?.username == state.me?.username;
     final scheme = Theme.of(context).colorScheme;
     final post = widget.post;
     final author = post.author;
@@ -100,6 +128,12 @@ class _PostCardState extends State<PostCard> {
                       ],
                     ),
                   ),
+                  if (mine)
+                    IconButton(
+                      onPressed: _confirmDelete,
+                      icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                      tooltip: t('delete'),
+                    ),
                 ],
               ),
               if (post.body.trim().isNotEmpty) ...[

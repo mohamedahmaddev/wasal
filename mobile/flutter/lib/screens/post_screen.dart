@@ -109,16 +109,80 @@ class _PostScreenState extends State<PostScreen> {
     }
   }
 
+  Future<void> _deletePost() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('deletePost')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('no'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('yes'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await state.api.deletePost(widget.postId);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Future<void> _deleteComment(Comment comment) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('deleteComment')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('no'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('yes'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final count = await state.api.deleteComment(widget.postId, comment.id);
+      if (!mounted) return;
+      setState(() {
+        _comments = _comments.where((c) => c.id != comment.id && c.parentId != comment.id).toList();
+        _post?.comments = count;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
+    final me = AppScope.of(context).me;
     final post = _post;
     final scheme = Theme.of(context).colorScheme;
     final roots = _comments.where((c) => c.parentId == null).toList();
 
+    final mine = post?.author?.username == AppScope.of(context).me?.username;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(t('comments'))),
+      appBar: AppBar(
+        title: Text(t('comments')),
+        actions: [
+          if (mine)
+            IconButton(
+              onPressed: _deletePost,
+              icon: const Icon(Icons.delete_outline_rounded),
+              tooltip: t('delete'),
+            ),
+        ],
+      ),
       body: Column(
           children: [
             Expanded(
@@ -197,7 +261,11 @@ class _PostScreenState extends State<PostScreen> {
                             else
                               ...roots.map((c) {
                                 final replies = _comments.where((r) => r.parentId == c.id).toList();
-                                return _CommentTile(comment: c, replies: replies);
+                                return _CommentTile(
+                                  comment: c,
+                                  replies: replies,
+                                  onDelete: c.author?.username == me?.username ? () => _deleteComment(c) : null,
+                                );
                               }),
                           ],
                         ),
@@ -236,10 +304,11 @@ class _PostScreenState extends State<PostScreen> {
 }
 
 class _CommentTile extends StatelessWidget {
-  const _CommentTile({required this.comment, this.replies = const []});
+  const _CommentTile({required this.comment, this.replies = const [], this.onDelete});
 
   final Comment comment;
   final List<Comment> replies;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -267,6 +336,16 @@ class _CommentTile extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(t('edited'), style: Theme.of(context).textTheme.bodySmall),
                         ],
+                        const Spacer(),
+                        if (onDelete != null)
+                          InkWell(
+                            onTap: onDelete,
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(Icons.delete_outline_rounded,
+                                  size: 18, color: Theme.of(context).colorScheme.error),
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 2),

@@ -17,11 +17,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final _login = TextEditingController();
   final _password = TextEditingController();
   final _answer = TextEditingController();
+  final _name = TextEditingController();
+  final _username = TextEditingController();
+  final _email = TextEditingController();
+
   Challenge? _challenge;
   String? _error;
   bool _busy = false;
   bool _loadingChallenge = true;
-
+  bool _signUp = false;
   bool _started = false;
 
   @override
@@ -37,6 +41,9 @@ class _LoginScreenState extends State<LoginScreen> {
     _login.dispose();
     _password.dispose();
     _answer.dispose();
+    _name.dispose();
+    _username.dispose();
+    _email.dispose();
     super.dispose();
   }
 
@@ -62,15 +69,13 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     final state = AppScope.of(context);
     final t = T(state.lang);
-    final login = _login.text.trim();
-    final password = _password.text;
     final answer = int.tryParse(_answer.text.trim());
-    if (login.isEmpty || password.isEmpty) {
-      setState(() => _error = t('emailOrUser'));
+    if (_challenge == null || answer == null) {
+      setState(() => _error = t('mathCheck'));
       return;
     }
-    if (answer == null || _challenge == null) {
-      setState(() => _error = t('mathCheck'));
+    if (_password.text.isEmpty) {
+      setState(() => _error = t('password'));
       return;
     }
     setState(() {
@@ -78,12 +83,31 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final user = await state.api.login(
-        login: login,
-        password: password,
-        challenge: _challenge!.token,
-        captcha: answer,
-      );
+      final Author user;
+      if (_signUp) {
+        if (_name.text.trim().isEmpty || _username.text.trim().isEmpty || _email.text.trim().isEmpty) {
+          setState(() {
+            _busy = false;
+            _error = t('name');
+          });
+          return;
+        }
+        user = await state.api.register(
+          name: _name.text.trim(),
+          username: _username.text.trim(),
+          email: _email.text.trim(),
+          password: _password.text,
+          challenge: _challenge!.token,
+          captcha: answer,
+        );
+      } else {
+        user = await state.api.login(
+          login: _login.text.trim(),
+          password: _password.text,
+          challenge: _challenge!.token,
+          captcha: answer,
+        );
+      }
       await state.signedInAs(user);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -102,6 +126,14 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _switchMode() {
+    setState(() {
+      _signUp = !_signUp;
+      _error = null;
+      _answer.clear();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -109,31 +141,31 @@ class _LoginScreenState extends State<LoginScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: AuroraBackground(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: SegmentedButton<String>(
-                        showSelectedIcon: false,
-                        style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                        segments: [
-                          ButtonSegment(value: 'ar', label: Text(t('arabic'))),
-                          ButtonSegment(value: 'en', label: Text(t('english'))),
-                        ],
-                        selected: {state.lang},
-                        onSelectionChanged: (v) => state.setLang(v.first),
-                      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                      segments: [
+                        ButtonSegment(value: 'ar', label: Text(t('arabic'))),
+                        ButtonSegment(value: 'en', label: Text(t('english'))),
+                      ],
+                      selected: {state.lang},
+                      onSelectionChanged: (v) => state.setLang(v.first),
                     ),
-                    const SizedBox(height: 28),
-                    Container(
+                  ),
+                  const SizedBox(height: 22),
+                  Center(
+                    child: Container(
                       width: 78,
                       height: 78,
                       alignment: Alignment.center,
@@ -143,24 +175,59 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       child: const Icon(Icons.forum_rounded, size: 40, color: Colors.white),
                     ),
-                    const SizedBox(height: 18),
-                    Text(
-                      t('app'),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    Text(
-                      t('tagline'),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurface.withValues(alpha: 0.7)),
-                    ),
-                    const SizedBox(height: 28),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    t('app'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    t('tagline'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurface.withValues(alpha: 0.7)),
+                  ),
+                  const SizedBox(height: 24),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            _signUp ? t('signUp') : t('login'),
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 12),
+                          if (_signUp) ...[
+                            TextField(
+                              controller: _name,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: t('name'),
+                                prefixIcon: const Icon(Icons.badge_outlined),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: _username,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: t('username'),
+                                prefixIcon: const Icon(Icons.alternate_email_rounded),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextField(
+                              controller: _email,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: t('email'),
+                                prefixIcon: const Icon(Icons.mail_outline_rounded),
+                              ),
+                            ),
+                          ] else
                             TextField(
                               controller: _login,
                               textInputAction: TextInputAction.next,
@@ -169,71 +236,75 @@ class _LoginScreenState extends State<LoginScreen> {
                                 prefixIcon: const Icon(Icons.person_outline_rounded),
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _password,
-                              obscureText: true,
-                              textInputAction: TextInputAction.next,
-                              decoration: InputDecoration(
-                                labelText: t('password'),
-                                prefixIcon: const Icon(Icons.lock_outline_rounded),
-                              ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _password,
+                            obscureText: true,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              labelText: t('password'),
+                              prefixIcon: const Icon(Icons.lock_outline_rounded),
                             ),
-                            const SizedBox(height: 18),
-                            Row(
-                              children: [
-                                Icon(Icons.shield_outlined, size: 18, color: scheme.primary),
-                                const SizedBox(width: 8),
-                                Text(t('mathCheck'), style: Theme.of(context).textTheme.labelLarge),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    _loadingChallenge ? t('loading') : (_challenge?.question ?? '—'),
-                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: 110,
-                                  child: TextField(
-                                    controller: _answer,
-                                    keyboardType: TextInputType.number,
-                                    textAlign: TextAlign.center,
-                                    decoration: InputDecoration(hintText: t('answer')),
-                                    onSubmitted: (_) => _submit(),
-                                  ),
-                                ),
-                                IconButton(
-                                  onPressed: _loadingChallenge ? null : _loadChallenge,
-                                  icon: const Icon(Icons.refresh_rounded),
-                                  tooltip: t('retry'),
-                                ),
-                              ],
-                            ),
-                            if (_error != null) ...[
-                              const SizedBox(height: 12),
-                              Text(_error!, style: TextStyle(color: scheme.error)),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Icon(Icons.shield_outlined, size: 18, color: scheme.primary),
+                              const SizedBox(width: 8),
+                              Text(t('mathCheck'), style: Theme.of(context).textTheme.labelLarge),
                             ],
-                            const SizedBox(height: 18),
-                            FilledButton(
-                              onPressed: _busy ? null : _submit,
-                              child: _busy
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                    )
-                                  : Text(t('signIn')),
-                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _loadingChallenge ? t('loading') : (_challenge?.question ?? '—'),
+                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 110,
+                                child: TextField(
+                                  controller: _answer,
+                                  keyboardType: TextInputType.number,
+                                  textAlign: TextAlign.center,
+                                  decoration: InputDecoration(hintText: t('answer')),
+                                  onSubmitted: (_) => _submit(),
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: _loadingChallenge ? null : _loadChallenge,
+                                icon: const Icon(Icons.refresh_rounded),
+                                tooltip: t('retry'),
+                              ),
+                            ],
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Text(_error!, style: TextStyle(color: scheme.error)),
                           ],
-                        ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: _busy ? null : _submit,
+                            child: _busy
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : Text(_signUp ? t('createAccount') : t('signIn')),
+                          ),
+                          const SizedBox(height: 4),
+                          TextButton(
+                            onPressed: _busy ? null : _switchMode,
+                            child: Text(_signUp ? t('haveAccount') : t('noAccount')),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

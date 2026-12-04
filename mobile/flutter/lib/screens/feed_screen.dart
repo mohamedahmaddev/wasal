@@ -128,7 +128,10 @@ class PostListViewState extends State<PostListView> {
             );
           }
           final post = _posts[i];
-          return PostCard(post: post);
+          return PostCard(
+            post: post,
+            onDeleted: () => setState(() => _posts.removeWhere((p) => p.id == post.id)),
+          );
         },
       ),
     );
