@@ -29,11 +29,20 @@ android {
         versionName = flutter.versionName
     }
 
+    lint {
+        // Lint's analysis needs more Metaspace than this 2 GB build box has.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // R8 needs more heap than this build box has (2 GB); the APK is a test
+            // build, so it ships unminified instead of failing the build.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

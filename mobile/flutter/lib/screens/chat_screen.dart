@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -90,6 +91,25 @@ class _ChatScreenState extends State<ChatScreen> {
       _stickToBottom();
     } catch (_) {
       // keep polling quietly
+    }
+  }
+
+  Future<void> _sendImage() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+    if (picked == null || !mounted) return;
+    final state = AppScope.of(context);
+    final clientId = 'img${DateTime.now().microsecondsSinceEpoch}';
+    try {
+      final saved = await state.api.sendImage(widget.partner.username, picked.path, clientId: clientId);
+      if (!mounted) return;
+      setState(() {
+        _messages.add(saved);
+        _lastId = saved.id > _lastId ? saved.id : _lastId;
+      });
+      _stickToBottom();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -224,6 +244,16 @@ class _ChatScreenState extends State<ChatScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
+                                        if (!m.deleted && m.image != null && m.image!.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(bottom: 6),
+                                            child: ClipRRect(
+                                              borderRadius: BorderRadius.circular(12),
+                                              child: Image.network(m.image!, width: 200, fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                                            ),
+                                          ),
+                                        if (m.deleted || m.body.isNotEmpty)
                                         Text(
                                           m.deleted ? '—' : m.body,
                                           style: TextStyle(
@@ -290,7 +320,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         decoration: InputDecoration(hintText: t('messageHint')),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: _sendImage,
+                      icon: const Icon(Icons.image_outlined),
+                      tooltip: t('addPhoto'),
+                    ),
+                    const SizedBox(width: 4),
                     IconButton.filled(
                       onPressed: _sending ? null : _send,
                       icon: const Icon(Icons.send_rounded),

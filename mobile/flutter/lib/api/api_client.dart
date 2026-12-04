@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../models.dart';
 
@@ -68,6 +69,23 @@ class ApiClient {
     final body = _decode(res);
     if (res.statusCode >= 400) _fail(res, body);
     return body;
+  }
+
+  /// Multipart upload: the only way to send a post or message with a picture.
+  Future<dynamic> _multipart(String path, Map<String, String> fields, {String field = 'image', required String filePath}) async {
+    final req = http.MultipartRequest('POST', _uri(path))
+      ..headers.addAll(_headers())
+      ..fields.addAll(fields);
+    final name = filePath.split('/').last;
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'jpg';
+    final mime = ext == 'png' ? 'png' : (ext == 'gif' ? 'gif' : (ext == 'webp' ? 'webp' : 'jpeg'));
+    req.files.add(await http.MultipartFile.fromPath(field, filePath, filename: name, contentType: MediaType('image', mime)));
+
+    final streamed = await req.send().timeout(const Duration(seconds: 60));
+    final res = await http.Response.fromStream(streamed);
+    final decoded = _decode(res);
+    if (res.statusCode >= 400) _fail(res, decoded);
+    return decoded;
   }
 
   Future<dynamic> _delete(String path) async {
@@ -168,6 +186,13 @@ class ApiClient {
   Future<Post> post(int id) async =>
       Post.fromJson(Map<String, dynamic>.from((await _get('/posts/$id') as Map)['data'] as Map));
 
+  Future<Post> createPostWithImage(String body, String filePath) async {
+    final res = Map<String, dynamic>.from(
+      await _multipart('/posts', body.trim().isEmpty ? const {} : {'body': body}, filePath: filePath) as Map,
+    );
+    return Post.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+  }
+
   Future<Post> createPost(String body) async =>
       Post.fromJson(Map<String, dynamic>.from((await _post('/posts', body: {'body': body}) as Map)['data'] as Map));
 
@@ -245,6 +270,13 @@ class ApiClient {
     return ((body['data'] as List?) ?? const [])
         .map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
+  }
+
+  Future<ChatMessage> sendImage(String username, String filePath, {required String clientId}) async {
+    final res = Map<String, dynamic>.from(
+      await _multipart('/chats/$username/messages', {'client_id': clientId}, filePath: filePath) as Map,
+    );
+    return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));
   }
 
   Future<ChatMessage> send(String username, String body, {required String clientId}) async {

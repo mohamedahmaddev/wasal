@@ -9,7 +9,7 @@ class T {
   String call(String key) => (isArabic ? _ar : _en)[key] ?? key;
 
   static const _ar = <String, String>{
-    'app': 'وصل',
+    'app': 'وصال',
     'tagline': 'تواصل ببساطة',
     'login': 'تسجيل الدخول',
     'emailOrUser': 'الإيميل أو اسم المستخدم',
@@ -74,6 +74,7 @@ class T {
     'yes': 'احذف',
     'no': 'لا',
     'saved': 'تم',
+    'addPhoto': 'صورة',
   };
 
   static const _en = <String, String>{
@@ -142,6 +143,7 @@ class T {
     'yes': 'Delete',
     'no': 'Cancel',
     'saved': 'Done',
+    'addPhoto': 'Photo',
   };
 }
 

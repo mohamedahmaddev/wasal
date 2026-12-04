@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -153,6 +156,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final state = AppScope.of(context);
     final t = T(state.lang);
     final controller = TextEditingController();
+    String? imagePath;
     final created = await showModalBottomSheet<Post>(
       context: context,
       isScrollControlled: true,
@@ -163,13 +167,15 @@ class _FeedScreenState extends State<FeedScreen> {
           builder: (sheetContext, setSheetState) {
             Future<void> publish() async {
               final body = controller.text.trim();
-              if (body.isEmpty) return;
+              if (body.isEmpty && imagePath == null) return;
               setSheetState(() {
                 busy = true;
                 error = null;
               });
               try {
-                final post = await state.api.createPost(body);
+                final post = imagePath == null
+                    ? await state.api.createPost(body)
+                    : await state.api.createPostWithImage(body, imagePath!);
                 if (!sheetContext.mounted) return;
                 Navigator.of(sheetContext).pop(post);
               } catch (e) {
@@ -201,6 +207,34 @@ class _FeedScreenState extends State<FeedScreen> {
                     maxLength: 2000,
                     autofocus: true,
                     decoration: InputDecoration(hintText: t('whatsUp')),
+                  ),
+                  if (imagePath != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.file(File(imagePath!), width: 64, height: 64, fit: BoxFit.cover),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            onPressed: () => setSheetState(() => imagePath = null),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+                        if (picked != null) setSheetState(() => imagePath = picked.path);
+                      },
+                      icon: const Icon(Icons.image_outlined),
+                      label: Text(t('addPhoto')),
+                    ),
                   ),
                   if (error != null) Text(error!, style: TextStyle(color: Theme.of(sheetContext).colorScheme.error)),
                   const SizedBox(height: 8),
