@@ -326,6 +326,17 @@
         }, 1800);
     });
 
+    // The other person read my messages: turn the single tick into two without waiting for a poll.
+    api.subscribe('chat.' + meId, 'App\\Events\\MessagesRead', function (payload) {
+        document.dispatchEvent(new CustomEvent('wasal:read', {detail: payload}));
+        document.querySelectorAll('.msg-row[data-mine="1"]:not([data-deleted])').forEach(function (row) {
+            const t = row.querySelector('.text-\\[10px\\]');
+            if (t && /✓\s*$/.test(t.textContent) && t.textContent.indexOf('✓✓') === -1) {
+                t.innerHTML = t.innerHTML.replace('✓', '✓✓');
+            }
+        });
+    });
+
     // A post's counts move for everyone looking at it.
     document.querySelectorAll('[data-post-id]').forEach(function (card) {
         const id = card.getAttribute('data-post-id');

@@ -135,4 +135,26 @@ class ChatInteractionsTest extends TestCase
         $this->actingAs($me)->putJson('/chat/@'.$you->username.'/messages/'.$theirs->id.'x', ['body' => 'z'])->assertNotFound();
         $this->assertSame('x', $theirs->fresh()->body);
     }
+
+    public function test_opening_a_conversation_tells_the_sender_their_messages_were_read(): void
+    {
+        \Illuminate\Support\Facades\Event::fake([\App\Events\MessagesRead::class]);
+        [$me, $you] = $this->pair();
+        $this->msg($me, $you);
+
+        $this->actingAs($you)->get('/chat/@'.$me->username)->assertOk();
+        \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\MessagesRead::class, fn ($e) => $e->senderId === $me->id && $e->readerId === $you->id);
+
+        // Nothing unread any more: reopening is silent.
+        \Illuminate\Support\Facades\Event::fake([\App\Events\MessagesRead::class]);
+        $this->actingAs($you)->get('/chat/@'.$me->username)->assertOk();
+        \Illuminate\Support\Facades\Event::assertNotDispatched(\App\Events\MessagesRead::class);
+    }
+
+    public function test_inline_editor_clicks_do_not_open_the_message_menu(): void
+    {
+        [$me, $you] = $this->pair();
+        $html = $this->actingAs($me)->get('/chat/@'.$you->username)->assertOk()->getContent();
+        $this->assertStringContainsString("e.target.closest('.msg-edit')", $html);
+    }
 }

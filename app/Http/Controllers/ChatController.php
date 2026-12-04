@@ -49,7 +49,7 @@ class ChatController extends Controller
             return redirect()->route('profile.show', $user)->with('status', __('المستخدم ده مش بيستقبل رسايل.'));
         }
 
-        $this->messages->markRead($user, $me);
+        $this->markReadAndAnnounce($user, $me);
 
         // The conversation is rendered with the page: fetching it afterwards left
         // the chat box empty for as long as one extra round trip took.
@@ -64,7 +64,7 @@ class ChatController extends Controller
         $me = $request->user();
         $after = (int) $request->query('after', 0);
 
-        $this->messages->markRead($user, $me);
+        $this->markReadAndAnnounce($user, $me);
 
         $messages = $after > 0
             ? $this->messages->after($me, $user, $after)
@@ -85,6 +85,17 @@ class ChatController extends Controller
         }
 
         return view('partials.messages', ['messages' => $messages, 'me' => $me]);
+    }
+
+    private function markReadAndAnnounce(User $from, User $me): void
+    {
+        if ($this->messages->markRead($from, $me) > 0) {
+            try {
+                \App\Events\MessagesRead::dispatch($from->id, $me->id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     private function inConversation(Request $request, User $user, Message $message): void

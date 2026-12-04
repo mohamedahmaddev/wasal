@@ -53,9 +53,9 @@ class MessageRepository implements MessageRepositoryInterface
         return $this->between($a, $b)->latest('id')->first();
     }
 
-    public function markRead(User $from, User $to): void
+    public function markRead(User $from, User $to): int
     {
-        Message::where('sender_id', $from->id)
+        return Message::where('sender_id', $from->id)
             ->where('receiver_id', $to->id)
             ->whereNull('read_at')
             ->update(['read_at' => now()]);

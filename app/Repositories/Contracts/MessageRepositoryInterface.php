@@ -21,7 +21,8 @@ interface MessageRepositoryInterface
 
     public function lastBetween(User $a, User $b): ?Message;
 
-    public function markRead(User $from, User $to): void;
+    /** @return int how many messages turned read */
+    public function markRead(User $from, User $to): int;
 
     public function unreadCountFor(User $user): int;
 

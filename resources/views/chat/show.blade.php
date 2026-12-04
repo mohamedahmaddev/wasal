@@ -833,7 +833,7 @@
 
     box.addEventListener('pointerdown', function (e) {
         const row = e.target.closest('.msg-row');
-        if (! row || row.dataset.pending || e.target.closest('audio, a, .rx-chip')) return;
+        if (! row || row.dataset.pending || e.target.closest('audio, a, .rx-chip, .msg-edit')) return;
         pressStart = {x: e.clientX, y: e.clientY};
         pressTimer = setTimeout(function () {
             pressTimer = null;
@@ -852,6 +852,8 @@
 
     box.addEventListener('click', function (e) {
         if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+
+        if (e.target.closest('.msg-edit')) return;      // typing in or saving the inline editor
 
         const quote = e.target.closest('[data-goto]');
         if (quote) { e.preventDefault(); goTo(quote.dataset.goto); return; }
