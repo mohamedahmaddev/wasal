@@ -39,6 +39,19 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\Post::observe(\App\Observers\MentionObserver::class);
         \App\Models\Comment::observe(\App\Observers\MentionObserver::class);
 
+        // A photo goes when the thing it was uploaded for goes, so nothing is
+        // left in the database with no row pointing at it.
+        foreach ([
+            \App\Models\Post::class,
+            \App\Models\Message::class,
+            \App\Models\Story::class,
+            \App\Models\Comment::class,
+            \App\Models\Group::class,
+            \App\Models\Page::class,
+        ] as $model) {
+            $model::observe(\App\Observers\MediaCleanupObserver::class);
+        }
+
         // SendSocialNotification is discovered automatically because it lives in
         // app/Listeners and type-hints these events on handle(). Registering it
         // here as well made every event run the listener twice, which is how the
