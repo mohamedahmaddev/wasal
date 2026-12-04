@@ -747,6 +747,39 @@ document.addEventListener('submit', async function (e) {
     });
 })();
 </script>
+<script>
+// A same-origin page is fetched as soon as its link is hovered or touched, so the
+// next page is already warm. Nothing is swapped and the browser still navigates;
+// this only takes the waiting out of the tap.
+(function () {
+    if (! window.fetch || ! document.head) return;
+    const seen = Object.create(null);
+    let count = 0;
+
+    function warm(href) {
+        if (! href || count > 40 || seen[href]) return;
+        if (href.indexOf(location.origin) !== 0) return;
+        if (href === location.href) return;
+        if (/\.(png|jpe?g|webp|gif|svg|mp4|webm|pdf|zip)$/i.test(href)) return;
+        seen[href] = 1;
+        count++;
+        const l = document.createElement('link');
+        l.rel = 'prefetch';
+        l.href = href;
+        l.as = 'document';
+        document.head.appendChild(l);
+    }
+
+    function from(e) {
+        const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (! a || a.target === '_blank' || a.hasAttribute('download')) return;
+        warm(a.href);
+    }
+
+    document.addEventListener('pointerover', from, {passive: true});
+    document.addEventListener('touchstart', from, {passive: true});
+})();
+</script>
 @stack('scripts')
 </body>
 </html>

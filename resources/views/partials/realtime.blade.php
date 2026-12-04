@@ -138,7 +138,29 @@
         b.className = 'btn';
         b.style.cssText = 'position:sticky;top:76px;z-index:40;margin:0 auto;display:flex;width:max-content';
         b.textContent = @json(__('فيه بوستات جديدة — اضغط للتحديث'));
-        b.addEventListener('click', function () { location.reload(); });
+        b.addEventListener('click', async function () {
+            b.disabled = true;
+            b.textContent = @json(__('بيجيب الجديد...'));
+            try {
+                const res = await fetch(location.pathname + location.search, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                if (! res.ok) throw new Error('http ' + res.status);
+                const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                const first = document.querySelector('article[data-post-id]');
+                if (! first) throw new Error('no feed');
+                const have = {};
+                document.querySelectorAll('article[data-post-id]').forEach(function (a) { have[a.dataset.postId] = 1; });
+                const fresh = Array.prototype.slice.call(doc.querySelectorAll('article[data-post-id]'))
+                    .filter(function (a) { return ! have[a.dataset.postId]; });
+                if (! fresh.length) { b.remove(); return; }
+                // Newest first: the page lists newest at the top, so insert in reverse.
+                fresh.reverse().forEach(function (node) {
+                    first.parentElement.insertBefore(document.importNode(node, true), first);
+                });
+                b.remove();
+            } catch (err) {
+                location.reload();          // the safe way out
+            }
+        });
         main.prepend(b);
     });
 
