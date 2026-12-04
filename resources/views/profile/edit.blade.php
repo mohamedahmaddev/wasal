@@ -87,7 +87,8 @@
 <script>
 (function () {
     const input = document.getElementById('avatar-input');
-    const csrf = document.querySelector('meta[name=csrf-token]').content;
+    const csrf = (document.querySelector('meta[name=csrf-token]') || {}).content
+        || (document.querySelector('input[name=_token]') || {}).value || '';
     const url = @json(route('profile.avatar'));
 
     input.addEventListener('change', async function () {

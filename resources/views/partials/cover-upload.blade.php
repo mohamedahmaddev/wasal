@@ -4,7 +4,8 @@
     const input = document.getElementById('cover-input');
     if (! input) return;
 
-    const csrf = document.querySelector('meta[name=csrf-token]').content;
+    const csrf = (document.querySelector('meta[name=csrf-token]') || {}).content
+        || (document.querySelector('input[name=_token]') || {}).value || '';
     const url = @json(route('profile.cover'));
     const box = document.getElementById('cover') || document.getElementById('cover-preview');
 

@@ -44,6 +44,13 @@ class AvatarUploadTest extends TestCase
         ])->assertStatus(422);
     }
 
+    public function test_the_page_carries_a_csrf_token_for_in_place_uploads(): void
+    {
+        $me = User::factory()->create();
+
+        $this->actingAs($me)->get('/')->assertOk()->assertSee('name="csrf-token"', false);
+    }
+
     public function test_the_old_avatar_file_is_removed_when_it_is_replaced(): void
     {
         $me = User::factory()->create(['avatar' => null]);
