@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Group;
 use App\Models\Hashtag;
+use App\Models\Page;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -19,6 +21,8 @@ class SearchController extends Controller
         $users = collect();
         $posts = collect();
         $hashtags = collect();
+        $groups = collect();
+        $pages = collect();
 
         if ($q !== '') {
             $users = User::where(fn ($query) => $query->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
@@ -41,12 +45,31 @@ class SearchController extends Controller
                 ->orderByDesc('posts_count')
                 ->limit(10)
                 ->get();
+
+            // Groups and pages were the two things you could make but never
+            // find again. Private groups show up too: their name is already
+            // visible on their page, only the wall is hidden.
+            $groups = Group::query()
+                ->where(fn ($query) => $query->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
+                ->withCount('members')
+                ->orderByDesc('members_count')
+                ->limit(10)
+                ->get();
+
+            $pages = Page::query()
+                ->where(fn ($query) => $query->where('name', 'like', "%{$q}%")->orWhere('about', 'like', "%{$q}%"))
+                ->withCount('followers')
+                ->orderByDesc('followers_count')
+                ->limit(10)
+                ->get();
         }
 
         return view('feed.search', [
             'users' => $users,
             'posts' => $posts,
             'hashtags' => $hashtags,
+            'groups' => $groups,
+            'pages' => $pages,
             'q' => $q,
         ]);
     }

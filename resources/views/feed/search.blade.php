@@ -3,7 +3,7 @@
 @section('content')
 <div class="space-y-5">
     <form method="GET" action="{{ route('search') }}" class="glass p-3 flex gap-2 items-center">
-        <input name="q" value="{{ $q }}" placeholder="{{ __('دوّر على ناس أو بوستات أو هاشتاجات...') }}" class="flex-1" style="border-radius:999px">
+        <input name="q" value="{{ $q }}" placeholder="{{ __('دوّر على ناس أو بوستات أو جروبات أو صفحات...') }}" class="flex-1" style="border-radius:999px">
         <button class="ib grad" style="color:var(--onacc)" title="{{ __('بحث') }}"><x-icon name="search" :size="18"/></button>
     </form>
 
@@ -21,6 +21,44 @@
                         </a>
                     @endforeach
                 </div>
+            </section>
+        @endif
+
+        @if($groups->isNotEmpty())
+            <section class="space-y-2">
+                <h3 class="font-bold px-1">{{ __('جروبات') }}</h3>
+                @foreach($groups as $group)
+                    <a href="{{ route('groups.show', $group) }}" class="glass p-4 flex items-center justify-between gap-3">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <span class="ib" style="background:rgba(255,255,255,.08)"><x-icon name="users" :size="18"/></span>
+                            <span class="min-w-0">
+                                <span class="font-bold block truncate">{{ $group->name }}</span>
+                                <span class="text-xs block truncate" style="color:var(--muted)">
+                                    {{ $group->privacy === 'private' ? __('جروب مقفول') : __('جروب مفتوح') }} · {{ $group->members_count }} {{ __('عضو') }}
+                                </span>
+                            </span>
+                        </span>
+                        <x-icon name="chev-l" :size="16"/>
+                    </a>
+                @endforeach
+            </section>
+        @endif
+
+        @if($pages->isNotEmpty())
+            <section class="space-y-2">
+                <h3 class="font-bold px-1">{{ __('صفحات') }}</h3>
+                @foreach($pages as $page)
+                    <a href="{{ route('pages.show', $page) }}" class="glass p-4 flex items-center justify-between gap-3">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <span class="ib" style="background:rgba(255,255,255,.08)"><x-icon name="flag" :size="18"/></span>
+                            <span class="min-w-0">
+                                <span class="font-bold block truncate">{{ $page->name }}</span>
+                                <span class="text-xs block truncate" style="color:var(--muted)">{{ $page->followers_count }} {{ __('متابع') }}</span>
+                            </span>
+                        </span>
+                        <x-icon name="chev-l" :size="16"/>
+                    </a>
+                @endforeach
             </section>
         @endif
 
@@ -61,7 +99,7 @@
             </section>
         @endif
 
-        @if($users->isEmpty() && $posts->isEmpty() && $hashtags->isEmpty())
+        @if($users->isEmpty() && $posts->isEmpty() && $hashtags->isEmpty() && $groups->isEmpty() && $pages->isEmpty())
             <div class="glass p-8 text-center" style="color:var(--muted)">{{ __('مفيش نتائج لـ').' «'.$q.'»' }}</div>
         @endif
     @endif
