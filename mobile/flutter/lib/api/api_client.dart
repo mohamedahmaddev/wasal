@@ -1,0 +1,214 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../models.dart';
+
+class ApiException implements Exception {
+  ApiException(this.status, this.message);
+
+  final int status;
+  final String message;
+
+  bool get isAuth => status == 401;
+
+  @override
+  String toString() => message;
+}
+
+/// Thin client for the wasal mobile API (`/api/v1`).
+class ApiClient {
+  ApiClient({String? baseUrl, this.token}) : baseUrl = baseUrl ?? defaultBaseUrl;
+
+  static const defaultBaseUrl = String.fromEnvironment(
+    'WASAL_API',
+    defaultValue: 'https://wasal-45zl.onrender.com/api/v1',
+  );
+
+  final String baseUrl;
+  String? token;
+  final http.Client _http = http.Client();
+
+  Map<String, String> _headers({bool json = false}) => {
+        'Accept': 'application/json',
+        if (json) 'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+
+  Uri _uri(String path, [Map<String, String>? query]) =>
+      Uri.parse('$baseUrl$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
+
+  dynamic _decode(http.Response res) {
+    final text = utf8.decode(res.bodyBytes, allowMalformed: true);
+    if (text.isEmpty) return <String, dynamic>{};
+    try {
+      return jsonDecode(text);
+    } catch (_) {
+      return <String, dynamic>{'message': text};
+    }
+  }
+
+  Never _fail(http.Response res, dynamic body) {
+    var message = 'HTTP ${res.statusCode}';
+    if (body is Map) {
+      final m = body['message'];
+      if (m is String && m.trim().isNotEmpty) message = m;
+      final errors = body['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        final first = errors.values.first;
+        if (first is List && first.isNotEmpty) message = '${first.first}';
+      }
+    }
+    throw ApiException(res.statusCode, message);
+  }
+
+  Future<dynamic> _get(String path, {Map<String, String>? query}) async {
+    final res = await _http.get(_uri(path, query), headers: _headers()).timeout(const Duration(seconds: 30));
+    final body = _decode(res);
+    if (res.statusCode >= 400) _fail(res, body);
+    return body;
+  }
+
+  Future<dynamic> _post(String path, {Map<String, dynamic>? body, Map<String, String>? query}) async {
+    final res = await _http
+        .post(_uri(path, query), headers: _headers(json: true), body: jsonEncode(body ?? const {}))
+        .timeout(const Duration(seconds: 30));
+    final decoded = _decode(res);
+    if (res.statusCode >= 400) _fail(res, decoded);
+    return decoded;
+  }
+
+  Future<Challenge> challenge() async {
+    final body = Map<String, dynamic>.from(await _get('/auth/challenge') as Map);
+    return Challenge(question: '${body['question'] ?? ''}', token: '${body['challenge'] ?? ''}');
+  }
+
+  Future<Author> login({
+    required String login,
+    required String password,
+    required String challenge,
+    required int captcha,
+    String deviceName = 'wasal-flutter',
+  }) async {
+    final body = Map<String, dynamic>.from(await _post('/auth/login', body: {
+      'login': login,
+      'password': password,
+      'challenge': challenge,
+      'captcha': captcha,
+      'device_name': deviceName,
+    }) as Map);
+    token = '${body['token']}';
+    return Author.fromJson(Map<String, dynamic>.from(body['user'] as Map));
+  }
+
+  Future<Author> me() async => Author.fromJson(Map<String, dynamic>.from(await _get('/me') as Map));
+
+  Future<void> logout() async {
+    try {
+      await _post('/auth/logout');
+    } on ApiException {
+      // an expired token still means this device is signed out
+    }
+    token = null;
+  }
+
+  PostPage _posts(dynamic body) {
+    final map = Map<String, dynamic>.from(body as Map);
+    return PostPage(
+      posts: ((map['data'] as List?) ?? const [])
+          .map((e) => Post.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      page: (map['page'] as num?)?.toInt() ?? 1,
+      hasMore: map['has_more'] == true,
+    );
+  }
+
+  Future<PostPage> feed({String sort = 'top', int page = 1}) =>
+      _get('/feed', query: {'sort': sort, 'page': '$page'}).then(_posts);
+
+  Future<PostPage> explore({int page = 1}) =>
+      _get('/explore', query: {'page': '$page'}).then(_posts);
+
+  Future<PostPage> profilePosts(String username, {int page = 1}) =>
+      _get('/users/$username/posts', query: {'page': '$page'}).then(_posts);
+
+  Future<Post> post(int id) async =>
+      Post.fromJson(Map<String, dynamic>.from((await _get('/posts/$id') as Map)['data'] as Map));
+
+  Future<Post> createPost(String body) async =>
+      Post.fromJson(Map<String, dynamic>.from((await _post('/posts', body: {'body': body}) as Map)['data'] as Map));
+
+  Future<({bool liked, int count})> like(int id) async {
+    final body = Map<String, dynamic>.from(await _post('/posts/$id/like') as Map);
+    return (liked: body['liked'] == true, count: (body['count'] as num?)?.toInt() ?? 0);
+  }
+
+  Future<List<Comment>> comments(int postId) async {
+    final body = Map<String, dynamic>.from(await _get('/posts/$postId/comments') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => Comment.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<({Comment comment, int count})> addComment(int postId, String body) async {
+    final res = Map<String, dynamic>.from(await _post('/posts/$postId/comments', body: {'body': body}) as Map);
+    return (
+      comment: Comment.fromJson(Map<String, dynamic>.from(res['data'] as Map)),
+      count: (res['count'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Future<Profile> profile(String username) async =>
+      Profile.fromJson(Map<String, dynamic>.from((await _get('/users/$username') as Map)['data'] as Map));
+
+  Future<bool> follow(String username) async {
+    final body = Map<String, dynamic>.from(await _post('/users/$username/follow') as Map);
+    return body['following'] == true;
+  }
+
+  Future<({int messages, int notifications})> counts() async {
+    final body = Map<String, dynamic>.from(await _get('/counts') as Map);
+    return (
+      messages: (body['messages'] as num?)?.toInt() ?? 0,
+      notifications: (body['notifications'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Future<List<AppAlert>> alerts() async {
+    final body = Map<String, dynamic>.from(await _get('/notifications') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => AppAlert.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<void> readAlerts() async {
+    await _post('/notifications/read');
+  }
+
+  Future<List<Conversation>> conversations() async {
+    final body = Map<String, dynamic>.from(await _get('/chats') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => Conversation.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<List<ChatMessage>> messages(String username, {int after = 0}) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/chats/$username/messages', query: after > 0 ? {'after': '$after'} : null) as Map,
+    );
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<ChatMessage> send(String username, String body, {required String clientId}) async {
+    final res = Map<String, dynamic>.from(await _post(
+      '/chats/$username/messages',
+      body: {'body': body, 'client_id': clientId},
+    ) as Map);
+    return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+  }
+
+  void close() => _http.close();
+}

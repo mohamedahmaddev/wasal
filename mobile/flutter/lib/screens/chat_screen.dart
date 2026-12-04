@@ -1,0 +1,271 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../app_state.dart';
+import '../models.dart';
+import '../strings.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key, required this.partner});
+
+  final Author partner;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final List<ChatMessage> _messages = [];
+  Timer? _poll;
+  bool _loading = true;
+  bool _sending = false;
+  String? _error;
+  int _lastId = 0;
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _load();
+    _poll = Timer.periodic(const Duration(seconds: 6), (_) => _pollNew());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _stickToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  Future<void> _load() async {
+    final api = AppScope.of(context).api;
+    try {
+      final rows = await api.messages(widget.partner.username);
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(rows);
+        _lastId = rows.isEmpty ? 0 : rows.last.id;
+        _loading = false;
+        _error = null;
+      });
+      _stickToBottom();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _pollNew() async {
+    if (!mounted || _lastId == 0) return;
+    try {
+      final rows = await AppScope.of(context).api.messages(widget.partner.username, after: _lastId);
+      if (!mounted || rows.isEmpty) return;
+      setState(() {
+        _messages.addAll(rows.where((m) => !_messages.any((e) => e.id == m.id)));
+        _lastId = rows.last.id;
+      });
+      _stickToBottom();
+    } catch (_) {
+      // keep polling quietly
+    }
+  }
+
+  Future<void> _send() async {
+    final body = _input.text.trim();
+    if (body.isEmpty || _sending) return;
+    final state = AppScope.of(context);
+    final clientId = 'f${DateTime.now().microsecondsSinceEpoch}';
+    final optimistic = ChatMessage(id: -DateTime.now().millisecondsSinceEpoch, body: body, mine: true, clientId: clientId);
+    setState(() {
+      _sending = true;
+      _messages.add(optimistic);
+      _input.clear();
+    });
+    _stickToBottom();
+    try {
+      final saved = await state.api.send(widget.partner.username, body, clientId: clientId);
+      if (!mounted) return;
+      setState(() {
+        final i = _messages.indexWhere((m) => m.clientId == clientId && m.id < 0);
+        if (i >= 0) {
+          _messages[i] = saved;
+        } else if (!_messages.any((m) => m.id == saved.id)) {
+          _messages.add(saved);
+        }
+        _lastId = saved.id > _lastId ? saved.id : _lastId;
+        _sending = false;
+      });
+      _stickToBottom();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _messages.removeWhere((m) => m.clientId == clientId && m.id < 0);
+        _sending = false;
+        _input.text = body;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = T(AppScope.of(context).lang);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            Avatar(author: widget.partner, size: 34),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.partner.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text(ltr('@${widget.partner.username}'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurface.withValues(alpha: 0.6))),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+          children: [
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? ErrorState(message: _error!, onRetry: _load)
+                      : _messages.isEmpty
+                          ? EmptyState(icon: Icons.chat_bubble_outline_rounded, text: t('noChats'))
+                          : ListView.builder(
+                              controller: _scroll,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                              itemCount: _messages.length,
+                              itemBuilder: (context, i) {
+                                final m = _messages[i];
+                                final mine = m.mine;
+                                final pending = m.id < 0;
+                                return Align(
+                                  alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                                  child: Container(
+                                    margin: const EdgeInsets.symmetric(vertical: 3),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
+                                    decoration: BoxDecoration(
+                                      color: mine
+                                          ? WasalColors.accent.withValues(alpha: pending ? 0.5 : 0.92)
+                                          : (Theme.of(context).brightness == Brightness.dark
+                                              ? Colors.white.withValues(alpha: 0.08)
+                                              : Colors.white),
+                                      borderRadius: BorderRadius.only(
+                                        topLeft: const Radius.circular(18),
+                                        topRight: const Radius.circular(18),
+                                        bottomLeft: Radius.circular(mine ? 18 : 4),
+                                        bottomRight: Radius.circular(mine ? 4 : 18),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          m.deleted ? '—' : m.body,
+                                          style: TextStyle(
+                                            color: mine ? Colors.white : null,
+                                            fontStyle: m.deleted ? FontStyle.italic : null,
+                                          ),
+                                        ),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (m.edited) ...[
+                                              Text(
+                                                t('edited'),
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  color: mine ? Colors.white70 : scheme.onSurface.withValues(alpha: 0.6),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                            ],
+                                            Text(
+                                              timeAgo(t, m.createdAt),
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                color: mine ? Colors.white70 : scheme.onSurface.withValues(alpha: 0.6),
+                                              ),
+                                            ),
+                                            if (mine) ...[
+                                              const SizedBox(width: 4),
+                                              Icon(
+                                                m.read ? Icons.done_all_rounded : Icons.done_rounded,
+                                                size: 13,
+                                                color: m.read ? Colors.lightGreenAccent : Colors.white70,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _input,
+                        minLines: 1,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        decoration: InputDecoration(hintText: t('messageHint')),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      onPressed: _sending ? null : _send,
+                      icon: const Icon(Icons.send_rounded),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+    );
+  }
+}
