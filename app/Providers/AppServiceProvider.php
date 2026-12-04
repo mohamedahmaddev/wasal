@@ -6,13 +6,8 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
-use App\Events\CommentPosted;
-use App\Events\PostLiked;
-use App\Events\PostReposted;
-use App\Events\UserFollowed;
 use App\Listeners\SendSocialNotification;
 use App\View\Composers\LayoutComposer;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Lang;
@@ -39,9 +34,11 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', LayoutComposer::class);
 
-        foreach ([PostLiked::class, CommentPosted::class, PostReposted::class, UserFollowed::class] as $event) {
-            Event::listen($event, SendSocialNotification::class);
-        }
+        // SendSocialNotification is discovered automatically because it lives in
+        // app/Listeners and type-hints these events on handle(). Registering it
+        // here as well made every event run the listener twice, which is how the
+        // bell ended up with two identical rows per like. Keep the registration
+        // in one place: the discovery.
 
         // Arabic reset email. Laravel's default copy is English and reads like
         // a system message; this keeps the tone of the rest of wasal and names

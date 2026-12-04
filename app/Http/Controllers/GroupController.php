@@ -6,6 +6,7 @@ use App\Models\Group;
 use App\Models\GroupJoinRequest;
 use App\Models\Post;
 use App\Models\User;
+use App\Notifications\SocialActivity;
 use App\Services\MediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,10 +88,19 @@ class GroupController extends Controller
 
         // A public group takes you in; a private one asks the owner first.
         if ($group->privacy === 'private') {
-            GroupJoinRequest::updateOrCreate(
+            $joinRequest = GroupJoinRequest::updateOrCreate(
                 ['group_id' => $group->id, 'user_id' => $me->id],
                 ['status' => 'pending'],
             );
+
+            // The owner is the only one who can answer, so tell them once per
+            // new request. Re-requesting after a cancel counts as new.
+            if ($joinRequest->wasRecentlyCreated) {
+                $group->owner->notify(new SocialActivity(
+                    message: __(':name طلب ينضم لجروب :group', ['name' => $me->name, 'group' => $group->name]),
+                    url: route('groups.show', $group, false),
+                ));
+            }
 
             return back()->with('status', __('طلبك اتبعت. مستني موافقة صاحب الجروب.'));
         }
@@ -108,6 +118,13 @@ class GroupController extends Controller
 
         $group->members()->syncWithoutDetaching([$joinRequest->user_id => ['role' => 'member']]);
         $joinRequest->update(['status' => 'approved']);
+
+        // The person who asked should not have to keep opening the group to
+        // find out whether they got in.
+        $joinRequest->user->notify(new SocialActivity(
+            message: __('تمت موافقتك على جروب :group 🎉', ['group' => $group->name]),
+            url: route('groups.show', $group, false),
+        ));
 
         return back()->with('status', __(':name بقى عضو في الجروب.', ['name' => $joinRequest->user->name]));
     }

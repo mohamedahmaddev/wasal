@@ -76,6 +76,22 @@ class GroupTest extends TestCase
 
         // The owner sees the request on the group page.
         $this->actingAs($owner)->get('/groups/shut')->assertSee($other->name);
+
+        // ...and gets one bell notification about it, not two.
+        $this->assertSame(1, $owner->fresh()->notifications()->count());
+    }
+
+    public function test_asking_twice_does_not_pile_up_notifications(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $group = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($other)->post('/groups/shut/join');
+        $this->actingAs($other)->post('/groups/shut/join');
+
+        $this->assertSame(1, $owner->fresh()->notifications()->count());
     }
 
     public function test_the_owner_can_accept_a_request(): void
@@ -92,6 +108,9 @@ class GroupTest extends TestCase
 
         $this->assertTrue($group->isMember($other));
         $this->assertSame('approved', $request->fresh()->status);
+
+        // The person who asked is told they got in.
+        $this->assertSame(1, $other->fresh()->notifications()->count());
     }
 
     public function test_the_owner_can_refuse_a_request(): void
