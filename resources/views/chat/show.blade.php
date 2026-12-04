@@ -495,12 +495,13 @@
     const PARTNER = @json($partner->name);
     const reactUrl = function (id) { return @json(url('chat/@'.$partner->username.'/messages')) + '/' + id + '/react'; };
     const deleteUrl = @json(route('chat.delete', $partner));
+    const editUrl = function (id) { return @json(url('chat/@'.$partner->username.'/messages')) + '/' + id; };
     const T = {
         you: @json(__('انت')), reply: @json(__('رد')), del: @json(__('مسح')), cancel: @json(__('إلغاء')),
         delOne: @json(__('تمسح الرسالة؟')), delMany: @json(__('تمسح الرسايل دي؟')),
         forMe: @json(__('مسح عندي بس')), forAll: @json(__('مسح عند الكل')),
         forMeNote: @json(__('الطرف التاني هيفضل شايفها.')), forAllNote: @json(__('هتختفي عند الاتنين وهتبان "رسالة اتمسحت".')),
-        picked: @json(__('محدد')), deletedMsg: @json(__('رسالة اتمسحت')),
+        edit: @json(__('تعديل')), save: @json(__('حفظ')), failedEdit: @json(__('التعديل ما تمش، جرّب تاني.')), picked: @json(__('محدد')), deletedMsg: @json(__('رسالة اتمسحت')),
         failedReact: @json(__('معرفتش أبعت الرياكشن.')), failedDel: @json(__('المسح ما تمش، جرّب تاني.')),
     };
     const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -683,12 +684,57 @@
                     r.addEventListener('click', function () { close(null); setReply(row); });
                     acts.appendChild(r);
                 }
+                if (row.dataset.mine === '1' && ! deleted && row.querySelector('.whitespace-pre-line') && ! row.querySelector('audio')) {
+                    const ed = el('button', 'wd-btn', '✏️ ' + T.edit);
+                    ed.type = 'button';
+                    ed.addEventListener('click', function () { close(null); startEdit(row); });
+                    acts.appendChild(ed);
+                }
                 const d = el('button', 'wd-btn danger', '🗑 ' + T.del);
                 d.type = 'button';
                 d.addEventListener('click', function () { close(null); askDelete([row]); });
                 acts.appendChild(d);
                 sheet.appendChild(acts);
             },
+        });
+    }
+
+    // ---- Edit my own text message in place.
+    function startEdit(row) {
+        const textEl = row.querySelector('.whitespace-pre-line');
+        if (! textEl || row.dataset.busy) return;
+        const original = textEl.textContent;
+        const wrap = el('div', 'msg-edit');
+        const ta = document.createElement('textarea');
+        ta.value = original; ta.rows = 2; ta.maxLength = 2000;
+        ta.style.cssText = 'width:100%;min-width:200px;background:rgba(255,255,255,.12);color:inherit;border-radius:12px;padding:8px;border:1px solid var(--line);resize:vertical';
+        const bar = el('div', '');
+        bar.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;margin-top:6px';
+        const cancel = el('button', 'btn btn-soft', T.cancel); cancel.type = 'button';
+        const save = el('button', 'btn', T.save); save.type = 'button';
+        bar.appendChild(cancel); bar.appendChild(save);
+        wrap.appendChild(ta); wrap.appendChild(bar);
+        textEl.replaceWith(wrap);
+        ta.focus();
+        const back = function () { wrap.replaceWith(textEl); };
+        cancel.addEventListener('click', back);
+        save.addEventListener('click', async function () {
+            const val = ta.value.trim();
+            if (! val || val === original) { back(); return; }
+            row.dataset.busy = '1'; save.disabled = true;
+            try {
+                const d = new FormData();
+                d.set('_token', csrf); d.set('_method', 'PUT'); d.set('body', val);
+                const res = await fetch(editUrl(row.dataset.msgId), {method: 'POST', body: d, headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}});
+                if (! res.ok) throw new Error('http ' + res.status);
+                const payload = await res.json();
+                const tmp = document.createElement('div');
+                tmp.innerHTML = payload.html;
+                row.replaceWith(tmp.firstElementChild);
+            } catch (e) {
+                delete row.dataset.busy; save.disabled = false;
+                window.wasalDialog({title: T.failedEdit, actions: [{label: 'OK', value: true, kind: 'primary'}]});
+            }
         });
     }
 
@@ -944,6 +990,7 @@ function startTyping() {
 
     let hideTimer = null;
     chan.bind('client-typing', function () {
+        if (box.classList.contains('hidden') && window.wasalTypingTick) window.wasalTypingTick();
         box.classList.remove('hidden');
         if (presence) presence.classList.add('hidden');
         clearTimeout(hideTimer);

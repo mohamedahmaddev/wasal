@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => __('الرسائل - وصال')])
 
 @section('content')
-<div class="space-y-3">
+<div class="space-y-3" id="conv-list">
     <h2 class="text-xl font-bold flex items-center gap-2"><x-icon name="chat" :size="22"/>{{ __('الرسائل') }}</h2>
 
     @forelse($conversations as $conversation)
@@ -30,4 +30,29 @@
         <div class="glass p-8 text-center muted">{{ __('مفيش محادثات لسه.') }} {{ __('ابدأ محادثة من بروفايل أي حد.') }}</div>
     @endforelse
 </div>
+@push('scripts')
+<script>
+// Keep the conversation list live: a new message re-fetches the list and swaps it in,
+// so the newest conversation jumps to the top with its unread count and last line.
+(function () {
+    let busy = false, again = false;
+    async function refresh() {
+        if (busy) { again = true; return; }
+        busy = true;
+        try {
+            const res = await fetch(location.href, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            if (res.ok) {
+                const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                const fresh = doc.getElementById('conv-list');
+                const cur = document.getElementById('conv-list');
+                if (fresh && cur) cur.innerHTML = fresh.innerHTML;
+            }
+        } catch (e) {}
+        busy = false;
+        if (again) { again = false; refresh(); }
+    }
+    document.addEventListener('wasal:message', function () { setTimeout(refresh, 300); });
+})();
+</script>
+@endpush
 @endsection

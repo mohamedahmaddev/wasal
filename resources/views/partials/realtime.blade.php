@@ -40,43 +40,57 @@
         return ctx;
     }
 
-    window.wasalPing = function () {
-        if (! on) return;
+    // Loud on purpose (heard from across a room): bright square-ish notes, near full gain, about a second long.
+    // The device's own volume still decides how loud it really is.
+    function tones(list, type, peak) {
         const c = audio();
         if (! c) return;
+        const comp = c.createDynamicsCompressor();
+        comp.connect(c.destination);
         const t0 = c.currentTime;
-        [[880, 0], [1245, 0.10]].forEach(function (pair) {
+        list.forEach(function (n) {
             const o = c.createOscillator();
             const g = c.createGain();
-            o.type = 'sine';
-            o.frequency.value = pair[0];
-            g.gain.setValueAtTime(0.0001, t0 + pair[1]);
-            g.gain.exponentialRampToValueAtTime(0.16, t0 + pair[1] + 0.012);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + pair[1] + 0.15);
-            o.connect(g); g.connect(c.destination);
-            o.start(t0 + pair[1]);
-            o.stop(t0 + pair[1] + 0.17);
+            o.type = type;
+            o.frequency.value = n[0];
+            g.gain.setValueAtTime(0.0001, t0 + n[1]);
+            g.gain.exponentialRampToValueAtTime(peak, t0 + n[1] + 0.01);
+            g.gain.setValueAtTime(peak, t0 + n[1] + n[2] * 0.7);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+            o.connect(g); g.connect(comp);
+            o.start(t0 + n[1]);
+            o.stop(t0 + n[1] + n[2] + 0.03);
         });
+    }
+
+    window.wasalPing = function () {
+        if (! on) return;
+        tones([[1568, 0, 0.18], [2093, 0.2, 0.18], [1568, 0.4, 0.18], [2093, 0.6, 0.3]], 'square', 0.55);
     };
 
     // A softer, rounder "pop" for chat messages (a different tone from the alert ping).
     window.wasalMessagePing = function () {
         if (! on) return;
+        tones([[1319, 0, 0.16], [1760, 0.17, 0.16], [2349, 0.34, 0.16], [1760, 0.51, 0.16], [2349, 0.68, 0.3]], 'square', 0.6);
+    };
+
+    // A very soft double tick when the other person starts typing (same mute switch).
+    window.wasalTypingTick = function () {
+        if (! on) return;
         const c = audio();
         if (! c) return;
         const t0 = c.currentTime;
-        [[660, 0, 0.13], [990, 0.09, 0.22]].forEach(function (n) {
+        [0, 0.09].forEach(function (d) {
             const o = c.createOscillator();
             const g = c.createGain();
-            o.type = 'triangle';
-            o.frequency.setValueAtTime(n[0], t0 + n[1]);
-            o.frequency.exponentialRampToValueAtTime(n[0] * 1.06, t0 + n[1] + n[2]);
-            g.gain.setValueAtTime(0.0001, t0 + n[1]);
-            g.gain.exponentialRampToValueAtTime(0.22, t0 + n[1] + 0.015);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+            o.type = 'sine';
+            o.frequency.value = 1500;
+            g.gain.setValueAtTime(0.0001, t0 + d);
+            g.gain.exponentialRampToValueAtTime(0.05, t0 + d + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.05);
             o.connect(g); g.connect(c.destination);
-            o.start(t0 + n[1]);
-            o.stop(t0 + n[1] + n[2] + 0.02);
+            o.start(t0 + d);
+            o.stop(t0 + d + 0.06);
         });
     };
 
@@ -278,6 +292,7 @@
                 if (lastChat !== null && d.count > lastChat) {
                     if (location.pathname.indexOf('/chat/@') !== 0 && window.wasalMessagePing) window.wasalMessagePing();
                     if (window.wasalNotifyNative) window.wasalNotifyNative('message');
+                    document.dispatchEvent(new CustomEvent('wasal:message', {detail: {polled: true}}));
                 }
                 lastChat = d.count;
                 if (location.pathname.indexOf('/chat/@') !== 0) setChatBadge(d.count);
@@ -299,6 +314,7 @@
         if (payload.receiver_id !== meId) return;       // my own send or my reaction on their message
         // The open chat page rings for its own conversation; everywhere else (home, feed...) ring here.
         lastChat = payload.receiver_unread;
+        document.dispatchEvent(new CustomEvent('wasal:message', {detail: payload}));
         if (location.pathname.indexOf('/chat/@') !== 0 && window.wasalMessagePing) window.wasalMessagePing();
         if (window.wasalNotifyNative) window.wasalNotifyNative('message');
         const openWithSender = location.pathname.indexOf('/chat/@') === 0;

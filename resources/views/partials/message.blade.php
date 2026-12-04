@@ -29,6 +29,7 @@
             @endif
         @endif
         <div class="text-[10px] mt-1 opacity-70 flex items-center gap-1" dir="ltr">
+            @if($message->edited_at && ! $deleted)<span data-edited>{{ __('معدّل') }}</span>@endif
             {{ $message->created_at->format('H:i') }}
             @if($mine && ! $deleted)
                 {{ $message->read_at ? '✓✓' : '✓' }}

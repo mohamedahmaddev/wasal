@@ -106,6 +106,31 @@ class ChatController extends Controller
         }
     }
 
+    /** Edit the text of one of my own messages. The other side gets the change live and sees "edited". */
+    public function update(Request $request, User $user, Message $message): JsonResponse
+    {
+        $me = $request->user();
+        $this->inConversation($request, $user, $message);
+        abort_unless($message->sender_id === $me->id, 403);
+        abort_if($message->deleted_at !== null || $message->kind !== 'text' || $message->audio, 422);
+
+        $body = trim((string) $request->validate(['body' => ['required', 'string', 'max:2000']])['body']);
+        abort_if($body === '', 422);
+
+        if ($body !== (string) $message->body) {
+            $message->forceFill(['body' => $body, 'edited_at' => now()])->save();
+            $message->touch();
+        }
+
+        $message->load(['sender', 'reactions', 'replyTo']);
+        $this->announce($message);
+
+        return response()->json([
+            'id' => $message->id,
+            'html' => view('partials.message', ['message' => $message, 'me' => $me])->render(),
+        ]);
+    }
+
     /** Add, change or remove my reaction on one message. */
     public function react(Request $request, User $user, Message $message): JsonResponse
     {

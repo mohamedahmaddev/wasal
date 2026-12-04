@@ -106,4 +106,33 @@ class ChatInteractionsTest extends TestCase
 
         $this->actingAs($you)->get('/chat/@'.$me->username)->assertSee('رسالة اتمسحت')->assertDontSee('بتاعتي');
     }
+
+    public function test_sender_can_edit_own_text_and_other_side_sees_the_marker(): void
+    {
+        [$me, $you] = $this->pair();
+        $m = $this->msg($me, $you, 'قديم');
+
+        $res = $this->actingAs($me)->putJson('/chat/@'.$you->username.'/messages/'.$m->id, ['body' => 'جديد'])->assertOk();
+        $this->assertStringContainsString('جديد', $res->json('html'));
+        $this->assertStringContainsString('data-edited', $res->json('html'));
+        $this->assertNotNull($m->fresh()->edited_at);
+
+        $html = $this->actingAs($you)->get('/chat/@'.$me->username)->assertOk()->getContent();
+        $this->assertStringContainsString('data-edited', $html);
+    }
+
+    public function test_edit_is_limited_to_the_sender_text_and_live_messages(): void
+    {
+        [$me, $you] = $this->pair();
+        $theirs = $this->msg($you, $me, 'x');
+        $gone = $this->msg($me, $you, 'y');
+        $gone->forceFill(['deleted_at' => now(), 'body' => null])->save();
+        $like = Message::create(['sender_id' => $me->id, 'receiver_id' => $you->id, 'kind' => 'like']);
+
+        $this->actingAs($me)->putJson('/chat/@'.$you->username.'/messages/'.$theirs->id, ['body' => 'z'])->assertForbidden();
+        $this->actingAs($me)->putJson('/chat/@'.$you->username.'/messages/'.$gone->id, ['body' => 'z'])->assertStatus(422);
+        $this->actingAs($me)->putJson('/chat/@'.$you->username.'/messages/'.$like->id, ['body' => 'z'])->assertStatus(422);
+        $this->actingAs($me)->putJson('/chat/@'.$you->username.'/messages/'.$theirs->id.'x', ['body' => 'z'])->assertNotFound();
+        $this->assertSame('x', $theirs->fresh()->body);
+    }
 }

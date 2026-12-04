@@ -6,12 +6,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'audio', 'kind', 'client_id', 'reply_to_id', 'read_at'])]
+#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'audio', 'kind', 'client_id', 'reply_to_id', 'read_at', 'edited_at'])]
 class Message extends Model
 {
     protected function casts(): array
     {
-        return ['read_at' => 'datetime', 'deleted_at' => 'datetime'];
+        return ['read_at' => 'datetime', 'deleted_at' => 'datetime', 'edited_at' => 'datetime'];
     }
 
     public function reactions(): \Illuminate\Database\Eloquent\Relations\HasMany
