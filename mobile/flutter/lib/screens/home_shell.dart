@@ -52,34 +52,108 @@ class _HomeShellState extends State<HomeShell> {
       const ProfileScreen(),
     ];
 
-    Widget badge(Widget icon, int count) {
-      if (count <= 0) return icon;
-      return Badge.count(count: count > 99 ? 99 : count, child: icon);
-    }
+    final items = <({IconData icon, IconData active, String label, int badge})>[
+      (icon: Icons.home_outlined, active: Icons.home_rounded, label: t('feed'), badge: 0),
+      (icon: Icons.explore_outlined, active: Icons.explore_rounded, label: t('explore'), badge: 0),
+      (icon: Icons.forum_outlined, active: Icons.forum_rounded, label: t('chats'), badge: state.unreadMessages),
+      (icon: Icons.notifications_none_rounded, active: Icons.notifications_rounded, label: t('alerts'), badge: state.unreadAlerts),
+      (icon: Icons.person_outline_rounded, active: Icons.person_rounded, label: t('profile'), badge: 0),
+    ];
 
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: GlassBar(
-        child: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) {
-          setState(() => _index = i);
-          state.refreshCounts();
-        },
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: t('feed')),
-          NavigationDestination(icon: const Icon(Icons.explore_outlined), selectedIcon: const Icon(Icons.explore_rounded), label: t('explore')),
-          NavigationDestination(
-            icon: badge(const Icon(Icons.forum_outlined), state.unreadMessages),
-            selectedIcon: badge(const Icon(Icons.forum_rounded), state.unreadMessages),
-            label: t('chats'),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: GlassBar(
+          rounded: true,
+          blur: 24,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  _NavItem(
+                    icon: items[i].icon,
+                    activeIcon: items[i].active,
+                    label: items[i].label,
+                    badge: items[i].badge,
+                    selected: _index == i,
+                    onTap: () {
+                      setState(() => _index = i);
+                      state.refreshCounts();
+                    },
+                  ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: badge(const Icon(Icons.notifications_none_rounded), state.unreadAlerts),
-            selectedIcon: badge(const Icon(Icons.notifications_rounded), state.unreadAlerts),
-            label: t('alerts'),
-          ),
-          NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: t('profile')),
+        ),
+      ),
+    );
+  }
+}
+
+/// One destination. The active one grows into a gradient pill with its label,
+/// the rest stay quiet icons, so the bar reads at a glance without noise.
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.badge = 0,
+  });
+
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final idle = scheme.onSurface.withValues(alpha: 0.55);
+
+    Widget iconWidget = Icon(selected ? activeIcon : icon, size: 22, color: selected ? Colors.white : idle);
+    if (badge > 0) {
+      iconWidget = Badge.count(
+        count: badge > 99 ? 99 : badge,
+        backgroundColor: WasalColors.rose,
+        textColor: Colors.white,
+        child: iconWidget,
+      );
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 12, vertical: 9),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: selected ? WasalGradients.brand : null,
+          boxShadow: selected
+              ? [BoxShadow(color: WasalColors.accent.withValues(alpha: 0.45), blurRadius: 16, offset: const Offset(0, 6))]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            iconWidget,
+            if (selected) ...[
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+            ],
           ],
         ),
       ),

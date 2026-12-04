@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
@@ -71,7 +72,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final state = AppScope.of(context);
     final t = T(state.lang);
     final profile = _profile;
-    final scheme = Theme.of(context).colorScheme;
 
     if (_error != null) {
       return Scaffold(
@@ -110,49 +110,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: PostListView(
         key: _listKey,
         load: (page) => state.api.profilePosts(profile.author.username, page: page),
-        header: Column(
-          children: [
-            const SizedBox(height: 8),
-            Avatar(author: profile.author, size: 92),
-            const SizedBox(height: 10),
-            Text(profile.author.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            Text(ltr('@${profile.author.username}'),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurface.withValues(alpha: 0.6))),
-            if ((profile.author.bio ?? '').isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Text(profile.author.bio!, textAlign: TextAlign.center),
-              ),
-            ],
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _Stat(value: profile.posts, label: t('posts')),
-                _Stat(value: profile.followers, label: t('followers')),
-                _Stat(value: profile.following, label: t('followingCount')),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (!profile.isMe)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: profile.followedByMe
-                    ? OutlinedButton.icon(
-                        onPressed: _toggleFollow,
-                        icon: const Icon(Icons.check_rounded),
-                        label: Text(t('following')),
-                      )
-                    : FilledButton.icon(
-                        onPressed: _toggleFollow,
-                        icon: const Icon(Icons.person_add_alt_1_rounded),
-                        label: Text(t('follow')),
-                      ),
-              ),
-            if (profile.isMe) _settingsCard(state, t),
-            const SizedBox(height: 8),
-          ],
+        header: _ProfileHeader(
+          profile: profile,
+          onEdit: () async {
+            final changed = await Navigator.of(context).push<bool>(
+              MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+            );
+            if (changed == true) _load();
+          },
+          onToggleFollow: _toggleFollow,
+          settings: profile.isMe ? _settingsCard(state, t) : null,
         ),
       ),
     );
@@ -215,6 +182,149 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+/// Profile identity card: a gradient cover band, the avatar breaking out of it,
+/// then name, bio, stats and the follow control.
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({
+    required this.profile,
+    required this.onEdit,
+    required this.onToggleFollow,
+    this.settings,
+  });
+
+  final Profile profile;
+  final VoidCallback onEdit;
+  final VoidCallback onToggleFollow;
+  final Widget? settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = T(AppScope.of(context).lang);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+      child: Column(
+        children: [
+          GlassCard(
+            radius: 28,
+            child: Column(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  child: Container(
+                    height: 92,
+                    width: double.infinity,
+                    decoration: const BoxDecoration(gradient: WasalGradients.brand),
+                    child: Align(
+                      alignment: AlignmentDirectional.topStart,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Icon(Icons.auto_awesome_rounded, size: 18, color: Colors.white.withValues(alpha: 0.55)),
+                      ),
+                    ),
+                  ),
+                ),
+                Transform.translate(
+                  offset: const Offset(0, -34),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFF141221)
+                              : Colors.white,
+                        ),
+                        child: Avatar(author: profile.author, size: 84, ring: false),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(profile.author.name, style: Theme.of(context).textTheme.titleLarge),
+                      const SizedBox(height: 2),
+                      Text(
+                        ltr('@${profile.author.username}'),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurface.withValues(alpha: 0.55),
+                            ),
+                      ),
+                      if ((profile.author.bio ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Text(
+                            profile.author.bio!,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13.5),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            color: scheme.onSurface.withValues(alpha: 0.05),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              _Stat(value: profile.posts, label: t('posts')),
+                              Container(width: 1, height: 26, color: scheme.onSurface.withValues(alpha: 0.08)),
+                              _Stat(value: profile.followers, label: t('followers')),
+                              Container(width: 1, height: 26, color: scheme.onSurface.withValues(alpha: 0.08)),
+                              _Stat(value: profile.following, label: t('followingCount')),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      if (profile.isMe)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: onEdit,
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              label: Text(t('editProfile')),
+                            ),
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: profile.followedByMe
+                                ? OutlinedButton.icon(
+                                    onPressed: onToggleFollow,
+                                    icon: const Icon(Icons.check_rounded, size: 18),
+                                    label: Text(t('following')),
+                                  )
+                                : FilledButton.icon(
+                                    onPressed: onToggleFollow,
+                                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                                    label: Text(t('follow')),
+                                  ),
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (settings != null) settings!,
+        ],
+      ),
+    );
+  }
+}
+
 class _Stat extends StatelessWidget {
   const _Stat({required this.value, required this.label});
 
@@ -223,14 +333,17 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Column(
-        children: [
-          Text('$value', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ],
-      ),
+    return Column(
+      children: [
+        Text('$value', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
+        ),
+      ],
     );
   }
 }

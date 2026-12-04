@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
+import '../theme.dart';
 
 class Avatar extends StatelessWidget {
-  const Avatar({super.key, this.author, this.size = 44});
+  const Avatar({super.key, this.author, this.size = 44, this.ring = true});
 
   final Author? author;
   final double size;
+
+  /// A thin gradient ring lifts the avatar off the glass behind it.
+  final bool ring;
 
   @override
   Widget build(BuildContext context) {
@@ -16,26 +20,39 @@ class Avatar extends StatelessWidget {
     final letter = name.isEmpty ? '؟' : name.substring(0, 1);
     final url = author?.avatar;
     final scheme = Theme.of(context).colorScheme;
-    return Container(
+
+    final face = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(colors: [scheme.primary, scheme.secondary]),
-      ),
+      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: WasalGradients.cool),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       child: (url == null || url.isEmpty)
-          ? Text(letter, style: TextStyle(color: Colors.white, fontSize: size * 0.42, fontWeight: FontWeight.w700))
+          ? Text(letter, style: TextStyle(color: Colors.white, fontSize: size * 0.42, fontWeight: FontWeight.w800))
           : Image.network(
               url,
               width: size,
               height: size,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Center(
-                child: Text(letter, style: TextStyle(color: Colors.white, fontSize: size * 0.42)),
+                child: Text(letter, style: TextStyle(color: Colors.white, fontSize: size * 0.42, fontWeight: FontWeight.w700)),
               ),
             ),
+    );
+
+    if (!ring) return face;
+
+    return Container(
+      padding: const EdgeInsets.all(1.6),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [scheme.primary.withValues(alpha: 0.9), scheme.secondary.withValues(alpha: 0.7)],
+        ),
+      ),
+      child: face,
     );
   }
 }

@@ -2,16 +2,40 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-/// Wasal palette: same purple accent as the website, dark glass by default
-/// and a light "aurora" variant.
+/// Wasal palette: the same violet-to-pink brand as the website, a deeper night
+/// background for the phone, and a light "aurora" variant for daylight.
 class WasalColors {
   static const accent = Color(0xFF7C5CFF);
-  static const accentSoft = Color(0xFF22D3EE);
+  static const accent2 = Color(0xFFC04CF0);
+  static const pink = Color(0xFFF45BC0);
+  static const accentSoft = Color(0xFF35D6E8);
   static const rose = Color(0xFFFB7185);
-  static const darkBg = Color(0xFF0B0A12);
-  static const darkSurface = Color(0xFF171425);
-  static const lightBg = Color(0xFFF5F3FF);
+  static const mint = Color(0xFF34D399);
+  static const darkBg = Color(0xFF07060E);
+  static const darkSurface = Color(0xFF141221);
+  static const lightBg = Color(0xFFF6F4FF);
   static const lightSurface = Color(0xFFFFFFFF);
+}
+
+/// Brand gradients, shared by buttons, the logo wordmark and active states.
+class WasalGradients {
+  static const brand = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [WasalColors.accent, WasalColors.accent2, WasalColors.pink],
+  );
+
+  static const cool = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [WasalColors.accent, WasalColors.accentSoft],
+  );
+
+  static const warm = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [WasalColors.rose, WasalColors.pink],
+  );
 }
 
 ThemeData wasalTheme(Brightness brightness, {String? fontFamily, List<String>? fontFamilyFallback}) {
@@ -26,6 +50,22 @@ ThemeData wasalTheme(Brightness brightness, {String? fontFamily, List<String>? f
   );
 
   var base = ThemeData(useMaterial3: true, colorScheme: scheme);
+
+  // A tighter, more deliberate type scale than the Material default: bigger
+  // names, calmer metadata, and a roomier body for Arabic.
+  final text = base.textTheme.copyWith(
+    titleLarge: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.25),
+    titleMedium: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, height: 1.3),
+    titleSmall: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.3),
+    bodyLarge: const TextStyle(fontSize: 16, height: 1.55),
+    bodyMedium: const TextStyle(fontSize: 15, height: 1.6),
+    bodySmall: const TextStyle(fontSize: 12, height: 1.4),
+    labelLarge: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+    labelMedium: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+    labelSmall: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, height: 1.2),
+  ).apply(bodyColor: dark ? Colors.white.withValues(alpha: 0.94) : const Color(0xFF16121F));
+
+  base = base.copyWith(textTheme: text);
   if (fontFamily != null || fontFamilyFallback != null) {
     // Used by the golden tests so Arabic and Latin glyphs render with real fonts.
     base = base.copyWith(
@@ -33,6 +73,7 @@ ThemeData wasalTheme(Brightness brightness, {String? fontFamily, List<String>? f
       primaryTextTheme: base.primaryTextTheme.apply(fontFamily: fontFamily, fontFamilyFallback: fontFamilyFallback),
     );
   }
+
   return base.copyWith(
     // Transparent so the aurora layer painted by the app builder shows through.
     scaffoldBackgroundColor: Colors.transparent,
@@ -40,48 +81,84 @@ ThemeData wasalTheme(Brightness brightness, {String? fontFamily, List<String>? f
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: base.textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         color: dark ? Colors.white : Colors.black87,
       ),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: dark ? Colors.white.withValues(alpha: 0.07) : Colors.white.withValues(alpha: 0.72),
+      margin: EdgeInsets.zero,
+      color: dark ? Colors.white.withValues(alpha: 0.055) : Colors.white.withValues(alpha: 0.82),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: dark ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.9),
-        ),
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: dark ? Colors.white.withValues(alpha: 0.09) : Colors.white, width: 1),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? Colors.white.withValues(alpha: 0.06) : Colors.white,
+      fillColor: dark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+      hintStyle: TextStyle(
+        fontSize: 14.5,
+        color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.42),
+      ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: dark ? Colors.white.withValues(alpha: 0.07) : const Color(0x11000000)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: WasalColors.accent.withValues(alpha: 0.65), width: 1.4),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         textStyle: base.textTheme.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: dark ? WasalColors.darkSurface : Colors.white,
-      indicatorColor: WasalColors.accent.withValues(alpha: 0.22),
-      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      indicatorColor: Colors.transparent,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
     ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: dark ? const Color(0xFF1E1B2E) : const Color(0xFF221E33),
+      contentTextStyle: const TextStyle(fontSize: 14, color: Colors.white),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: dark ? const Color(0xFF16131F) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: dark ? const Color(0xFF131020) : Colors.white,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+    ),
+    dividerTheme: DividerThemeData(
+      color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.07),
+      thickness: 1,
+      space: 1,
+    ),
   );
 }
 
-/// Soft aurora wash used behind the content.
+/// Soft aurora wash used behind the content: three tinted lights over a deep
+/// night sky, mirroring the pastel wash the website paints.
 class AuroraBackground extends StatelessWidget {
   const AuroraBackground({super.key, required this.child});
 
@@ -96,21 +173,26 @@ class AuroraBackground extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: dark
-              ? const [Color(0xFF0B0A12), Color(0xFF141026), Color(0xFF0B0A12)]
-              : const [Color(0xFFF5F3FF), Color(0xFFEDE9FE), Color(0xFFF5F3FF)],
+              ? const [Color(0xFF07060E), Color(0xFF120E22), Color(0xFF08060F)]
+              : const [Color(0xFFF7F4FF), Color(0xFFEDE7FF), Color(0xFFF7F4FF)],
         ),
       ),
       child: Stack(
         children: [
           Positioned(
-            top: -80,
-            left: -60,
-            child: _Blob(color: WasalColors.accent.withValues(alpha: dark ? 0.35 : 0.18), size: 260),
+            top: -120,
+            left: -70,
+            child: _Blob(color: WasalColors.accent.withValues(alpha: dark ? 0.42 : 0.20), size: 320),
           ),
           Positioned(
-            bottom: -100,
-            right: -70,
-            child: _Blob(color: WasalColors.accentSoft.withValues(alpha: dark ? 0.22 : 0.16), size: 300),
+            top: 140,
+            right: -110,
+            child: _Blob(color: WasalColors.pink.withValues(alpha: dark ? 0.22 : 0.14), size: 300),
+          ),
+          Positioned(
+            bottom: -140,
+            right: -60,
+            child: _Blob(color: WasalColors.accentSoft.withValues(alpha: dark ? 0.20 : 0.16), size: 340),
           ),
           child,
         ],
@@ -140,30 +222,191 @@ class _Blob extends StatelessWidget {
   }
 }
 
-
 /// Frosted panel used by the app bar and the bottom navigation. The blur is
 /// limited to these two fixed bars: a full-screen BackdropFilter on every card
 /// is what makes glass UIs stutter on mid-range phones.
 class GlassBar extends StatelessWidget {
-  const GlassBar({super.key, required this.child, this.blur = 18});
+  const GlassBar({super.key, required this.child, this.blur = 18, this.rounded = false});
 
   final Widget child;
   final double blur;
+  final bool rounded;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return ClipRect(
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(rounded ? 28 : 0),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: dark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.55),
-            border: Border(
-              top: BorderSide(color: dark ? Colors.white.withValues(alpha: 0.12) : Colors.white, width: 0.6),
+            color: dark ? const Color(0xFF12101D).withValues(alpha: 0.72) : Colors.white.withValues(alpha: 0.66),
+            borderRadius: BorderRadius.circular(rounded ? 28 : 0),
+            border: Border.all(
+              color: dark ? Colors.white.withValues(alpha: 0.10) : Colors.white,
+              width: 0.8,
             ),
           ),
           child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// A card with the app's glass treatment: a faint top-lit gradient, a hairline
+/// border and a wide, very soft shadow. No backdrop blur, so scrolling stays at
+/// 60fps on cheaper phones.
+class GlassCard extends StatelessWidget {
+  const GlassCard({
+    super.key,
+    required this.child,
+    this.radius = 24,
+    this.padding = EdgeInsets.zero,
+    this.tint,
+    this.onTap,
+  });
+
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+  final Color? tint;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? [
+                  Colors.white.withValues(alpha: 0.085),
+                  Colors.white.withValues(alpha: 0.035),
+                ]
+              : [Colors.white.withValues(alpha: 0.95), Colors.white.withValues(alpha: 0.78)],
+        ),
+        border: Border.all(
+          color: dark ? Colors.white.withValues(alpha: 0.10) : Colors.white,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: tint ?? (dark ? const Color(0xFF000000) : WasalColors.accent).withValues(alpha: dark ? 0.35 : 0.08),
+            blurRadius: 26,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+
+    if (onTap == null) return card;
+    return Pressable(onTap: onTap!, radius: radius, child: card);
+  }
+}
+
+/// Scales down slightly while pressed. Cheap (one transform) and it is what
+/// makes a list of cards feel native rather than web-like.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.child, required this.onTap, this.radius = 20, this.scale = 0.985});
+
+  final Widget child;
+  final VoidCallback onTap;
+  final double radius;
+  final double scale;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapCancel: () => setState(() => _down = false),
+      onTapUp: (_) => setState(() => _down = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _down ? widget.scale : 1,
+        duration: const Duration(milliseconds: 130),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Round icon button with the glass treatment, used across the headers.
+class GlassIconButton extends StatelessWidget {
+  const GlassIconButton({super.key, required this.icon, required this.onPressed, this.tooltip, this.size = 40});
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final button = Pressable(
+      radius: size,
+      onTap: onPressed ?? () {},
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: dark ? Colors.white.withValues(alpha: 0.07) : Colors.white.withValues(alpha: 0.9),
+          border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.10) : Colors.white),
+        ),
+        child: Icon(icon, size: size * 0.46, color: dark ? Colors.white.withValues(alpha: 0.9) : const Color(0xFF2A2440)),
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
+  }
+}
+
+/// Loading placeholder that breathes instead of spinning.
+class ShimmerBox extends StatefulWidget {
+  const ShimmerBox({super.key, required this.height, this.width, this.radius = 14});
+
+  final double height;
+  final double? width;
+  final double radius;
+
+  @override
+  State<ShimmerBox> createState() => _ShimmerBoxState();
+}
+
+class _ShimmerBoxState extends State<ShimmerBox> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.radius),
+          color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.04 + 0.05 * _c.value),
         ),
       ),
     );
@@ -178,20 +421,53 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(size * 0.28),
-      child: Image.asset(
-        'assets/logo.png',
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stack) => Container(
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.30),
+        boxShadow: [
+          BoxShadow(color: WasalColors.accent.withValues(alpha: 0.45), blurRadius: size * 0.55, offset: Offset(0, size * 0.14)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.30),
+        child: Image.asset(
+          'assets/logo.png',
           width: size,
           height: size,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [WasalColors.accent, WasalColors.accentSoft]),
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stack) => Container(
+            width: size,
+            height: size,
+            decoration: const BoxDecoration(gradient: WasalGradients.cool),
+            child: Icon(Icons.forum_rounded, size: size * 0.6, color: Colors.white),
           ),
-          child: Icon(Icons.forum_rounded, size: size * 0.6, color: Colors.white),
+        ),
+      ),
+    );
+  }
+}
+
+/// "وصال" in the brand gradient, used beside the mark in the header.
+class Wordmark extends StatelessWidget {
+  const Wordmark({super.key, this.size = 22});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (rect) => WasalGradients.brand.createShader(rect),
+      child: Text(
+        'وصال',
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: FontWeight.w900,
+          height: 1.1,
+          color: Colors.white,
+          letterSpacing: -0.2,
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 class AlertsScreen extends StatefulWidget {
@@ -77,27 +78,65 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 112),
                         itemCount: _items!.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (context, i) {
                           final a = _items![i];
-                          return ListTile(
-                            leading: Icon(
-                              a.read ? Icons.notifications_none_rounded : Icons.notifications_active_rounded,
-                              color: a.read ? null : Theme.of(context).colorScheme.primary,
-                            ),
-                            title: Text(a.message),
-                            subtitle: Text(timeAgo(t, a.createdAt)),
-                            trailing: a.read
-                                ? null
-                                : Container(
+                          final scheme = Theme.of(context).colorScheme;
+                          return GlassCard(
+                            radius: 22,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    gradient: a.read ? null : WasalGradients.brand,
+                                    color: a.read ? scheme.onSurface.withValues(alpha: 0.07) : null,
+                                  ),
+                                  child: Icon(
+                                    a.read ? Icons.notifications_none_rounded : Icons.notifications_active_rounded,
+                                    size: 20,
+                                    color: a.read ? scheme.onSurface.withValues(alpha: 0.55) : Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        a.message,
+                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                              fontWeight: a.read ? FontWeight.w400 : FontWeight.w600,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        timeAgo(t, a.createdAt),
+                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                              color: scheme.onSurface.withValues(alpha: 0.5),
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (!a.read)
+                                  Container(
+                                    margin: const EdgeInsets.only(top: 6),
                                     width: 8,
                                     height: 8,
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).colorScheme.primary,
+                                    decoration: const BoxDecoration(
+                                      gradient: WasalGradients.brand,
                                       shape: BoxShape.circle,
                                     ),
                                   ),
+                              ],
+                            ),
                           );
                         },
                       ),

@@ -104,7 +104,7 @@ class PostListViewState extends State<PostListView> {
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
 
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const _FeedSkeleton();
     if (_error != null) return ErrorState(message: _error!, onRetry: _reload);
 
     return RefreshIndicator(
@@ -112,7 +112,7 @@ class PostListViewState extends State<PostListView> {
       child: ListView.builder(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: 112),
         itemCount: _posts.length + (widget.header != null ? 1 : 0) + (_loadingMore ? 1 : 0) + (_posts.isEmpty ? 1 : 0),
         itemBuilder: (context, index) {
           var i = index;
@@ -265,49 +265,235 @@ class _FeedScreenState extends State<FeedScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        leadingWidth: 52,
-        leading: const Padding(
-          padding: EdgeInsetsDirectional.only(start: 12, top: 10, bottom: 10),
-          child: AppLogo(size: 30),
-        ),
-        titleSpacing: 4,
-        title: Text(t('app')),
-        actions: [
-          IconButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ),
-            icon: const Icon(Icons.search_rounded),
-            tooltip: t('search'),
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: SegmentedButton<String>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: [
-                ButtonSegment(value: 'top', icon: const Icon(Icons.local_fire_department_rounded, size: 18)),
-                ButtonSegment(value: 'latest', icon: const Icon(Icons.schedule_rounded, size: 18)),
-              ],
-              selected: {_sort},
-              onSelectionChanged: (v) {
-                setState(() => _sort = v.first);
-                WidgetsBinding.instance.addPostFrameCallback((_) => _listKey.currentState?.reload());
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _FeedHeader(
+              sort: _sort,
+              onSort: (v) {
+                if (v == _sort) return;
+                setState(() => _sort = v);
+                _listKey.currentState?.reload();
               },
+              onSearch: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SearchScreen()),
+              ),
             ),
+            Expanded(
+              child: PostListView(
+                key: _listKey,
+                header: _Composer(
+                  me: state.me,
+                  onTap: _compose,
+                  hint: t('whatsUp'),
+                  label: t('newPost'),
+                ),
+                load: (page) => state.api.feed(sort: _sort, page: page),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Logo, wordmark and search in one calm row, then the sort switch as a pill.
+class _FeedHeader extends StatelessWidget {
+  const _FeedHeader({required this.sort, required this.onSort, required this.onSearch});
+
+  final String sort;
+  final ValueChanged<String> onSort;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = T(AppScope.of(context).lang);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const AppLogo(size: 30),
+              const SizedBox(width: 9),
+              const Wordmark(size: 22),
+              const Spacer(),
+              GlassIconButton(icon: Icons.search_rounded, onPressed: onSearch, tooltip: t('search')),
+            ],
           ),
+          const SizedBox(height: 12),
+          _SortPill(sort: sort, onSort: onSort),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _compose,
-        icon: const Icon(Icons.edit_rounded),
-        label: Text(t('newPost')),
+    );
+  }
+}
+
+/// Two states in one glass pill with a gradient thumb that slides.
+class _SortPill extends StatelessWidget {
+  const _SortPill({required this.sort, required this.onSort});
+
+  final String sort;
+  final ValueChanged<String> onSort;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = T(AppScope.of(context).lang);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final items = [
+      ('top', Icons.auto_awesome_rounded, t('feedTop')),
+      ('latest', Icons.schedule_rounded, t('feedLatest')),
+    ];
+
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: dark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.75),
+        border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.09) : Colors.white),
       ),
-      body: PostListView(
-        key: _listKey,
-        load: (page) => state.api.feed(sort: _sort, page: page),
+      child: Row(
+        children: [
+          for (final item in items)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSort(item.$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: sort == item.$1 ? WasalGradients.brand : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        item.$2,
+                        size: 15,
+                        color: sort == item.$1 ? Colors.white : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        item.$3,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: sort == item.$1 ? Colors.white : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
+    );
+  }
+}
+
+/// Tappable composer: reads like a field, opens the real editor as a sheet.
+class _Composer extends StatelessWidget {
+  const _Composer({required this.me, required this.onTap, required this.hint, required this.label});
+
+  final Author? me;
+  final VoidCallback onTap;
+  final String hint;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: GlassCard(
+        radius: 24,
+        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+        onTap: onTap,
+        child: Row(
+          children: [
+            Avatar(author: me, size: 38),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, color: scheme.onSurface.withValues(alpha: 0.5)),
+              ),
+            ),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                gradient: WasalGradients.brand,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(Icons.edit_rounded, size: 18, color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Placeholder cards while the first page loads: no spinner, no layout jump.
+class _FeedSkeleton extends StatelessWidget {
+  const _FeedSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      children: [
+        for (var i = 0; i < 3; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: GlassCard(
+              radius: 26,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: const [
+                      ShimmerBox(height: 46, width: 46, radius: 23),
+                      SizedBox(width: 11),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ShimmerBox(height: 12, width: 110),
+                          SizedBox(height: 8),
+                          ShimmerBox(height: 10, width: 74),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const ShimmerBox(height: 12),
+                  const SizedBox(height: 8),
+                  const ShimmerBox(height: 12, width: 220),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: const [
+                      ShimmerBox(height: 26, width: 58, radius: 999),
+                      SizedBox(width: 10),
+                      ShimmerBox(height: 26, width: 58, radius: 999),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

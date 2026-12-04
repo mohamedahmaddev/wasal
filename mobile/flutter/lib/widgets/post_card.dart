@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../screens/post_screen.dart';
+import '../theme.dart';
 import '../strings.dart';
 import 'common.dart';
 
@@ -100,104 +101,172 @@ class _PostCardState extends State<PostCard> {
     final scheme = Theme.of(context).colorScheme;
     final post = widget.post;
     final author = post.author;
+    final muted = scheme.onSurface.withValues(alpha: 0.55);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push(
+    void open() => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => PostScreen(postId: post.id, initial: post)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Avatar(author: author),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                author?.name ?? '—',
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w700),
-                              ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      child: GlassCard(
+        radius: 26,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        onTap: open,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Avatar(author: author, size: 46),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              author?.name ?? '—',
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: Theme.of(context).textTheme.titleSmall,
                             ),
-                            if (post.pinned) ...[
-                              const SizedBox(width: 6),
-                              Icon(Icons.push_pin_rounded, size: 14, color: scheme.primary),
-                            ],
+                          ),
+                          if (post.pinned) ...[
+                            const SizedBox(width: 5),
+                            Icon(Icons.push_pin_rounded, size: 13, color: scheme.primary),
                           ],
-                        ),
-                        Text(
-                          '${ltr('@${author?.username ?? ''}')} · ${timeAgo(t, post.createdAt)}'
-                          '${post.edited ? ' · ${t('edited')}' : ''}',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurface.withValues(alpha: 0.6),
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (mine)
-                    IconButton(
-                      onPressed: _confirmDelete,
-                      icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                      tooltip: t('delete'),
-                    ),
-                ],
-              ),
-              if (post.body.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(post.body),
-              ],
-              if (post.image != null && post.image!.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.network(
-                    post.image!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${ltr('@${author?.username ?? ''}')} · ${timeAgo(t, post.createdAt)}'
+                        '${post.edited ? ' · ${t('edited')}' : ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
+                      ),
+                    ],
                   ),
                 ),
+                if (mine)
+                  GlassIconButton(
+                    icon: Icons.more_horiz_rounded,
+                    size: 32,
+                    onPressed: _confirmDelete,
+                    tooltip: t('delete'),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      t('suggested'),
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: scheme.primary),
+                    ),
+                  ),
               ],
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: _like,
-                    icon: Icon(
-                      post.likedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                      size: 20,
-                      color: post.likedByMe ? const Color(0xFFFB7185) : null,
-                    ),
-                    label: Text('${post.likes}'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => PostScreen(postId: post.id, initial: post)),
-                    ),
-                    icon: const Icon(Icons.mode_comment_outlined, size: 19),
-                    label: Text('${post.comments}'),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: _toggleSave,
-                    icon: Icon(_saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, size: 20),
-                    tooltip: t('bookmark'),
-                  ),
-                ],
+            ),
+            if (post.body.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                post.body,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.62),
               ),
             ],
-          ),
+            if (post.image != null && post.image!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Image.network(
+                  post.image!,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Divider(color: scheme.onSurface.withValues(alpha: 0.07)),
+            Row(
+              children: [
+                _Action(
+                  icon: post.likedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  count: post.likes,
+                  active: post.likedByMe,
+                  activeColor: WasalColors.rose,
+                  onTap: _like,
+                ),
+                _Action(
+                  icon: Icons.mode_comment_outlined,
+                  count: post.comments,
+                  onTap: open,
+                ),
+                const Spacer(),
+                _Action(
+                  icon: _saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                  active: _saved,
+                  activeColor: scheme.primary,
+                  onTap: _toggleSave,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact icon + count control used along the bottom of a card. Reads as one
+/// tappable pill with a soft tint when it is active.
+class _Action extends StatelessWidget {
+  const _Action({
+    required this.icon,
+    required this.onTap,
+    this.count,
+    this.active = false,
+    this.activeColor,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final int? count;
+  final bool active;
+  final Color? activeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = active ? (activeColor ?? scheme.primary) : scheme.onSurface.withValues(alpha: 0.62);
+    return Pressable(
+      radius: 999,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: active ? color.withValues(alpha: 0.14) : Colors.transparent,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 19, color: color),
+            if (count != null && count! > 0) ...[
+              const SizedBox(width: 6),
+              Text(
+                count! > 999 ? '${(count! / 1000).toStringAsFixed(1)}k' : '$count',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color),
+              ),
+            ],
+          ],
         ),
       ),
     );

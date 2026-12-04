@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
 
@@ -62,61 +63,102 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 112),
                         itemCount: _items!.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (context, i) {
                           final c = _items![i];
-                          return ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            leading: Stack(
-                              children: [
-                                Avatar(author: c.partner, size: 46),
-                                if (c.online)
-                                  Positioned(
-                                    bottom: 0,
-                                    right: 0,
-                                    child: Container(
-                                      width: 12,
-                                      height: 12,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF22C55E),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 2),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            title: Text(c.partner.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Text(
-                              c.snippet ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(timeAgo(t, c.at), style: Theme.of(context).textTheme.bodySmall),
-                                if (c.unread > 0)
-                                  Container(
-                                    margin: const EdgeInsets.only(top: 4),
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).colorScheme.primary,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text('${c.unread}',
-                                        style: const TextStyle(color: Colors.white, fontSize: 11)),
-                                  ),
-                              ],
-                            ),
+                          final scheme = Theme.of(context).colorScheme;
+                          return GlassCard(
+                            radius: 22,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                             onTap: () async {
                               await Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => ChatScreen(partner: c.partner)),
                               );
                               _load();
                             },
+                            child: Row(
+                              children: [
+                                Stack(
+                                  children: [
+                                    Avatar(author: c.partner, size: 48),
+                                    if (c.online)
+                                      Positioned(
+                                        bottom: 1,
+                                        right: 1,
+                                        child: Container(
+                                          width: 13,
+                                          height: 13,
+                                          decoration: BoxDecoration(
+                                            color: WasalColors.mint,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(color: const Color(0xFF141221), width: 2),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              c.partner.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context).textTheme.titleSmall,
+                                            ),
+                                          ),
+                                          Text(
+                                            timeAgo(t, c.at),
+                                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                  color: scheme.onSurface.withValues(alpha: 0.5),
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              c.snippet ?? '',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                    fontSize: 13,
+                                                    color: c.unread > 0
+                                                        ? scheme.onSurface.withValues(alpha: 0.9)
+                                                        : scheme.onSurface.withValues(alpha: 0.55),
+                                                    fontWeight: c.unread > 0 ? FontWeight.w600 : FontWeight.w400,
+                                                  ),
+                                            ),
+                                          ),
+                                          if (c.unread > 0)
+                                            Container(
+                                              margin: const EdgeInsetsDirectional.only(start: 8),
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                                              decoration: BoxDecoration(
+                                                gradient: WasalGradients.brand,
+                                                borderRadius: BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '${c.unread}',
+                                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           );
                         },
                       ),

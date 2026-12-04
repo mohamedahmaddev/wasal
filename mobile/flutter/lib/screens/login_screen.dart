@@ -164,33 +164,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 22),
-                  Center(
-                    child: Container(
-                      width: 78,
-                      height: 78,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        gradient: const LinearGradient(colors: [WasalColors.accent, WasalColors.accentSoft]),
-                      ),
-                      child: const Icon(Icons.forum_rounded, size: 40, color: Colors.white),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    t('app'),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
+                  const Center(child: AppLogo(size: 84)),
+                  const SizedBox(height: 20),
+                  const Center(child: Wordmark(size: 34)),
+                  const SizedBox(height: 6),
                   Text(
                     t('tagline'),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurface.withValues(alpha: 0.7)),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 13.5,
+                          color: scheme.onSurface.withValues(alpha: 0.62),
+                        ),
                   ),
-                  const SizedBox(height: 24),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
+                  const SizedBox(height: 26),
+                  GlassCard(
+                    radius: 28,
+                    padding: const EdgeInsets.all(18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -285,15 +274,33 @@ class _LoginScreenState extends State<LoginScreen> {
                             Text(_error!, style: TextStyle(color: scheme.error)),
                           ],
                           const SizedBox(height: 16),
-                          FilledButton(
-                            onPressed: _busy ? null : _submit,
-                            child: _busy
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : Text(_signUp ? t('createAccount') : t('signIn')),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: WasalGradients.brand,
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: WasalColors.accent.withValues(alpha: 0.45),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: FilledButton(
+                              onPressed: _busy ? null : _submit,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: _busy
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    )
+                                  : Text(_signUp ? t('createAccount') : t('signIn')),
+                            ),
                           ),
                           const SizedBox(height: 4),
                           TextButton(
@@ -302,7 +309,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ],
                       ),
-                    ),
                   ),
                 ],
               ),
