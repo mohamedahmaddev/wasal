@@ -88,6 +88,67 @@
     else init();
 })();
 </script>
+<script>
+// Inside the Android app (a Capacitor shell around this site): ask for the device permissions once,
+// let settings show them, and raise a phone notification for a new alert while the app is in the background.
+(function () {
+    const cap = window.Capacitor;
+    if (! cap || ! cap.isNativePlatform || ! cap.isNativePlatform()) return;
+    const native = (cap.Plugins || {}).WasalNative;
+    if (! native) return;
+    window.wasalNative = native;
+
+    const LABELS = {location: @json(__('الموقع')), camera: @json(__('الكاميرا')), microphone: @json(__('المايك')), notifications: @json(__('الإشعارات'))};
+    const STATES = {granted: @json(__('مفعّل')), denied: @json(__('مرفوض')), prompt: @json(__('لسه ما اتطلبش')), 'prompt-with-rationale': @json(__('لسه ما اتطلبش'))};
+
+    function paint(st) {
+        const box = document.getElementById('app-permissions');
+        if (! box) return;
+        box.style.display = '';
+        const list = box.querySelector('[data-perm-list]');
+        list.innerHTML = '';
+        Object.keys(LABELS).forEach(function (k) {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between';
+            const a = document.createElement('span'); a.textContent = LABELS[k];
+            const b = document.createElement('b'); b.textContent = STATES[st[k]] || st[k];
+            b.style.color = st[k] === 'granted' ? '#34d399' : (st[k] === 'denied' ? '#fb7185' : 'var(--muted)');
+            row.appendChild(a); row.appendChild(b); list.appendChild(row);
+        });
+    }
+
+    const refresh = function () { return native.checkAll().then(paint).catch(function () {}); };
+    document.addEventListener('DOMContentLoaded', function () {
+        refresh();
+        const box = document.getElementById('app-permissions');
+        if (box) {
+            box.querySelector('[data-perm-request]').addEventListener('click', function () { native.requestAll().then(paint).catch(function () {}); });
+            box.querySelector('[data-perm-settings]').addEventListener('click', function () { native.openSettings(); });
+        }
+        // First launch: ask once, so camera, mic, location and alerts work without a hunt through settings.
+        try {
+            if (! localStorage.getItem('wasal:perms-asked')) {
+                localStorage.setItem('wasal:perms-asked', '1');
+                setTimeout(function () { native.requestAll().then(paint).catch(function () {}); }, 1500);
+            }
+        } catch (e) {}
+    });
+    document.addEventListener('visibilitychange', function () { if (! document.hidden) refresh(); });
+
+    // A phone notification for a new alert or message when the app is not on screen.
+    // The text is generic on purpose: a lock screen must not show what a private chat says.
+    window.wasalNotifyNative = function (kind) {
+        const ln = (cap.Plugins || {}).LocalNotifications;
+        if (! ln || ! document.hidden) return;
+        ln.schedule({notifications: [{
+            id: Math.floor(Date.now() % 2000000000),
+            title: @json(__('وصال')),
+            body: kind === 'message' ? @json(__('رسالة جديدة')) : @json(__('إشعار جديد')),
+            schedule: {at: new Date(Date.now() + 300)},
+        }]}).catch(function () {});
+    };
+})();
+</script>
 <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
 <script>
 (function () {
@@ -188,6 +249,7 @@
         if (payload.receiver_id !== meId) return;       // my own send or my reaction on their message
         // The open chat page rings for its own conversation; everywhere else (home, feed...) ring here.
         if (location.pathname.indexOf('/chat/@') !== 0 && window.wasalPing) window.wasalPing();
+        if (window.wasalNotifyNative) window.wasalNotifyNative('message');
         const openWithSender = location.pathname.indexOf('/chat/@') === 0;
         if (! openWithSender) { setChatBadge(payload.receiver_unread); return; }
         // Reading this conversation right now: the page marks it read, so ask for the real count.
@@ -252,6 +314,7 @@
     api.subscribe('user.' + meId, 'App\\Events\\NotificationCreated', function (payload) {
         setBadge(payload.unread_count);
         if (window.wasalPing) window.wasalPing();
+        if (window.wasalNotifyNative) window.wasalNotifyNative('alert');
 
         const host = document.getElementById('toasts');
         if (! host) return;

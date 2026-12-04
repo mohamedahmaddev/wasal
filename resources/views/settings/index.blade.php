@@ -24,6 +24,17 @@
         </div>
     </div>
 
+    {{-- Only visible inside the Android app: device permissions and the system settings page. --}}
+    <div class="glass p-5" id="app-permissions" style="display:none">
+        <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="shield" :size="20"/>{{ __('أذونات التطبيق') }}</h2>
+        <p class="muted text-xs mb-3">{{ __('الموقع والكاميرا والمايك والإشعارات. لو رفضت إذن قبل كده، افتح إعدادات التطبيق وفعّله من هناك.') }}</p>
+        <div class="space-y-2 text-sm mb-3" data-perm-list></div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-soft" data-perm-request><x-icon name="check" :size="18"/>{{ __('اطلب الأذونات') }}</button>
+            <button type="button" class="btn btn-soft" data-perm-settings><x-icon name="settings" :size="18"/>{{ __('إعدادات التطبيق') }}</button>
+        </div>
+    </div>
+
     <div class="glass p-5" id="blocked">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="ban" :size="20" style="color:#fb7185"/>{{ __('الحسابات المحظورة') }}</h2>
         <p class="muted text-xs mb-4">{{ __('المحظورين مش بيشوفوا بوستاتك ومش بيوصلوك رسايل، ومش بيظهروا لك في الفيد ولا في البحث.') }}</p>
