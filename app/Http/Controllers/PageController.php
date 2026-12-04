@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Page;
 use App\Models\Post;
+use App\Notifications\SocialActivity;
 use App\Services\MediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -118,12 +119,23 @@ class PageController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
         ]);
 
-        Post::create([
+        $post = Post::create([
             'user_id' => $request->user()->id,
             'page_id' => $page->id,
             'body' => $data['body'],
             'image' => $media->store($request->file('image'), 'posts'),
         ]);
+
+        // People follow a page to hear from it, so a new post rings their bell
+        // once. The owner already knows: they wrote it.
+        $followers = $page->followers()->where('users.id', '!=', $request->user()->getKey())->pluck('users.id');
+
+        foreach ($followers as $followerId) {
+            \App\Models\User::find($followerId)?->notify(new SocialActivity(
+                message: __('صفحة :page نزلت بوست جديد 📣', ['page' => $page->name]),
+                url: route('posts.show', $post, false),
+            ));
+        }
 
         return back()->with('status', __('البوست اتنشر على الصفحة ✅'));
     }
