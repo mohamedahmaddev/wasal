@@ -130,9 +130,11 @@ class AppAlert {
 }
 
 class Conversation {
-  Conversation({required this.partner, this.snippet, this.mine = false, this.at, this.unread = 0});
+  Conversation({required this.partner, this.snippet, this.mine = false, this.at, this.unread = 0, this.online = false, this.presence});
 
   final Author partner;
+  final bool online;
+  final String? presence;
   final String? snippet;
   final bool mine;
   final DateTime? at;
@@ -142,6 +144,8 @@ class Conversation {
     final last = j['last'] is Map ? Map<String, dynamic>.from(j['last'] as Map) : null;
     return Conversation(
       partner: Author.fromJson(Map<String, dynamic>.from(j['partner'] as Map)),
+      online: (j['partner'] as Map)['online'] == true,
+      presence: _str((j['partner'] as Map)['presence']),
       snippet: last == null ? null : _str(last['snippet']),
       mine: last?['mine'] == true,
       at: last == null ? null : _date(last['at']),
@@ -162,6 +166,9 @@ class ChatMessage {
     this.read = false,
     this.clientId,
     this.createdAt,
+    this.reactions = const [],
+    this.replyToId,
+    this.replySnippet,
   });
 
   final int id;
@@ -174,6 +181,9 @@ class ChatMessage {
   bool read;
   final String? clientId;
   final DateTime? createdAt;
+  final List<({int userId, String emoji})> reactions;
+  final int? replyToId;
+  final String? replySnippet;
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
         id: _int(j['id']) ?? 0,
@@ -186,6 +196,11 @@ class ChatMessage {
         read: j['read'] == true,
         clientId: _str(j['client_id']),
         createdAt: _date(j['created_at']),
+        reactions: ((j['reactions'] as List?) ?? const [])
+            .map((e) => (userId: (_int((e as Map)['user_id']) ?? 0), emoji: '${e['emoji']}'))
+            .toList(),
+        replyToId: _int(j['reply_to_id']),
+        replySnippet: j['reply_to'] is Map ? _str((j['reply_to'] as Map)['snippet']) : null,
       );
 }
 

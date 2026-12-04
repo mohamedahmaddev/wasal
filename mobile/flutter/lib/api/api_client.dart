@@ -320,9 +320,27 @@ class ApiClient {
         .toList();
   }
 
-  Future<ChatMessage> sendImage(String username, String filePath, {required String clientId}) async {
+  Future<ChatMessage> react(String username, int messageId, String emoji) async {
     final res = Map<String, dynamic>.from(
-      await _multipart('/chats/$username/messages', {'client_id': clientId}, filePath: filePath) as Map,
+      await _post('/chats/$username/messages/$messageId/react', body: {'emoji': emoji}) as Map,
+    );
+    return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+  }
+
+  Future<void> typing(String username) async {
+    await _post('/chats/$username/typing');
+  }
+
+  Future<bool> isTyping(String username) async {
+    final body = Map<String, dynamic>.from(await _get('/chats/$username/typing') as Map);
+    return body['typing'] == true;
+  }
+
+  Future<ChatMessage> sendImage(String username, String filePath, {required String clientId, String? caption}) async {
+    final res = Map<String, dynamic>.from(
+      await _multipart('/chats/$username/messages',
+          {'client_id': clientId, if (caption != null && caption.isNotEmpty) 'body': caption},
+          filePath: filePath) as Map,
     );
     return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));
   }
@@ -342,10 +360,14 @@ class ApiClient {
     return ChatMessage.fromJson(Map<String, dynamic>.from((decoded as Map)['data'] as Map));
   }
 
-  Future<ChatMessage> send(String username, String body, {required String clientId}) async {
+  Future<ChatMessage> send(String username, String body, {required String clientId, int? replyToId}) async {
     final res = Map<String, dynamic>.from(await _post(
       '/chats/$username/messages',
-      body: {'body': body, 'client_id': clientId},
+      body: {
+        'body': body,
+        'client_id': clientId,
+        if (replyToId != null) 'reply_to_id': replyToId,
+      },
     ) as Map);
     return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));
   }

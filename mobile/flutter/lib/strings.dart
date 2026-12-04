@@ -89,6 +89,10 @@ class T {
     'bio': 'البايو',
     'bookmark': 'حفظ البوست',
     'voice': 'رسالة صوتية',
+    'reply': 'رد',
+    'typing': 'بيكتب…',
+    'online': 'متصل الآن',
+    'caption': 'تعليق على الصورة',
     'micDenied': 'محتاج إذن المايك عشان تسجل.',
   };
 
@@ -173,6 +177,10 @@ class T {
     'bio': 'Bio',
     'bookmark': 'Save post',
     'voice': 'Voice note',
+    'reply': 'Reply',
+    'typing': 'typing…',
+    'online': 'online now',
+    'caption': 'Add a caption',
     'micDenied': 'Microphone permission is needed to record.',
   };
 }

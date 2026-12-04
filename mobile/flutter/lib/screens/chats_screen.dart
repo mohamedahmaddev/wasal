@@ -68,7 +68,25 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           final c = _items![i];
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            leading: Avatar(author: c.partner, size: 46),
+                            leading: Stack(
+                              children: [
+                                Avatar(author: c.partner, size: 46),
+                                if (c.online)
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF22C55E),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 2),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                             title: Text(c.partner.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                             subtitle: Text(
                               c.snippet ?? '',
