@@ -33,6 +33,7 @@
     <div class="glass pill fixed top-4 {{ $isAr ? 'left-4' : 'right-4' }} z-50" style="padding:5px">
         <button type="button" onclick="openSearch()" title="{{ __('بحث') }}" aria-label="{{ __('بحث') }}"><x-icon name="search" :size="20"/></button>
         <button type="button" onclick="toggleTheme()" title="theme"><x-icon name="moon" class="theme-moon"/><x-icon name="sun" class="theme-sun" style="display:none"/></button>
+        <button type="button" data-sound-toggle class="ib" aria-label="{{ __('أصوات التنبيه') }}" aria-pressed="true"></button>
         <a href="{{ route('lang.switch', $isAr ? 'en' : 'ar') }}" class="hide-sm" title="{{ $isAr ? 'English' : 'عربي' }}"><x-icon name="globe" :size="20"/></a>
         <a href="{{ route('settings.index') }}" title="{{ __('الإعدادات') }}" aria-label="{{ __('الإعدادات') }}"><x-icon name="settings" :size="20"/></a>
         <form method="POST" action="{{ route('logout') }}" class="hide-sm">@csrf<button title="{{ __('خروج') }}"><x-icon name="logout" :size="20"/></button></form>

@@ -5,6 +5,89 @@
         ? ['key' => env('REVERB_APP_KEY', 'wasal-key'), 'host' => '127.0.0.1', 'port' => (int) env('REVERB_PORT', 8080), 'tls' => false]
         : ['key' => env('REVERB_APP_KEY', 'wasal-key'), 'host' => request()->getHost(), 'port' => request()->getPort(), 'tls' => request()->isSecure()];
 @endphp
+<script>
+// Notification sounds are made in the browser (Web Audio), so there is no file
+// to download and nothing to pay for. The switch is per browser, kept in
+// localStorage, and it is a plain on/off: no sound for your own messages.
+//
+// This block is echoed before the layout body, so the button is wired once the
+// document has been parsed.
+(function () {
+    const KEY = 'wasal:sound';
+    let ctx = null;
+    let on = localStorage.getItem(KEY) !== 'off';
+
+    const OPEN = '<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a9 9 0 0 1 0 12"/>';
+    const SHUT = '<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="m16 9 5 6M21 9l-5 6"/>';
+
+    function paint() {
+        document.querySelectorAll('[data-sound-toggle]').forEach(function (btn) {
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.style.color = on ? '' : 'var(--muted)';
+        btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ico shrink-0" aria-hidden="true">'
+            + (on ? OPEN : SHUT) + '</svg>';
+        btn.title = on ? @json(__('أصوات التنبيه مفتوحة')) : @json(__('أصوات التنبيه مقفولة'));
+        });
+    }
+
+    function audio() {
+        if (! ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (! AC) return null;
+            try { ctx = new AC(); } catch (e) { return null; }
+        }
+        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+        return ctx;
+    }
+
+    window.wasalPing = function () {
+        if (! on) return;
+        const c = audio();
+        if (! c) return;
+        const t0 = c.currentTime;
+        [[880, 0], [1245, 0.10]].forEach(function (pair) {
+            const o = c.createOscillator();
+            const g = c.createGain();
+            o.type = 'sine';
+            o.frequency.value = pair[0];
+            g.gain.setValueAtTime(0.0001, t0 + pair[1]);
+            g.gain.exponentialRampToValueAtTime(0.16, t0 + pair[1] + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + pair[1] + 0.15);
+            o.connect(g); g.connect(c.destination);
+            o.start(t0 + pair[1]);
+            o.stop(t0 + pair[1] + 0.17);
+        });
+    };
+
+    function init() {
+        document.querySelectorAll('[data-sound-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            on = ! on;
+            try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
+            paint();
+            if (on) window.wasalPing();     // hear it right away when you turn it on
+        });
+        });
+
+        paint();
+
+        // Browsers keep audio asleep until the page has been touched once.
+        // Not {once}: a first touch on a non-gesture event can leave it suspended, so keep trying until running.
+        function unlock() {
+            const c = audio();
+            if (c && c.state === 'running') {
+                ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(function (ev) { document.removeEventListener(ev, unlock, true); });
+            }
+        }
+        ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(function (ev) {
+            document.addEventListener(ev, unlock, {capture: true, passive: true});
+        });
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
+</script>
 <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
 <script>
 (function () {
@@ -103,6 +186,8 @@
 
     api.subscribe('chat.' + meId, 'App\\Events\\MessageSent', function (payload) {
         if (payload.receiver_id !== meId) return;       // my own send or my reaction on their message
+        // The open chat page rings for its own conversation; everywhere else (home, feed...) ring here.
+        if (location.pathname.indexOf('/chat/@') !== 0 && window.wasalPing) window.wasalPing();
         const openWithSender = location.pathname.indexOf('/chat/@') === 0;
         if (! openWithSender) { setChatBadge(payload.receiver_unread); return; }
         // Reading this conversation right now: the page marks it read, so ask for the real count.
@@ -166,6 +251,7 @@
 
     api.subscribe('user.' + meId, 'App\\Events\\NotificationCreated', function (payload) {
         setBadge(payload.unread_count);
+        if (window.wasalPing) window.wasalPing();
 
         const host = document.getElementById('toasts');
         if (! host) return;

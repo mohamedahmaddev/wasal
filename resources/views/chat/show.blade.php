@@ -14,10 +14,6 @@
             <span class="text-xs hidden" id="typing" style="color:var(--acc)">{{ __('بيكتب...') }}</span>
             <span class="text-xs hidden" id="recording" style="color:var(--acc)">{{ __('بيسجل ريكورد الآن...') }}</span>
         </a>
-
-        <button id="sound-toggle" type="button" class="ib" style="width:36px;height:36px;margin-inline-start:auto;flex:none" title="{{ __('أصوات التنبيه') }}" aria-pressed="true">
-            <x-icon name="volume" :size="18"/>
-        </button>
     </div>
 
     <div id="sel-bar">
@@ -992,83 +988,5 @@ else document.addEventListener('DOMContentLoaded', startTyping);
 </script>
 @endonce
 
-@once
-<script>
-// Notification sounds are made in the browser (Web Audio), so there is no file
-// to download and nothing to pay for. The switch is per browser, kept in
-// localStorage, and it is a plain on/off: no sound for your own messages.
-//
-// This block is echoed before the layout body, so the button is wired once the
-// document has been parsed.
-(function () {
-    const KEY = 'wasal:sound';
-    let ctx = null;
-    let on = localStorage.getItem(KEY) !== 'off';
 
-    const OPEN = '<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a9 9 0 0 1 0 12"/>';
-    const SHUT = '<path d="M4 9h3l5-4v14l-5-4H4z"/><path d="m16 9 5 6M21 9l-5 6"/>';
-
-    function paint() {
-        const btn = document.getElementById('sound-toggle');
-        if (! btn) return;
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        btn.style.color = on ? '' : 'var(--muted)';
-        btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ico shrink-0" aria-hidden="true">'
-            + (on ? OPEN : SHUT) + '</svg>';
-        btn.title = on ? @json(__('أصوات التنبيه مفتوحة')) : @json(__('أصوات التنبيه مقفولة'));
-    }
-
-    function audio() {
-        if (! ctx) {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (! AC) return null;
-            try { ctx = new AC(); } catch (e) { return null; }
-        }
-        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
-        return ctx;
-    }
-
-    window.wasalPing = function () {
-        if (! on) return;
-        const c = audio();
-        if (! c) return;
-        const t0 = c.currentTime;
-        [[880, 0], [1245, 0.10]].forEach(function (pair) {
-            const o = c.createOscillator();
-            const g = c.createGain();
-            o.type = 'sine';
-            o.frequency.value = pair[0];
-            g.gain.setValueAtTime(0.0001, t0 + pair[1]);
-            g.gain.exponentialRampToValueAtTime(0.16, t0 + pair[1] + 0.012);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + pair[1] + 0.15);
-            o.connect(g); g.connect(c.destination);
-            o.start(t0 + pair[1]);
-            o.stop(t0 + pair[1] + 0.17);
-        });
-    };
-
-    function init() {
-        const btn = document.getElementById('sound-toggle');
-        if (! btn) return;
-
-        btn.addEventListener('click', function () {
-            on = ! on;
-            try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
-            paint();
-            if (on) window.wasalPing();     // hear it right away when you turn it on
-        });
-
-        paint();
-
-        // Browsers keep audio asleep until the page has been touched once.
-        ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
-            document.addEventListener(ev, function () { if (on) audio(); }, {once: true, passive: true});
-        });
-    }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
-})();
-</script>
-@endonce
 @endpush
