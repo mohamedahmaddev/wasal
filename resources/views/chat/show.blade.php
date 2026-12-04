@@ -161,7 +161,7 @@
 
         if (! added) return false;
 
-        if (incoming && window.wasalPing) window.wasalPing();   // a sound for their message, never for your own
+        if (incoming && window.wasalMessagePing) window.wasalMessagePing();   // a sound for their message, never for your own
 
         if (stick) scrollDown(true);
         else jump.classList.remove('hidden');   // a new message waits below

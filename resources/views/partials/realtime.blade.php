@@ -59,6 +59,27 @@
         });
     };
 
+    // A softer, rounder "pop" for chat messages (a different tone from the alert ping).
+    window.wasalMessagePing = function () {
+        if (! on) return;
+        const c = audio();
+        if (! c) return;
+        const t0 = c.currentTime;
+        [[660, 0, 0.13], [990, 0.09, 0.22]].forEach(function (n) {
+            const o = c.createOscillator();
+            const g = c.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(n[0], t0 + n[1]);
+            o.frequency.exponentialRampToValueAtTime(n[0] * 1.06, t0 + n[1] + n[2]);
+            g.gain.setValueAtTime(0.0001, t0 + n[1]);
+            g.gain.exponentialRampToValueAtTime(0.22, t0 + n[1] + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+            o.connect(g); g.connect(c.destination);
+            o.start(t0 + n[1]);
+            o.stop(t0 + n[1] + n[2] + 0.02);
+        });
+    };
+
     function init() {
         document.querySelectorAll('[data-sound-toggle]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -245,10 +266,40 @@
     }
     window.wasalChatBadge = setChatBadge;
 
+    // Safety net when the websocket is down or asleep (phone in the pocket, flaky network):
+    // ask the server for the unread counts every few seconds while the page is open and, if the
+    // count went up without the socket having said so, show the badge and play the sound anyway.
+    let lastChat = null, lastNotes = null;
+    function pollCounts() {
+        if (document.hidden && ! window.wasalNotifyNative) return;
+        fetch(@json(route('chat.unread')), {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}})
+            .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+                if (! d) return;
+                if (lastChat !== null && d.count > lastChat) {
+                    if (location.pathname.indexOf('/chat/@') !== 0 && window.wasalMessagePing) window.wasalMessagePing();
+                    if (window.wasalNotifyNative) window.wasalNotifyNative('message');
+                }
+                lastChat = d.count;
+                if (location.pathname.indexOf('/chat/@') !== 0) setChatBadge(d.count);
+                if (typeof d.notifications === 'number') {
+                    if (lastNotes !== null && d.notifications > lastNotes) {
+                        if (window.wasalPing) window.wasalPing();
+                        if (window.wasalNotifyNative) window.wasalNotifyNative('alert');
+                    }
+                    lastNotes = d.notifications;
+                    setBadge(d.notifications);
+                }
+            }).catch(function () {});
+    }
+    pollCounts();
+    setInterval(pollCounts, 8000);
+    document.addEventListener('visibilitychange', function () { if (! document.hidden) pollCounts(); });
+
     api.subscribe('chat.' + meId, 'App\\Events\\MessageSent', function (payload) {
         if (payload.receiver_id !== meId) return;       // my own send or my reaction on their message
         // The open chat page rings for its own conversation; everywhere else (home, feed...) ring here.
-        if (location.pathname.indexOf('/chat/@') !== 0 && window.wasalPing) window.wasalPing();
+        lastChat = payload.receiver_unread;
+        if (location.pathname.indexOf('/chat/@') !== 0 && window.wasalMessagePing) window.wasalMessagePing();
         if (window.wasalNotifyNative) window.wasalNotifyNative('message');
         const openWithSender = location.pathname.indexOf('/chat/@') === 0;
         if (! openWithSender) { setChatBadge(payload.receiver_unread); return; }
@@ -313,6 +364,7 @@
 
     api.subscribe('user.' + meId, 'App\\Events\\NotificationCreated', function (payload) {
         setBadge(payload.unread_count);
+        lastNotes = payload.unread_count;
         if (window.wasalPing) window.wasalPing();
         if (window.wasalNotifyNative) window.wasalNotifyNative('alert');
 
