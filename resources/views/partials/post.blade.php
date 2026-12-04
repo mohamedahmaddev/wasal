@@ -1,9 +1,14 @@
 <article class="glass p-5 fade-up" data-post-id="{{ $post->original()->id }}">
     @if($post->repostOf)
-        <div class="text-xs mb-3 font-semibold flex items-center gap-2" style="color:var(--acc)">
-            <x-icon name="repeat" :size="16"/>
-            <a href="{{ route('profile.show', $post->user) }}">{{ $post->user->name }}</a> {{ __('أعاد النشر') }}
-        </div>
+        <a href="{{ route('profile.show', $post->user) }}" class="mb-3 flex items-center gap-2" style="color:var(--acc)" data-repost-header>
+            <img src="{{ $post->user->avatarUrl() }}" class="w-7 h-7 rounded-full object-cover" alt="">
+            <span class="min-w-0 text-xs font-semibold flex items-center gap-1 flex-wrap">
+                <x-icon name="repeat" :size="15"/>
+                <b style="word-break:break-word">{{ $post->user->name }}</b>
+                <span>{{ __('أعاد النشر') }}</span>
+                <span class="muted" style="font-weight:400">· {{ $post->created_at->diffForHumans() }}</span>
+            </span>
+        </a>
     @endif
 
     <div class="flex items-center justify-between mb-3">
