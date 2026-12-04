@@ -34,11 +34,12 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:5,1')->name('password.store');
 });
 
-// Uploads stored in the database are public files, like the old storage link.
-Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show'])->whereNumber('media')->name('media.show');
-
 Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    // Uploads are checked per file: a chat photo or a private story is not a
+    // public link.
+    Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show'])->whereNumber('media')->name('media.show');
 
     Route::get('/', [FeedController::class, 'index'])->name('feed');
     Route::get('explore', [FeedController::class, 'explore'])->name('explore');

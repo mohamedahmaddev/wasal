@@ -22,6 +22,9 @@ class MediaDatabaseTest extends TestCase
 
     public function test_an_upload_is_stored_in_the_database_and_served_with_cache_headers(): void
     {
+        $owner = \App\Models\User::factory()->create();
+        $this->actingAs($owner);
+
         $path = (new MediaService)->store(UploadedFile::fake()->image('photo.jpg', 800, 600), 'posts');
 
         $this->assertStringStartsWith('media:', $path);
@@ -40,7 +43,8 @@ class MediaDatabaseTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('Content-Type', 'image/jpeg');
-        $this->assertStringContainsString('immutable', $response->headers->get('Cache-Control'));
+        // Files are permission-checked now, so a shared cache must not keep them.
+        $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
         $this->assertSame((string) $media->byte_size, $response->headers->get('Content-Length'));
 
         $this->get($url, ['If-None-Match' => $response->headers->get('ETag')])->assertStatus(304);
