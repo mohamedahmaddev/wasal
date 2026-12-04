@@ -4,6 +4,8 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
+import 'edit_profile_screen.dart';
+import 'saved_screen.dart';
 import 'feed_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -91,6 +93,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: Text(profile.isMe ? t('profile') : profile.author.name),
         actions: [
+          if (profile.isMe)
+            IconButton(
+              onPressed: () async {
+                final changed = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                );
+                if (changed == true) _load();
+              },
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: t('editProfile'),
+            ),
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: t('retry')),
         ],
       ),
@@ -153,6 +166,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Column(
             children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.bookmark_border_rounded),
+                title: Text(t('savedPosts')),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SavedScreen()),
+                ),
+              ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.translate_rounded),

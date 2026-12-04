@@ -156,6 +156,7 @@ class ChatMessage {
     required this.body,
     required this.mine,
     this.image,
+    this.audio,
     this.deleted = false,
     this.edited = false,
     this.read = false,
@@ -167,6 +168,7 @@ class ChatMessage {
   final String body;
   final bool mine;
   final String? image;
+  final String? audio;
   final bool deleted;
   final bool edited;
   bool read;
@@ -178,6 +180,7 @@ class ChatMessage {
         body: _str(j['body']) ?? '',
         mine: j['mine'] == true,
         image: _str(j['image']),
+        audio: _str(j['audio']),
         deleted: j['deleted'] == true,
         edited: j['edited'] == true,
         read: j['read'] == true,

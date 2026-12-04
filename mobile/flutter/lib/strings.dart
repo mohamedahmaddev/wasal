@@ -75,6 +75,21 @@ class T {
     'no': 'لا',
     'saved': 'تم',
     'addPhoto': 'صورة',
+    'search': 'بحث',
+    'searchHint': 'دوّر على ناس أو بوستات…',
+    'people': 'ناس',
+    'hashtags': 'هاشتاجات',
+    'savedPosts': 'المحفوظات',
+    'save': 'حفظ',
+    'editProfile': 'تعديل البروفايل',
+    'changePhoto': 'تغيير الصورة',
+    'changeCover': 'تغيير الغلاف',
+    'photoReady': 'الصورة اتاختارت، اضغط حفظ',
+    'coverReady': 'الغلاف اتاختار، اضغط حفظ',
+    'bio': 'البايو',
+    'bookmark': 'حفظ البوست',
+    'voice': 'رسالة صوتية',
+    'micDenied': 'محتاج إذن المايك عشان تسجل.',
   };
 
   static const _en = <String, String>{
@@ -144,6 +159,21 @@ class T {
     'no': 'Cancel',
     'saved': 'Done',
     'addPhoto': 'Photo',
+    'search': 'Search',
+    'searchHint': 'Find people or posts…',
+    'people': 'People',
+    'hashtags': 'Hashtags',
+    'savedPosts': 'Saved',
+    'save': 'Save',
+    'editProfile': 'Edit profile',
+    'changePhoto': 'Change photo',
+    'changeCover': 'Change cover',
+    'photoReady': 'Photo picked, tap save',
+    'coverReady': 'Cover picked, tap save',
+    'bio': 'Bio',
+    'bookmark': 'Save post',
+    'voice': 'Voice note',
+    'micDenied': 'Microphone permission is needed to record.',
   };
 }
 

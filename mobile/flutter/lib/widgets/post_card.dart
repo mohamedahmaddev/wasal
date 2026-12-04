@@ -20,6 +20,24 @@ class PostCard extends StatefulWidget {
 
 class _PostCardState extends State<PostCard> {
   bool _busy = false;
+  bool _saved = false;
+
+  Future<void> _toggleSave() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final before = _saved;
+    setState(() => _saved = !before);
+    try {
+      final saved = await state.api.toggleSave(widget.post.id);
+      if (!mounted) return;
+      setState(() => _saved = saved);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(saved ? t('saved') : t('bookmark'))));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saved = before);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
 
   Future<void> _like() async {
     if (_busy) return;
@@ -169,6 +187,12 @@ class _PostCardState extends State<PostCard> {
                     ),
                     icon: const Icon(Icons.mode_comment_outlined, size: 19),
                     label: Text('${post.comments}'),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: _toggleSave,
+                    icon: Icon(_saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, size: 20),
+                    tooltip: t('bookmark'),
                   ),
                 ],
               ),

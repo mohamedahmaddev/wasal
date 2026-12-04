@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:record/record.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -23,6 +26,11 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scroll = ScrollController();
   final List<ChatMessage> _messages = [];
   Timer? _poll;
+  // Created on first use: the plugins have no channels in widget tests.
+  AudioRecorder? _recorder;
+  AudioPlayer? _player;
+  bool _recording = false;
+  String? _playingUrl;
   bool _loading = true;
   bool _sending = false;
   String? _error;
@@ -41,6 +49,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _recorder?.dispose();
+    _player?.dispose();
     _poll?.cancel();
     _input.dispose();
     _scroll.dispose();
@@ -92,6 +102,52 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (_) {
       // keep polling quietly
     }
+  }
+
+  Future<void> _toggleRecord() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final recorder = _recorder ??= AudioRecorder();
+    if (_recording) {
+      final path = await recorder.stop();
+      setState(() => _recording = false);
+      if (path == null) return;
+      final clientId = 'voice${DateTime.now().microsecondsSinceEpoch}';
+      try {
+        final saved = await state.api.sendAudio(widget.partner.username, path, clientId: clientId);
+        if (!mounted) return;
+        setState(() {
+          _messages.add(saved);
+          _lastId = saved.id > _lastId ? saved.id : _lastId;
+        });
+        _stickToBottom();
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+      return;
+    }
+
+    if (!await recorder.hasPermission()) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('micDenied'))));
+      return;
+    }
+    final dir = Directory.systemTemp.createTempSync('wasal_voice');
+    await recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: '${dir.path}/note.m4a');
+    setState(() => _recording = true);
+  }
+
+  Future<void> _playVoice(String url) async {
+    final player = _player ??= AudioPlayer();
+    if (_playingUrl == url) {
+      await player.stop();
+      setState(() => _playingUrl = null);
+      return;
+    }
+    await player.stop();
+    await player.play(UrlSource(url));
+    setState(() => _playingUrl = url);
   }
 
   Future<void> _sendImage() async {
@@ -253,6 +309,21 @@ class _ChatScreenState extends State<ChatScreen> {
                                                   errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                                             ),
                                           ),
+                                        if (!m.deleted && m.audio != null && m.audio!.isNotEmpty)
+                                          InkWell(
+                                            onTap: () => _playVoice(m.audio!),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  _playingUrl == m.audio ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                                                  color: mine ? Colors.white : scheme.primary,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(t('voice'), style: TextStyle(color: mine ? Colors.white : null)),
+                                              ],
+                                            ),
+                                          ),
                                         if (m.deleted || m.body.isNotEmpty)
                                         Text(
                                           m.deleted ? '—' : m.body,
@@ -324,6 +395,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       onPressed: _sendImage,
                       icon: const Icon(Icons.image_outlined),
                       tooltip: t('addPhoto'),
+                    ),
+                    IconButton(
+                      onPressed: _toggleRecord,
+                      icon: Icon(_recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
+                          color: _recording ? scheme.error : null),
+                      tooltip: t('voice'),
                     ),
                     const SizedBox(width: 4),
                     IconButton.filled(

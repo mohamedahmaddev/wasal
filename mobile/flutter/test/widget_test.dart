@@ -25,7 +25,7 @@ void main() {
     await tester.pumpWidget(WasalApp(state: state));
     await tester.pumpAndSettle();
 
-    expect(find.text('وصل'), findsWidgets);
+    expect(find.text('وصال'), findsWidgets);
     expect(find.text('تحقق بشري'), findsOneWidget);
     expect(find.text('3 + 4'), findsOneWidget);
     expect(find.text('دخول'), findsOneWidget);

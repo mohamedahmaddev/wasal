@@ -88,6 +88,23 @@ class ApiClient {
     return decoded;
   }
 
+  Future<dynamic> _multipartMulti(String path, Map<String, String> fields, Map<String, String> files) async {
+    final req = http.MultipartRequest('POST', _uri(path))
+      ..headers.addAll(_headers())
+      ..fields.addAll(fields);
+    for (final entry in files.entries) {
+      final name = entry.value.split('/').last;
+      final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'jpg';
+      final mime = ext == 'png' ? 'png' : (ext == 'gif' ? 'gif' : (ext == 'webp' ? 'webp' : 'jpeg'));
+      req.files.add(await http.MultipartFile.fromPath(entry.key, entry.value, filename: name, contentType: MediaType('image', mime)));
+    }
+    final streamed = await req.send().timeout(const Duration(seconds: 60));
+    final res = await http.Response.fromStream(streamed);
+    final decoded = _decode(res);
+    if (res.statusCode >= 400) _fail(res, decoded);
+    return decoded;
+  }
+
   Future<dynamic> _delete(String path) async {
     final res = await _http.delete(_uri(path), headers: _headers()).timeout(const Duration(seconds: 30));
     final decoded = _decode(res);
@@ -229,6 +246,37 @@ class ApiClient {
     await _delete('/chats/$username/messages/$messageId');
   }
 
+  Future<({List<Author> users, List<Post> posts, List<({String name, int count})> hashtags})> search(String q) async {
+    final body = Map<String, dynamic>.from(await _get('/search', query: {'q': q}) as Map);
+    return (
+      users: ((body['users'] as List?) ?? const []).map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      posts: ((body['posts'] as List?) ?? const []).map((e) => Post.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      hashtags: ((body['hashtags'] as List?) ?? const [])
+          .map((e) => (name: '${(e as Map)['name']}', count: ((e['posts'] as num?) ?? 0).toInt()))
+          .toList(),
+    );
+  }
+
+  Future<PostPage> saved({int page = 1}) => _get('/saved', query: {'page': '$page'}).then(_posts);
+
+  Future<bool> toggleSave(int id) async {
+    final body = Map<String, dynamic>.from(await _post('/posts/$id/save') as Map);
+    return body['saved'] == true;
+  }
+
+  Future<Author> updateMe({String? name, String? bio, String? avatarPath, String? coverPath}) async {
+    final files = <String, String>{
+      if (avatarPath != null) 'avatar': avatarPath,
+      if (coverPath != null) 'cover': coverPath,
+    };
+    final fields = <String, String>{
+      if (name != null) 'name': name,
+      if (bio != null) 'bio': bio,
+    };
+    final body = Map<String, dynamic>.from(await _multipartMulti('/me/update', fields, files) as Map);
+    return Author.fromJson(Map<String, dynamic>.from(body['data'] as Map));
+  }
+
   Future<Profile> profile(String username) async =>
       Profile.fromJson(Map<String, dynamic>.from((await _get('/users/$username') as Map)['data'] as Map));
 
@@ -277,6 +325,21 @@ class ApiClient {
       await _multipart('/chats/$username/messages', {'client_id': clientId}, filePath: filePath) as Map,
     );
     return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+  }
+
+  Future<ChatMessage> sendAudio(String username, String filePath, {required String clientId}) async {
+    final name = filePath.split('/').last;
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'm4a';
+    final mime = ext == 'wav' ? 'wav' : (ext == 'ogg' ? 'ogg' : 'mp4');
+    final req = http.MultipartRequest('POST', _uri('/chats/$username/messages'))
+      ..headers.addAll(_headers())
+      ..fields['client_id'] = clientId;
+    req.files.add(await http.MultipartFile.fromPath('audio', filePath, filename: name, contentType: MediaType('audio', mime)));
+    final streamed = await req.send().timeout(const Duration(seconds: 90));
+    final res = await http.Response.fromStream(streamed);
+    final decoded = _decode(res);
+    if (res.statusCode >= 400) _fail(res, decoded);
+    return ChatMessage.fromJson(Map<String, dynamic>.from((decoded as Map)['data'] as Map));
   }
 
   Future<ChatMessage> send(String username, String body, {required String clientId}) async {

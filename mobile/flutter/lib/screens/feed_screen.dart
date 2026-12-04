@@ -8,6 +8,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
+import 'search_screen.dart';
 
 /// Scrollable, paginated list of posts. Owns loading, error and refresh state.
 class PostListView extends StatefulWidget {
@@ -266,6 +267,13 @@ class _FeedScreenState extends State<FeedScreen> {
       appBar: AppBar(
         title: Text(t('app')),
         actions: [
+          IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SearchScreen()),
+            ),
+            icon: const Icon(Icons.search_rounded),
+            tooltip: t('search'),
+          ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: SegmentedButton<String>(
