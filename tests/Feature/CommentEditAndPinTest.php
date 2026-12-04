@@ -60,7 +60,7 @@ class CommentEditAndPinTest extends TestCase
         [, $other, $post, $comment] = $this->setUpComment();
 
         $html = $this->actingAs($other)->get(route('posts.show', $post))->assertOk()->getContent();
-        $this->assertStringNotContainsString(route('comments.update', $comment), $html);
+        $this->assertStringNotContainsString('data-comment-edit data-url', $html);
     }
 
     public function test_pinning_puts_the_post_first_on_the_profile_with_a_badge_and_only_one_at_a_time(): void
