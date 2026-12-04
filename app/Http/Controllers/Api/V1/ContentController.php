@@ -28,7 +28,7 @@ class ContentController extends Controller
 
     public static function user(User $u): array
     {
-        return ['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'avatar' => $u->avatarUrl(), 'bio' => $u->bio];
+        return ['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'avatar' => \App\Services\MediaService::signedUrlFor($u->avatar), 'bio' => $u->bio];
     }
 
     public static function post(Post $p, ?User $me): array
@@ -36,7 +36,7 @@ class ContentController extends Controller
         return [
             'id' => $p->id,
             'body' => $p->body,
-            'image' => $p->imageUrl(),
+            'image' => \App\Services\MediaService::signedUrlFor($p->image),
             'author' => $p->user ? self::user($p->user) : null,
             'likes' => $p->likes_count ?? $p->likes()->count(),
             'comments' => $p->comments_count ?? $p->comments()->count(),
@@ -56,7 +56,7 @@ class ContentController extends Controller
             'parent_id' => $c->parent_id,
             'reply_to' => $c->parent?->user?->username,
             'body' => $c->body,
-            'audio' => $c->audioUrl(),
+            'audio' => \App\Services\MediaService::signedUrlFor($c->audio),
             'author' => $c->user ? self::user($c->user) : null,
             'edited' => (bool) $c->edited_at,
             'created_at' => $c->created_at?->toIso8601String(),

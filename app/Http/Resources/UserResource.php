@@ -16,7 +16,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'username' => $this->username,
             'bio' => $this->bio,
-            'avatar' => $this->avatarUrl(),
+            'avatar' => \App\Services\MediaService::signedUrlFor($this->avatar),
             'is_admin' => (bool) $this->is_admin,
             'counts' => [
                 'posts' => $this->whenCounted('posts'),

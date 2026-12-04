@@ -30,7 +30,35 @@ class MediaAccessTest extends TestCase
         $owner = User::factory()->create();
         $media = $this->media($owner, 'posts');
 
-        $this->get("/media/{$media->id}")->assertRedirect('/login');
+        // No session, no token, no signature: the file stays private.
+        $this->get("/media/{$media->id}")->assertForbidden();
+    }
+
+    public function test_a_signed_link_opens_without_a_session_so_the_app_can_load_it(): void
+    {
+        $owner = User::factory()->create();
+        $media = $this->media($owner, 'stories');
+
+        $url = \App\Services\MediaService::signedUrlFor('media:'.$media->id);
+
+        $this->assertStringContainsString('signature=', (string) $url);
+        $this->get($url)->assertOk();
+        $this->get($url.'x')->assertForbidden();
+    }
+
+    public function test_the_mobile_api_hands_out_signed_links_for_story_images(): void
+    {
+        $me = User::factory()->create();
+        $media = $this->media($me, 'stories');
+        \App\Models\Story::create(['user_id' => $me->id, 'image' => 'media:'.$media->id]);
+
+        [, $plain] = \App\Models\ApiToken::issue($me);
+        $res = $this->withHeaders(['Authorization' => 'Bearer '.$plain])
+            ->getJson('/api/v1/stories')->assertOk();
+
+        $url = $res->json('data.0.stories.0.image');
+        $this->assertStringContainsString('signature=', (string) $url);
+        $this->get($url)->assertOk();
     }
 
     public function test_a_chat_photo_is_only_for_its_two_sides(): void

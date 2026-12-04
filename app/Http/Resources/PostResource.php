@@ -14,7 +14,7 @@ class PostResource extends JsonResource
         return [
             'id' => $this->id,
             'body' => $this->body,
-            'image' => $this->imageUrl(),
+            'image' => \App\Services\MediaService::signedUrlFor($this->image),
             'author' => new UserResource($this->whenLoaded('user')),
             'hashtags' => $this->whenLoaded('hashtags', fn () => $this->hashtags->pluck('name')),
             'counts' => [

@@ -13,8 +13,8 @@ class StoryResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'image' => $this->imageUrl(),
-            'video' => $this->videoUrl(),
+            'image' => \App\Services\MediaService::signedUrlFor($this->image),
+            'video' => \App\Services\MediaService::signedUrlFor($this->video),
             'body' => $this->body,
             'audience' => $this->audience,
             'author' => new UserResource($this->whenLoaded('user')),

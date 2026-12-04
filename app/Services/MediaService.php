@@ -121,6 +121,27 @@ class MediaService
         return Storage::disk('public')->url($path);
     }
 
+    /**
+     * A link the phone app can open without a session cookie. It expires, so a
+     * leaked URL stops working on its own.
+     */
+    public static function signedUrlFor(?string $path, int $hours = 72): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        if (! $id = self::idFrom($path)) {
+            return self::urlFor($path);
+        }
+
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute('media.show', now()->addHours($hours), ['media' => $id]);
+    }
+
     /** The small copy of an image upload, falling back to the original. */
     public static function thumbUrlFor(?string $path): ?string
     {

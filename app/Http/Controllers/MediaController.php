@@ -23,7 +23,11 @@ class MediaController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user && $this->mayView($user, $media), 403);
+        // A signed link already proves the app was allowed to build it; a
+        // session or token still gets the per-file permission check.
+        if ($user) {
+            abort_unless($this->mayView($user, $media), 403);
+        }
 
         $etag = '"'.$media->id.'-'.$media->byte_size.'"';
 
