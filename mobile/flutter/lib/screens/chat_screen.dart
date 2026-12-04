@@ -480,19 +480,34 @@ class _ChatScreenState extends State<ChatScreen> {
       alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.74),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.76),
         decoration: BoxDecoration(
+          gradient: mine
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: pending
+                      ? [WasalColors.accent.withValues(alpha: 0.55), WasalColors.pink.withValues(alpha: 0.55)]
+                      : [WasalColors.accent, WasalColors.accent2],
+                )
+              : null,
           color: mine
-              ? WasalColors.accent.withValues(alpha: pending ? 0.5 : 0.92)
+              ? null
               : (Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white.withValues(alpha: 0.08)
+                  ? Colors.white.withValues(alpha: 0.075)
                   : Colors.white),
+          border: mine
+              ? null
+              : Border.all(
+                  color: (Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black)
+                      .withValues(alpha: 0.07),
+                ),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(mine ? 18 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 18),
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: Radius.circular(mine ? 20 : 6),
+            bottomRight: Radius.circular(mine ? 6 : 20),
           ),
         ),
         child: Column(
