@@ -1,0 +1,23 @@
+{
+  "name": "وصال",
+  "short_name": "وصال",
+  "description": "وصال: شبكة اجتماعية عربية، بوستات ورسايل وقصص ومجموعات.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#0b1020",
+  "theme_color": "#7c5cff",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "الرسائل", "url": "/chat", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "الإشعارات", "url": "/notifications", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}
