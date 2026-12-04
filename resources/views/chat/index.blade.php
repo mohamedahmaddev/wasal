@@ -8,7 +8,12 @@
         <a href="{{ route('chat.show', $conversation['partner']) }}" class="glass glass-hover flex items-center gap-3 p-4">
             <img src="{{ $conversation['partner']->avatarUrl() }}" class="w-12 h-12 rounded-full object-cover" alt="">
             <div class="flex-1 min-w-0">
-                <div class="font-bold">{{ $conversation['partner']->name }}</div>
+                <div class="font-bold flex items-center gap-1">
+                    {{ $conversation['partner']->name }}
+                    @if($conversation['partner']->presenceLabel(auth()->user()) && $conversation['partner']->isOnline())
+                        <span title="{{ __('متصل الآن') }}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399"></span>
+                    @endif
+                </div>
                 <div class="text-sm muted truncate">
                     @if($conversation['last'])
                         @if($conversation['last']->sender_id === auth()->id())

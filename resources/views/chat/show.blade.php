@@ -7,6 +7,10 @@
         <a href="{{ route('profile.show', $partner) }}" class="flex items-center gap-3">
             <img src="{{ $partner->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
             <span class="font-bold">{{ $partner->name }}</span>
+            @php($presence = $partner->presenceLabel(auth()->user()))
+            @if($presence)
+                <span class="text-xs" id="presence" style="color:{{ $partner->isOnline() ? '#34d399' : 'var(--muted)' }}">{{ $presence }}</span>
+            @endif
         </a>
     </div>
 

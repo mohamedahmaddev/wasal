@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'cover', 'story_privacy', 'message_privacy'])]
+#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'cover', 'story_privacy', 'message_privacy', 'presence_privacy'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -26,6 +26,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'last_seen_at' => 'datetime',
         ];
     }
 
@@ -147,6 +148,44 @@ class User extends Authenticatable
         }
 
         return true;
+    }
+
+    /** Seen in the last five minutes. */
+    public function isOnline(): bool
+    {
+        return $this->last_seen_at !== null && $this->last_seen_at->gt(now()->subMinutes(5));
+    }
+
+    /**
+     * What $viewer is allowed to read about this person's presence, or null
+     * when the setting, a block or the audience keeps it private.
+     */
+    public function presenceLabel(User $viewer): ?string
+    {
+        if ($viewer->id === $this->id) {
+            return null;
+        }
+
+        if ($viewer->hasBlocked($this) || $this->hasBlocked($viewer)) {
+            return null;
+        }
+
+        if ($this->presence_privacy === 'nobody') {
+            return null;
+        }
+
+        if ($this->presence_privacy === 'followers'
+            && ! $this->followers()->where('follower_id', $viewer->id)->exists()) {
+            return null;
+        }
+
+        if ($this->isOnline()) {
+            return __('متصل الآن');
+        }
+
+        return $this->last_seen_at === null
+            ? null
+            : __('آخر ظهور').' '.$this->last_seen_at->diffForHumans(short: true);
     }
 
     /** Can this user send messages to $user? */

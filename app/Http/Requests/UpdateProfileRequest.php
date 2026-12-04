@@ -34,6 +34,7 @@ class UpdateProfileRequest extends FormRequest
             'password' => ['nullable', 'confirmed', Password::defaults()],
             'story_privacy' => ['required', Rule::in(['everyone', 'followers'])],
             'message_privacy' => ['required', Rule::in(['everyone', 'followers', 'off'])],
+            'presence_privacy' => ['required', Rule::in(['everyone', 'followers', 'nobody'])],
         ];
     }
 }

@@ -81,6 +81,15 @@
             </select>
         </div>
 
+        <div>
+            <label class="block text-sm muted mb-1">{{ __('مين يشوف إنك متصل') }}</label>
+            <select name="presence_privacy" style="{{ $inputStyle }}">
+                <option value="everyone" {{ old('presence_privacy', $user->presence_privacy) === 'everyone' ? 'selected' : '' }}>{{ __('الكل') }}</option>
+                <option value="followers" {{ old('presence_privacy', $user->presence_privacy) === 'followers' ? 'selected' : '' }}>{{ __('المتابعين بس') }}</option>
+                <option value="nobody" {{ old('presence_privacy', $user->presence_privacy) === 'nobody' ? 'selected' : '' }}>{{ __('محدش') }}</option>
+            </select>
+        </div>
+
         <button class="btn w-full"><x-icon name="check" :size="18"/>{{ __('حفظ') }}</button>
     </form>
 </div>
