@@ -17,10 +17,30 @@ class PageController extends Controller
     {
         $me = $request->user();
 
+        $q = trim((string) $request->query('q', ''));
+        $category = (string) $request->query('category', '');
+        $sort = $request->query('sort') === 'followers' ? 'followers' : 'new';
+
+        $pages = Page::with('owner')->withCount('followers')
+            ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {
+                $like = '%'.$q.'%';
+                $inner->where('name', 'like', $like)
+                    ->orWhere('about', 'like', $like)
+                    ->orWhereHas('owner', fn ($owner) => $owner->where('name', 'like', $like)->orWhere('username', 'like', $like));
+            }))
+            ->when(in_array($category, Page::CATEGORIES, true), fn ($query) => $query->where('category', $category))
+            ->when($sort === 'followers', fn ($query) => $query->orderByDesc('followers_count'), fn ($query) => $query->latest())
+            ->paginate(12)
+            ->withQueryString();
+
         return view('pages_/index', [
             'mine' => $me->followedPages()->withCount('followers')->orderByDesc('page_followers.created_at')->get(),
             'owned' => Page::where('owner_id', $me->id)->withCount('followers')->get(),
-            'pages' => Page::with('owner')->withCount('followers')->latest()->paginate(12),
+            'pages' => $pages,
+            'q' => $q,
+            'category' => $category,
+            'sort' => $sort,
+            'categories' => Page::CATEGORIES,
         ]);
     }
 

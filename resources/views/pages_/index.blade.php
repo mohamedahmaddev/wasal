@@ -27,6 +27,21 @@
         </div>
     @endif
 
+    <form method="GET" action="{{ route('pages.index') }}" class="glass p-3 flex flex-wrap gap-2 items-center">
+        <input name="q" value="{{ $q }}" placeholder="{{ __('دوّر على صفحة أو صاحبها') }}" class="flex-1" style="border-radius:999px;min-width:180px">
+        <select name="category" class="text-sm" onchange="this.form.submit()" style="border-radius:999px">
+            <option value="">{{ __('كل الأنواع') }}</option>
+            @foreach($categories as $cat)
+                <option value="{{ $cat }}" @selected($category === $cat)>{{ __($cat) }}</option>
+            @endforeach
+        </select>
+        <select name="sort" class="text-sm" onchange="this.form.submit()" style="border-radius:999px">
+            <option value="new" @selected($sort === 'new')>{{ __('الأحدث') }}</option>
+            <option value="followers" @selected($sort === 'followers')>{{ __('الأكثر متابعين') }}</option>
+        </select>
+        <button class="ib grad" style="color:var(--onacc)" title="{{ __('بحث') }}"><x-icon name="search" :size="18"/></button>
+    </form>
+
     @if($mine->count())
         <div class="glass p-4">
             <h2 class="font-bold mb-3">{{ __('بتتابعها') }}</h2>
@@ -53,7 +68,7 @@
         @empty
             <div class="p-8 text-center muted">
                 <x-icon name="flag" :size="36" class="mx-auto mb-2"/>
-                {{ __('مفيش صفحات لسه. اعمل واحدة.') }}
+                {{ $q !== '' || $category !== '' ? __('مفيش صفحات بالفلتر ده.') : __('مفيش صفحات لسه. اعمل واحدة.') }}
             </div>
         @endforelse
 

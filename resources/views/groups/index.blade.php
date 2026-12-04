@@ -10,6 +10,15 @@
         </a>
     </div>
 
+    <form method="GET" action="{{ route('groups.index') }}" class="glass p-3 flex flex-wrap gap-2 items-center">
+        <input name="q" value="{{ $q }}" placeholder="{{ __('دوّر على جروب أو صاحب جروب') }}" class="flex-1" style="border-radius:999px;min-width:180px">
+        <select name="sort" class="text-sm" onchange="this.form.submit()" style="border-radius:999px">
+            <option value="new" @selected($sort === 'new')>{{ __('الأحدث') }}</option>
+            <option value="members" @selected($sort === 'members')>{{ __('الأكبر') }}</option>
+        </select>
+        <button class="ib grad" style="color:var(--onacc)" title="{{ __('بحث') }}"><x-icon name="search" :size="18"/></button>
+    </form>
+
     @if($mine->count())
         <div class="glass p-4">
             <h2 class="font-bold mb-3">{{ __('جروباتي') }}</h2>
@@ -45,7 +54,7 @@
         @empty
             <div class="p-8 text-center muted">
                 <x-icon name="users" :size="36" class="mx-auto mb-2"/>
-                {{ __('مفيش جروبات لسه. ابدأ واحد.') }}
+                {{ $q !== '' ? __('مفيش جروبات بالاسم ده.') : __('مفيش جروبات لسه. ابدأ واحد.') }}
             </div>
         @endforelse
 

@@ -19,12 +19,28 @@ class GroupController extends Controller
     {
         $me = $request->user();
 
+        $q = trim((string) $request->query('q', ''));
+        $sort = $request->query('sort') === 'members' ? 'members' : 'new';
+
+        // Discovery lists open groups only: a closed group is findable by name in
+        // search, but it is not advertised to people the owner never let in.
+        $groups = Group::with('owner')->withCount('members')
+            ->where('privacy', 'public')
+            ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {
+                $like = '%'.$q.'%';
+                $inner->where('name', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhereHas('owner', fn ($owner) => $owner->where('name', 'like', $like)->orWhere('username', 'like', $like));
+            }))
+            ->when($sort === 'members', fn ($query) => $query->orderByDesc('members_count'), fn ($query) => $query->latest())
+            ->paginate(12)
+            ->withQueryString();
+
         return view('groups.index', [
             'mine' => $me->groups()->withCount('members')->orderByDesc('group_members.created_at')->get(),
-            'groups' => Group::with('owner')->withCount('members')
-                ->where('privacy', 'public')
-                ->latest()
-                ->paginate(12),
+            'groups' => $groups,
+            'q' => $q,
+            'sort' => $sort,
         ]);
     }
 
