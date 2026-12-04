@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Group;
+use App\Models\GroupJoinRequest;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\MediaService;
@@ -54,28 +55,80 @@ class GroupController extends Controller
 
     public function show(Request $request, Group $group): View
     {
-        abort_unless($group->canSee($request->user()), 403);
-
+        $me = $request->user();
         $group->load('owner');
-        $isMember = $group->isMember($request->user());
+        $isMember = $group->isMember($me);
+        $canSee = $group->privacy === 'public' || $isMember;
 
         return view('groups.show', [
             'group' => $group,
             'isMember' => $isMember,
-            'members' => $group->members()->orderByDesc('group_members.role')->limit(12)->get(),
-            'membersCount' => $group->members()->count(),
-            // A private group shows nothing to someone who is not in it.
-            'posts' => ($group->privacy === 'public' || $isMember)
+            'isOwner' => $group->isOwner($me),
+            // A private group still shows its name and who runs it, but not the wall.
+            'posts' => $canSee
                 ? $group->posts()->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf'])->paginate(15)
                 : null,
+            'members' => $canSee ? $group->members()->orderByDesc('group_members.role')->limit(12)->get() : collect(),
+            'membersCount' => $group->members()->count(),
+            'myRequest' => $group->requestFrom($me),
+            'requests' => $group->isOwner($me)
+                ? $group->joinRequests()->with('user')->where('status', 'pending')->latest()->get()
+                : collect(),
         ]);
     }
 
     public function join(Request $request, Group $group): RedirectResponse
     {
-        $group->members()->syncWithoutDetaching([$request->user()->id => ['role' => 'member']]);
+        $me = $request->user();
+
+        if ($group->isMember($me)) {
+            return back();
+        }
+
+        // A public group takes you in; a private one asks the owner first.
+        if ($group->privacy === 'private') {
+            GroupJoinRequest::updateOrCreate(
+                ['group_id' => $group->id, 'user_id' => $me->id],
+                ['status' => 'pending'],
+            );
+
+            return back()->with('status', __('طلبك اتبعت. مستني موافقة صاحب الجروب.'));
+        }
+
+        $group->members()->syncWithoutDetaching([$me->id => ['role' => 'member']]);
 
         return back()->with('status', __('بقيت عضو في :name', ['name' => $group->name]));
+    }
+
+    /** The owner says yes to someone who asked to join a private group. */
+    public function approve(Request $request, Group $group, GroupJoinRequest $joinRequest): RedirectResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403);
+        abort_unless($joinRequest->group_id === $group->id, 404);
+
+        $group->members()->syncWithoutDetaching([$joinRequest->user_id => ['role' => 'member']]);
+        $joinRequest->update(['status' => 'approved']);
+
+        return back()->with('status', __(':name بقى عضو في الجروب.', ['name' => $joinRequest->user->name]));
+    }
+
+    /** The owner says no. The request stays on record but stops showing. */
+    public function reject(Request $request, Group $group, GroupJoinRequest $joinRequest): RedirectResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403);
+        abort_unless($joinRequest->group_id === $group->id, 404);
+
+        $joinRequest->update(['status' => 'rejected']);
+
+        return back()->with('status', __('رفضت طلب :name.', ['name' => $joinRequest->user->name]));
+    }
+
+    /** Take back a request that has not been answered yet. */
+    public function cancelRequest(Request $request, Group $group): RedirectResponse
+    {
+        $group->joinRequests()->where('user_id', $request->user()->id)->where('status', 'pending')->delete();
+
+        return back()->with('status', __('شلت طلب الانضمام.'));
     }
 
     public function leave(Request $request, Group $group): RedirectResponse

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Group;
+use App\Models\GroupJoinRequest;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,21 +44,102 @@ class GroupTest extends TestCase
         $this->assertSame(2, Group::distinct()->count('slug'));
     }
 
-    public function test_a_public_group_is_readable_and_a_private_one_is_not(): void
+    public function test_a_private_group_shows_its_name_but_not_its_wall(): void
     {
         $owner = User::factory()->create();
         $other = User::factory()->create();
 
-        $public = Group::create(['name' => 'Open', 'slug' => 'open', 'privacy' => 'public', 'owner_id' => $owner->id]);
-        $public->members()->attach($owner->id, ['role' => 'owner']);
-
         $private = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
         $private->members()->attach($owner->id, ['role' => 'owner']);
+        Post::create(['user_id' => $owner->id, 'group_id' => $private->id, 'body' => 'secret words']);
 
-        $this->actingAs($other)->get('/groups/open')->assertOk();
-        $this->actingAs($other)->get('/groups/shut')->assertForbidden();
+        $this->actingAs($other)->get('/groups/shut')
+            ->assertOk()
+            ->assertSee('Shut')
+            ->assertDontSee('secret words')
+            ->assertSee('طلب انضمام');
 
-        $this->actingAs($owner)->get('/groups/shut')->assertOk();
+        $this->actingAs($owner)->get('/groups/shut')->assertOk()->assertSee('secret words');
+    }
+
+    public function test_asking_to_join_a_private_group_waits_for_the_owner(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $group = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($other)->post('/groups/shut/join')->assertRedirect();
+
+        $this->assertFalse($group->isMember($other));
+        $this->assertDatabaseHas('group_join_requests', ['group_id' => $group->id, 'user_id' => $other->id, 'status' => 'pending']);
+
+        // The owner sees the request on the group page.
+        $this->actingAs($owner)->get('/groups/shut')->assertSee($other->name);
+    }
+
+    public function test_the_owner_can_accept_a_request(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $group = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($other)->post('/groups/shut/join');
+        $request = GroupJoinRequest::firstOrFail();
+
+        $this->actingAs($owner)->post("/groups/shut/requests/{$request->id}/approve")->assertRedirect();
+
+        $this->assertTrue($group->isMember($other));
+        $this->assertSame('approved', $request->fresh()->status);
+    }
+
+    public function test_the_owner_can_refuse_a_request(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $group = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($other)->post('/groups/shut/join');
+        $request = GroupJoinRequest::firstOrFail();
+
+        $this->actingAs($owner)->delete("/groups/shut/requests/{$request->id}")->assertRedirect();
+
+        $this->assertFalse($group->isMember($other));
+        $this->assertSame('rejected', $request->fresh()->status);
+    }
+
+    public function test_only_the_owner_can_answer_requests(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $other = User::factory()->create();
+        $group = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+        $group->members()->attach($admin->id, ['role' => 'admin']);
+
+        $this->actingAs($other)->post('/groups/shut/join');
+        $request = GroupJoinRequest::firstOrFail();
+
+        $this->actingAs($admin)->post("/groups/shut/requests/{$request->id}/approve")->assertForbidden();
+        $this->assertFalse($group->isMember($other));
+    }
+
+    public function test_a_request_can_be_taken_back(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $group = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($other)->post('/groups/shut/join');
+        $this->assertDatabaseCount('group_join_requests', 1);
+
+        $this->actingAs($other)->delete('/groups/shut/request')->assertRedirect();
+
+        $this->assertDatabaseCount('group_join_requests', 0);
+        $this->assertFalse($group->isMember($other));
     }
 
     public function test_joining_and_leaving_changes_the_membership(): void

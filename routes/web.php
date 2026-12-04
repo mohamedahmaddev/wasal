@@ -83,6 +83,9 @@ Route::middleware('auth')->group(function () {
     Route::post('groups/{group:slug}/members/{user}/role', [GroupController::class, 'setRole'])->name('groups.members.role');
     Route::delete('groups/{group:slug}/members/{user}', [GroupController::class, 'removeMember'])->name('groups.members.remove');
     Route::post('groups/{group:slug}/join', [GroupController::class, 'join'])->name('groups.join');
+    Route::delete('groups/{group:slug}/request', [GroupController::class, 'cancelRequest'])->name('groups.request.cancel');
+    Route::post('groups/{group:slug}/requests/{joinRequest}/approve', [GroupController::class, 'approve'])->name('groups.requests.approve');
+    Route::delete('groups/{group:slug}/requests/{joinRequest}', [GroupController::class, 'reject'])->name('groups.requests.reject');
     Route::post('groups/{group:slug}/leave', [GroupController::class, 'leave'])->name('groups.leave');
     Route::post('groups/{group:slug}/posts', [GroupController::class, 'post'])->middleware('throttle:20,1')->name('groups.posts.store');
 

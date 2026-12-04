@@ -24,6 +24,21 @@ class Group extends Model
         return $this->belongsToMany(User::class, 'group_members')->withPivot('role')->withTimestamps();
     }
 
+    public function joinRequests(): HasMany
+    {
+        return $this->hasMany(GroupJoinRequest::class);
+    }
+
+    /** A pending request from this person, if any. */
+    public function requestFrom(?User $user): ?GroupJoinRequest
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        return $this->joinRequests()->where('user_id', $user->getKey())->where('status', 'pending')->first();
+    }
+
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class)->latest();
