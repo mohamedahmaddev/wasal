@@ -178,6 +178,8 @@ function openPostMenu(btn) {
     };
 
     const copy = mk(@json(__('انسخ لينك البوست')), false);
+    const report = btn.dataset.reportUrl ? mk(@json(__('إبلاغ عن البوست')), false) : null;
+    if (report) report.style.color = '#fb7185';
     const save = mk(btn.dataset.saved === '1' ? @json(__('شيله من المحفوظات')) : @json(__('حفظ البوست')), false);
     const close = mk(@json(__('إلغاء')), true);
 
@@ -230,10 +232,104 @@ function openPostMenu(btn) {
     sheet.appendChild(h);
     sheet.appendChild(copy);
     sheet.appendChild(save);
+    if (report) {
+        report.addEventListener('click', function () { wrap.remove(); openReportSheet(btn.dataset.reportUrl); });
+        sheet.appendChild(report);
+    }
     sheet.appendChild(close);
     wrap.appendChild(sheet);
     document.body.appendChild(wrap);
 }
+
+// Reporting: pick a reason (and add details if wanted), sent in the background. Asking twice is refused.
+const REPORT_REASONS = @json(collect(\App\Models\Report::CATEGORIES)->map(fn ($l) => __($l)));
+function openReportSheet(url) {
+    if (document.getElementById('report-sheet')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'wd-backdrop';
+    wrap.id = 'report-sheet';
+    const sheet = document.createElement('div');
+    sheet.className = 'wd-sheet';
+    sheet.style.maxHeight = '85vh';
+    sheet.style.overflowY = 'auto';
+
+    const h = document.createElement('div');
+    h.className = 'font-bold';
+    h.style.cssText = 'margin:0 4px 6px';
+    h.textContent = @json(__('إبلاغ: إيه المشكلة؟'));
+    sheet.appendChild(h);
+
+    let chosen = '';
+    const list = document.createElement('div');
+    Object.keys(REPORT_REASONS).forEach(function (key) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.reason = key;
+        b.className = 'wd-btn';
+        b.style.cssText = 'width:100%;margin-top:6px;text-align:start';
+        b.textContent = REPORT_REASONS[key];
+        b.addEventListener('click', function () {
+            chosen = key;
+            list.querySelectorAll('button').forEach(function (x) { x.classList.toggle('primary', x === b); });
+        });
+        list.appendChild(b);
+    });
+    sheet.appendChild(list);
+
+    const ta = document.createElement('textarea');
+    ta.placeholder = @json(__('تفاصيل إضافية (اختياري)'));
+    ta.maxLength = 1000;
+    ta.rows = 2;
+    ta.style.cssText = 'width:100%;margin-top:10px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--text)';
+    sheet.appendChild(ta);
+
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'wd-btn primary';
+    send.style.cssText = 'width:100%;margin-top:10px';
+    send.textContent = @json(__('ابعت البلاغ'));
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'wd-btn';
+    cancel.style.cssText = 'width:100%;margin-top:6px';
+    cancel.textContent = @json(__('إلغاء'));
+
+    cancel.addEventListener('click', function () { wrap.remove(); });
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) wrap.remove(); });
+
+    send.addEventListener('click', async function () {
+        if (! chosen && ! ta.value.trim()) { wasalToast(@json(__('اختار سبب الأول.'))); return; }
+        send.disabled = true;
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': (document.querySelector('meta[name=csrf-token]') || {}).content || '',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({category: chosen || null, reason: ta.value.trim() || null}),
+            });
+            const data = await res.json().catch(function () { return {}; });
+            wasalToast(data.message || (res.ok ? @json(__('وصل البلاغ، هنراجعه. ✅')) : @json(__('مش قادر أبعت البلاغ.'))));
+            if (res.ok || res.status === 409) wrap.remove(); else send.disabled = false;
+        } catch (err) {
+            wasalToast(@json(__('مش قادر أبعت البلاغ.')));
+            send.disabled = false;
+        }
+    });
+
+    sheet.appendChild(send);
+    sheet.appendChild(cancel);
+    wrap.appendChild(sheet);
+    document.body.appendChild(wrap);
+}
+
+document.addEventListener('click', function (e) {
+    const rb = e.target.closest('[data-report-open]');
+    if (rb) { e.preventDefault(); openReportSheet(rb.dataset.reportUrl); return; }
+});
 
 document.addEventListener('click', function (e) {
     const btn = e.target.closest('[data-post-menu]');

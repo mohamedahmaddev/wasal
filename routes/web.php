@@ -107,6 +107,8 @@ Route::middleware('auth')->group(function () {
     Route::post('users/{user}/follow', [FollowController::class, 'toggle'])->name('users.follow')->middleware('throttle:30,1');
     Route::post('users/{user}/block', [BlockController::class, 'toggle'])->name('users.block');
     Route::post('users/{user}/report', [ReportController::class, 'store'])->name('users.report');
+    Route::post('posts/{post}/report', [ReportController::class, 'storePost'])->name('posts.report')->middleware('throttle:10,1');
+    Route::post('comments/{comment}/report', [ReportController::class, 'storeComment'])->name('comments.report')->middleware('throttle:10,1');
 
     Route::post('posts/{post}/repost', [PostController::class, 'repost'])->name('posts.repost')->middleware('throttle:30,1');
     Route::post('posts/{post}/save', [PostController::class, 'save'])->name('posts.save')->middleware('throttle:60,1');

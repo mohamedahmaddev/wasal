@@ -35,6 +35,7 @@
                     data-post-url="{{ route('posts.show', $post->original()) }}"
                     data-save-url="{{ route('posts.save', $post->original()) }}"
                     data-saved="{{ auth()->user()->savedPosts()->where('post_id', $post->original()->id)->exists() ? '1' : '0' }}"
+                    @if($post->original()->user_id !== auth()->id()) data-report-url="{{ route('posts.report', $post->original()) }}" @endif
                     data-author="{{ $post->original()->user->name }}"><x-icon name="more" :size="18"/></button>
         </div>
     </div>

@@ -20,6 +20,31 @@
                 <span class="text-xs muted" style="margin-inline-start:auto">{{ $report->created_at->diffForHumans() }}</span>
             </div>
 
+            @php $type = $report->targetType(); @endphp
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+                <span class="ab" style="cursor:default">
+                    <x-icon name="{{ $type === 'user' ? 'user' : ($type === 'post' ? 'image' : 'comment') }}" :size="14"/>
+                    {{ $type === 'user' ? __('حساب') : ($type === 'post' ? __('بوست') : __('تعليق')) }}
+                </span>
+                @if($report->categoryLabel())<span class="ab" style="cursor:default;color:#fb7185">{{ $report->categoryLabel() }}</span>@endif
+            </div>
+
+            @if($type !== 'user')
+                @php
+                    $content = $type === 'comment' ? $report->comment : $report->post;
+                    $link = $type === 'comment' ? ($report->comment?->post) : $report->post;
+                @endphp
+                <div class="text-sm" style="border-inline-start:3px solid #fb7185;padding:4px 10px;word-break:break-word">
+                    @if($content)
+                        {{ \Illuminate\Support\Str::limit($content->body ?: __('(مرفق وسائط أو صوت)'), 200) }}
+                        @if($link)<a href="{{ route('posts.show', $link) }}" class="ab mt-2" data-report-target><x-icon name="link" :size="14"/>{{ __('افتح المحتوى') }}</a>@endif
+                    @else
+                        <span class="muted">{{ __('المحتوى اتمسح.') }}</span>
+                        @if($report->snapshot)<div class="mt-1">{{ __('كان مكتوب:') }} {{ $report->snapshot }}</div>@endif
+                    @endif
+                </div>
+            @endif
+
             @if($report->reason)
                 <div class="text-sm" style="background:var(--soft);border-radius:14px;padding:10px 12px;word-break:break-word">{{ $report->reason }}</div>
             @endif

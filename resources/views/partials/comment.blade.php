@@ -18,6 +18,9 @@
             <button type="button" data-reply-btn data-parent="{{ $topId }}" @if($isReply) data-mention="{{ $comment->user->username }}" @endif class="font-bold hover:opacity-70" title="{{ __('رد') }}" aria-label="{{ __('رد على التعليق') }}" style="display:inline-flex;align-items:center;gap:4px"><x-icon name="reply" :size="14"/>{{ __('رد') }}</button>
         </div>
     </div>
+    @if(auth()->id() !== $comment->user_id)
+        <button type="button" data-report-open data-report-url="{{ route('comments.report', $comment) }}" class="muted hover:opacity-70" title="{{ __('إبلاغ') }}" aria-label="{{ __('إبلاغ عن التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none"><x-icon name="flag" :size="14"/></button>
+    @endif
     @if(auth()->id() === $comment->user_id || auth()->id() === $post->user_id)
         <form method="POST" action="{{ route('comments.destroy', $comment) }}" data-comment-delete data-confirm="{{ __('تمسح التعليق؟') }}" data-confirm-text="{{ __('مش هتقدر ترجّعه تاني.') }}">
             @csrf @method('DELETE')

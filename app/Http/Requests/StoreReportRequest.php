@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Report;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreReportRequest extends FormRequest
 {
@@ -15,7 +17,8 @@ class StoreReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reason' => ['nullable', 'string', 'max:1000'],
+            'category' => ['nullable', Rule::in(array_keys(Report::CATEGORIES))],
+            'reason' => ['nullable', 'string', 'max:1000', 'required_without:category'],
         ];
     }
 }

@@ -41,11 +41,7 @@
                                 <x-icon name="{{ $isBlocked ? 'check' : 'ban' }}" :size="20"/>
                             </button>
                         </form>
-                        <form method="POST" action="{{ route('users.report', $profileUser) }}" onsubmit="event.preventDefault(); this.reason.value = prompt('{{ __('سبب البلاغ؟') }}') || ''; if (this.reason.value !== '') this.submit();">
-                            @csrf
-                            <input type="hidden" name="reason">
-                            <button class="ib" title="{{ __('إبلاغ') }}"><x-icon name="flag" :size="20"/></button>
-                        </form>
+                        <button type="button" class="ib" title="{{ __('إبلاغ') }}" data-report-open data-report-url="{{ route('users.report', $profileUser) }}"><x-icon name="flag" :size="20"/></button>
                     @endif
                 </div>
             </div>
