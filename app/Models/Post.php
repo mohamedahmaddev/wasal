@@ -10,14 +10,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'group_id', 'page_id', 'body', 'image', 'repost_of_id', 'edited_at'])]
+#[Fillable(['user_id', 'group_id', 'page_id', 'body', 'image', 'repost_of_id', 'edited_at', 'pinned_at'])]
 class Post extends Model
 {
     use HasFactory;
 
     protected function casts(): array
     {
-        return ['edited_at' => 'datetime'];
+        return ['edited_at' => 'datetime', 'pinned_at' => 'datetime'];
     }
 
     public function user(): BelongsTo

@@ -6,9 +6,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'post_id', 'parent_id', 'body', 'audio'])]
+#[Fillable(['user_id', 'post_id', 'parent_id', 'body', 'audio', 'edited_at'])]
 class Comment extends Model
 {
+    protected function casts(): array
+    {
+        return ['edited_at' => 'datetime'];
+    }
+
     /** Body with clickable @names, safe for {!! !!} output. */
     public function linkedBody(): string
     {

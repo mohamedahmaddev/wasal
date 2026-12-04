@@ -21,7 +21,8 @@ class ProfileController extends Controller
             return view('profile.blocked', ['profileUser' => $user, 'iBlocked' => $me->hasBlocked($user)]);
         }
 
-        $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])->latest()->paginate(10);
+        $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+            ->orderByRaw('pinned_at is null')->orderByDesc('pinned_at')->latest()->paginate(10);
 
         return view('profile.show', [
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),

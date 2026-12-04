@@ -43,6 +43,26 @@ class PostController extends Controller
         return redirect()->route('posts.show', $post)->with('status', __('اتحفظ التعديل ✅'));
     }
 
+    /** Pin to the top of the author's profile; one pin at a time, pressing again unpins. */
+    public function pin(Request $request, Post $post): JsonResponse
+    {
+        Gate::authorize('pin', $post);
+
+        if ($post->pinned_at) {
+            $post->forceFill(['pinned_at' => null])->save();
+            $pinned = false;
+        } else {
+            Post::where('user_id', $post->user_id)->whereNotNull('pinned_at')->update(['pinned_at' => null]);
+            $post->forceFill(['pinned_at' => now()])->save();
+            $pinned = true;
+        }
+
+        return response()->json([
+            'pinned' => $pinned,
+            'message' => $pinned ? __('اتثبّت في أول بروفايلك 📌') : __('اتشال التثبيت.'),
+        ]);
+    }
+
     public function repost(Request $request, Post $post, PostService $posts): RedirectResponse|JsonResponse
     {
         $validated = $request->validate(['body' => ['nullable', 'string', 'max:500']]);

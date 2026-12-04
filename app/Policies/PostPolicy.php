@@ -16,4 +16,11 @@ class PostPolicy
     {
         return $user->id === $post->user_id;
     }
+
+    /** A pin is the author's choice, for their own original post on their own profile. */
+    public function pin(User $user, Post $post): bool
+    {
+        return $user->id === $post->user_id && $post->repost_of_id === null
+            && $post->group_id === null && $post->page_id === null;
+    }
 }

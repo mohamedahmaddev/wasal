@@ -11,6 +11,10 @@
         </a>
     @endif
 
+    @if($post->pinned_at && request()->routeIs('profile.show'))
+        <div class="mb-2 text-xs font-semibold flex items-center gap-1" style="color:var(--acc)" data-pinned-badge><x-icon name="pin" :size="14"/>{{ __('مثبّت') }}</div>
+    @endif
+
     <div class="flex items-center justify-between mb-3">
         <a href="{{ route('profile.show', $post->original()->user) }}" class="flex items-center gap-3 min-w-0">
             <img src="{{ $post->original()->user->avatarUrl() }}" class="w-11 h-11 rounded-full object-cover" alt="">
@@ -35,6 +39,7 @@
                     data-post-url="{{ route('posts.show', $post->original()) }}"
                     data-save-url="{{ route('posts.save', $post->original()) }}"
                     data-saved="{{ auth()->user()->savedPosts()->where('post_id', $post->original()->id)->exists() ? '1' : '0' }}"
+                    @if($post->user_id === auth()->id() && ! $post->repost_of_id && ! $post->group_id && ! $post->page_id) data-pin-url="{{ route('posts.pin', $post) }}" data-pinned="{{ $post->pinned_at ? '1' : '0' }}" @endif
                     @if($post->original()->user_id !== auth()->id()) data-report-url="{{ route('posts.report', $post->original()) }}" @endif
                     data-author="{{ $post->original()->user->name }}"><x-icon name="more" :size="18"/></button>
         </div>

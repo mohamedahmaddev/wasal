@@ -180,6 +180,7 @@ function openPostMenu(btn) {
     const copy = mk(@json(__('انسخ لينك البوست')), false);
     const report = btn.dataset.reportUrl ? mk(@json(__('إبلاغ عن البوست')), false) : null;
     if (report) report.style.color = '#fb7185';
+    const pin = btn.dataset.pinUrl ? mk(btn.dataset.pinned === '1' ? @json(__('إلغاء التثبيت')) : @json(__('تثبيت في البروفايل')), false) : null;
     const save = mk(btn.dataset.saved === '1' ? @json(__('شيله من المحفوظات')) : @json(__('حفظ البوست')), false);
     const close = mk(@json(__('إلغاء')), true);
 
@@ -232,6 +233,24 @@ function openPostMenu(btn) {
     sheet.appendChild(h);
     sheet.appendChild(copy);
     sheet.appendChild(save);
+    if (pin) {
+        pin.addEventListener('click', async function () {
+            pin.disabled = true;
+            try {
+                const res = await fetch(btn.dataset.pinUrl, {method: 'POST', headers: {
+                    'X-CSRF-TOKEN': (document.querySelector('meta[name=csrf-token]') || {}).content || '',
+                    'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}});
+                if (! res.ok) throw new Error('bad');
+                const data = await res.json();
+                wasalToast(data.message);
+                setTimeout(function () { location.reload(); }, 700);
+            } catch (err) {
+                wasalToast(@json(__('مش قادر أثبّت دلوقتي.')));
+            }
+            wrap.remove();
+        });
+        sheet.appendChild(pin);
+    }
     if (report) {
         report.addEventListener('click', function () { wrap.remove(); openReportSheet(btn.dataset.reportUrl); });
         sheet.appendChild(report);
@@ -613,6 +632,55 @@ function wasalToast(msg) {
     host.appendChild(el);
     setTimeout(function () { el.remove(); }, 2600);
 }
+
+// Edit your own comment in place: the text turns into a box, Enter saves, Esc cancels.
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-comment-edit]');
+    if (! btn) return;
+    const row = btn.closest('[data-comment-id]');
+    const textEl = row && row.querySelector('[data-comment-text]');
+    if (! textEl || row.querySelector('[data-comment-editor]')) return;
+
+    const input = document.createElement('input');
+    input.setAttribute('data-comment-editor', '');
+    input.maxLength = 1000;
+    input.value = btn.dataset.body;
+    input.className = 'text-sm';
+    input.style.cssText = 'width:100%;border-radius:999px;margin-top:4px';
+    const old = textEl.innerHTML;
+    textEl.style.display = 'none';
+    textEl.after(input);
+    input.focus();
+
+    const close = function () { input.remove(); textEl.style.display = ''; };
+    const save = async function () {
+        const v = input.value.trim();
+        if (! v || v === btn.dataset.body) { close(); return; }
+        input.disabled = true;
+        try {
+            const res = await fetch(btn.dataset.url, {method: 'PUT', headers: {
+                'X-CSRF-TOKEN': (document.querySelector('meta[name=csrf-token]') || {}).content || '',
+                'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'Content-Type': 'application/json'},
+                body: JSON.stringify({body: v})});
+            if (! res.ok) throw new Error('bad');
+            const data = await res.json();
+            textEl.innerHTML = data.html;
+            btn.dataset.body = data.body;
+            const mark = row.querySelector('[data-edited-mark]');
+            if (mark) mark.textContent = ' · ' + @json(__('معدّل'));
+            wasalToast(data.message);
+            close();
+        } catch (err) {
+            textEl.innerHTML = old;
+            wasalToast(@json(__('مش قادر أحفظ التعديل.')));
+            close();
+        }
+    };
+    input.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); save(); }
+        if (ev.key === 'Escape') close();
+    });
+});
 
 // "رد": open the reply box under the top comment, naming the person when answering a reply.
 document.addEventListener('click', function (e) {

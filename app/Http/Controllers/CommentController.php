@@ -61,6 +61,22 @@ class CommentController extends Controller
         return back();
     }
 
+    public function update(Request $request, Comment $comment): JsonResponse
+    {
+        Gate::authorize('update', $comment);
+        abort_if($comment->audio, 422);
+
+        $body = $request->validate(['body' => ['required', 'string', 'max:1000']])['body'];
+
+        $comment->forceFill(['body' => $body, 'edited_at' => now()])->save();
+
+        return response()->json([
+            'html' => $comment->linkedBody(),
+            'body' => $comment->body,
+            'message' => __('اتحفظ التعديل ✅'),
+        ]);
+    }
+
     public function destroy(Request $request, Comment $comment): RedirectResponse|JsonResponse
     {
         Gate::authorize('delete', $comment);
