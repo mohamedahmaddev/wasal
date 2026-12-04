@@ -27,11 +27,7 @@ class SendSocialNotification implements ShouldQueue
                 __(':name عمل لايك للبوست بتاعك ❤️', ['name' => $event->actor->name]),
                 route('posts.show', $event->post, false),
             ),
-            $event instanceof CommentPosted => $this->notify(
-                $event->comment->post->user, $event->actor,
-                __(':name علّق على البوست بتاعك 💬', ['name' => $event->actor->name]),
-                route('posts.show', $event->comment->post, false),
-            ),
+            $event instanceof CommentPosted => $this->comment($event),
             $event instanceof PostReposted => $this->notify(
                 $event->post->user, $event->actor,
                 __(':name عمل ريبوست للبوست بتاعك 🔁', ['name' => $event->actor->name]),
@@ -43,6 +39,22 @@ class SendSocialNotification implements ShouldQueue
                 route('profile.show', $event->follower, false),
             ),
         };
+    }
+
+    private function comment(CommentPosted $event): void
+    {
+        $comment = $event->comment;
+        $url = route('posts.show', $comment->post, false);
+        $parentAuthor = $comment->parent?->user;
+
+        if ($parentAuthor) {
+            $this->notify($parentAuthor, $event->actor, __(':name رد على تعليقك 💬', ['name' => $event->actor->name]), $url);
+        }
+
+        // The post's owner hears about the comment, unless the reply already told them.
+        if (! $parentAuthor || $parentAuthor->id !== $comment->post->user_id) {
+            $this->notify($comment->post->user, $event->actor, __(':name علّق على البوست بتاعك 💬', ['name' => $event->actor->name]), $url);
+        }
     }
 
     private function notify(User $owner, User $actor, string $message, string $url): void

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'post_id', 'body', 'audio'])]
+#[Fillable(['user_id', 'post_id', 'parent_id', 'body', 'audio'])]
 class Comment extends Model
 {
     /** Body with clickable @names, safe for {!! !!} output. */
@@ -23,6 +23,11 @@ class Comment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
     }
 
     public function post(): BelongsTo

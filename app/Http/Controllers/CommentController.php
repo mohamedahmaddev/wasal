@@ -21,9 +21,27 @@ class CommentController extends Controller
 
         $audio = $request->file('audio');
 
+        $parent = null;
+        $body = $audio ? null : ($validated['body'] ?? null);
+
+        if (! empty($validated['parent_id'])) {
+            $target = Comment::with('user')->findOrFail($validated['parent_id']);
+            abort_unless($target->post_id === $post->id, 422);
+
+            // Replies stay one level deep: answering a reply threads under the top comment
+            // and names the person who was answered.
+            $parent = $target->parent_id ? Comment::findOrFail($target->parent_id) : $target;
+
+            if ($target->parent_id && $body && $target->user_id !== $request->user()->id
+                && ! str_contains($body, '@'.$target->user->username)) {
+                $body = '@'.$target->user->username.' '.$body;
+            }
+        }
+
         $comment = $post->comments()->create([
             'user_id' => $request->user()->id,
-            'body' => $audio ? null : ($validated['body'] ?? null),
+            'parent_id' => $parent?->id,
+            'body' => $body,
             'audio' => app(MediaService::class)->store($audio, 'comments'),
         ]);
 
@@ -34,7 +52,7 @@ class CommentController extends Controller
         // into the list, so the page never reloads.
         if ($request->wantsJson()) {
             return response()->json([
-                'html' => view('partials.comment', ['comment' => $comment, 'post' => $post])->render(),
+                'html' => view('partials.comment', ['comment' => $comment, 'post' => $post, 'isReply' => (bool) $parent])->render(),
                 'id' => $comment->id,
                 'count' => $post->comments()->count(),
             ]);
@@ -49,6 +67,8 @@ class CommentController extends Controller
 
         $post = $comment->post;
 
+        // Replies go with their comment, one by one so a voice reply loses its file too.
+        Comment::where('parent_id', $comment->id)->get()->each->delete();
         $comment->delete();
 
         if ($post) {

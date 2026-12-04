@@ -53,7 +53,7 @@
         </form>
         <a href="{{ route('posts.show', $post->original()) }}" class="ab"><x-icon name="comment" :size="18"/><span class="ccount">{{ $post->original()->comments->count() }}</span></a>
         @if(auth()->id() !== $post->original()->user_id)
-            @php($mine = $post->original()->reposts->contains('user_id', auth()->id()))
+            @php $mine = $post->original()->reposts->contains('user_id', auth()->id()); @endphp
             <form method="POST" action="{{ route('posts.repost', $post->original()) }}" data-repost data-repost-caption="{{ $mine ? '0' : '1' }}" title="{{ $mine ? __('إلغاء الريبوست') : __('ريبوست') }}">
                 @csrf
                 <input type="hidden" name="body" value="">
@@ -65,8 +65,13 @@
     </div>
 
     <div class="mt-4 space-y-2">
-        @foreach((($showAll ?? false) ? $post->original()->comments : $post->original()->comments->take(3)) as $comment)
-            @include('partials.comment', ['comment' => $comment, 'post' => $post->original()])
+        @php
+            $allComments = $post->original()->comments;
+            $replies = $allComments->whereNotNull('parent_id')->sortBy('created_at')->groupBy('parent_id');
+            $topComments = $allComments->whereNull('parent_id');
+        @endphp
+        @foreach((($showAll ?? false) ? $topComments : $topComments->take(3)) as $comment)
+            @include('partials.comment', ['comment' => $comment, 'post' => $post->original(), 'replies' => $replies])
         @endforeach
         <form method="POST" action="{{ route('posts.comments.store', $post->original()) }}" data-comment class="flex gap-2 items-center">
             @csrf

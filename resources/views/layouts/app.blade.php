@@ -509,6 +509,19 @@ function wasalToast(msg) {
     setTimeout(function () { el.remove(); }, 2600);
 }
 
+// "رد": open the reply box under the top comment, naming the person when answering a reply.
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-reply-btn]');
+    if (! btn) return;
+    const wrap = btn.closest('[data-comment-id]:not([data-is-reply])');
+    const form = wrap && wrap.querySelector('[data-reply-form]');
+    if (! form) return;
+    form.hidden = false;
+    const input = form.querySelector('[name=body]');
+    if (btn.dataset.mention && ! input.value.trim()) input.value = '@' + btn.dataset.mention + ' ';
+    input.focus();
+});
+
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     const d = f.dataset;
@@ -675,12 +688,14 @@ document.addEventListener('submit', async function (e) {
     if (d.comment !== undefined) {
         const input = f.querySelector('[name=body]');
         if (! input.value.trim()) return;
+        const isReplyForm = d.replyForm !== undefined;
         try {
             const res = await ajaxPost(f);
             if (res.ok) {
                 const data = await res.json();
                 f.insertAdjacentHTML('beforebegin', data.html);
                 input.value = '';
+                if (isReplyForm) f.hidden = true;
                 const article = f.closest('article');
                 setCount(article && article.querySelector('.ccount'), data.count);
             } else {
