@@ -12,6 +12,7 @@
                 <span class="text-xs" id="presence" style="color:{{ $partner->isOnline() ? '#34d399' : 'var(--muted)' }}">{{ $presence }}</span>
             @endif
             <span class="text-xs hidden" id="typing" style="color:var(--acc)">{{ __('بيكتب...') }}</span>
+            <span class="text-xs hidden" id="recording" style="color:var(--acc)">{{ __('بيسجل ريكورد الآن...') }}</span>
         </a>
     </div>
 
@@ -883,9 +884,11 @@
                 voiceAudio.src = URL.createObjectURL(voiceBlob);
                 preview.classList.remove('hidden');
                 mic.classList.remove('rec');
+                if (window.wasalRecording) window.wasalRecording(false);
             };
             recorder.start();
             mic.classList.add('rec');
+            if (window.wasalRecording) window.wasalRecording(true);
         } catch (e) {
             const name = (e && e.name) || '';
             alert(name === 'NotAllowedError' || name === 'SecurityError'
@@ -944,6 +947,22 @@ function startTyping() {
             if (presence) presence.classList.remove('hidden');
         }, 3500);
     });
+
+    const recBox = document.getElementById('recording');
+    let recTimer = null;
+    chan.bind('client-recording', function (payload) {
+        if (! recBox) return;
+        const on = ! payload || payload.on !== false;
+        recBox.classList.toggle('hidden', ! on);
+        if (presence) presence.classList.toggle('hidden', on);
+        clearTimeout(recTimer);
+        if (on) recTimer = setTimeout(function () { recBox.classList.add('hidden'); if (presence) presence.classList.remove('hidden'); }, 90000);
+    });
+
+    // The recorder announces itself on the same channel.
+    window.wasalRecording = function (on) {
+        try { chan.trigger('client-recording', {on: !! on}); } catch (e) {}
+    };
 
     const input = document.querySelector('input[name=body]');
     if (! input) return;
