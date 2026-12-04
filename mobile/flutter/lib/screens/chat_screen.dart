@@ -201,6 +201,55 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// Emoji sheet: inserts at the caret so a half-written message is kept.
+  void _openEmoji() {
+    const emojis = [
+      '😀','😄','😁','😅','😂','🤣','😊','😍','😘','😎','🤩','🥳',
+      '😢','😭','😡','🤔','🙈','😴','🤗','🤝','👍','👎','👏','🙏',
+      '💪','✌️','👌','🤙','🫶','❤️','🧡','💛','💚','💙','💜','🖤',
+      '💔','💯','🔥','✨','🎉','🎈','🌹','🌸','☀️','🌙','⭐','⚡',
+      '🍵','☕','🍰','🍕','🌮','🍉','🍎','⚽','🎮','🎵','📷','💻',
+      '📌','✅','❌','⏰','🚀','💡','🎁','🥰','😇','😉','🙃','😌',
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final scheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: GridView.count(
+              crossAxisCount: 8,
+              shrinkWrap: true,
+              children: [
+                for (final e in emojis)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      final sel = _input.selection;
+                      final text = _input.text;
+                      final at = sel.isValid ? sel.start : text.length;
+                      final end = sel.isValid ? sel.end : text.length;
+                      _input.value = TextEditingValue(
+                        text: text.replaceRange(at, end, e),
+                        selection: TextSelection.collapsed(offset: at + e.length),
+                      );
+                      Navigator.of(sheetContext).pop();
+                    },
+                    child: Center(
+                      child: Text(e, style: TextStyle(fontSize: 24, color: scheme.onSurface)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _toggleRecord() async {
     final state = AppScope.of(context);
     final t = T(state.lang);
@@ -452,6 +501,11 @@ class _ChatScreenState extends State<ChatScreen> {
                     onPressed: _sendImage,
                     icon: const Icon(Icons.image_outlined),
                     tooltip: t('addPhoto'),
+                  ),
+                  IconButton(
+                    onPressed: _openEmoji,
+                    icon: const Icon(Icons.emoji_emotions_outlined),
+                    tooltip: t('emoji'),
                   ),
                   IconButton(
                     onPressed: _toggleRecord,
