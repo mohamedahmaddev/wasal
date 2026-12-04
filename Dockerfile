@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libpng-dev libjpeg62-turbo-dev libwebp-dev libonig-dev libxml2-dev libzip-dev libsqlite3-dev pkg-config unzip \
         nginx gettext-base libpq-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install pdo_sqlite pdo_pgsql pgsql mbstring gd zip pcntl opcache \
+    && docker-php-ext-install pdo_sqlite pdo_pgsql pgsql mbstring gd zip pcntl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
