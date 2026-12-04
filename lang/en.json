@@ -211,5 +211,8 @@
     "البوستات اللي حفظتها من قايمة البوست، بترتيب آخر حفظ.": "Posts you saved from the post menu, newest save first.",
     "مفيش حاجة محفوظة لسه. افتح قايمة أي بوست واضغط «حفظ البوست».": "Nothing saved yet. Open any post menu and tap Save post.",
     "بيكتب...": "typing...",
-    "بيسجل ريكورد الآن...": "recording a voice note..."
+    "بيسجل ريكورد الآن...": "recording a voice note...",
+    "أصوات التنبيه": "notification sounds",
+    "أصوات التنبيه مفتوحة": "notification sounds on",
+    "أصوات التنبيه مقفولة": "notification sounds off"
 }
