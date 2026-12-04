@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Data\SendMessageData;
+use App\Events\MessageSent;
+use App\Events\MessagesRead;
+use App\Http\Controllers\Controller;
+use App\Models\Message;
+use App\Models\User;
+use App\Notifications\SocialActivity;
+use App\Repositories\Contracts\MessageRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\ChatService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/** Notifications and direct messages for the mobile app. */
+class InboxController extends Controller
+{
+    public function __construct(private MessageRepositoryInterface $messages, private UserRepositoryInterface $users) {}
+
+    public static function message(Message $m, User $me): array
+    {
+        $deleted = (bool) $m->deleted_at;
+
+        return [
+            'id' => $m->id,
+            'mine' => $m->sender_id === $me->id,
+            'kind' => $m->kind,
+            'body' => $deleted ? null : $m->body,
+            'image' => $deleted ? null : $m->imageUrl(),
+            'audio' => $deleted ? null : $m->audioUrl(),
+            'deleted' => $deleted,
+            'edited' => (bool) $m->edited_at && ! $deleted,
+            'read' => (bool) $m->read_at,
+            'reply_to_id' => $m->reply_to_id,
+            'client_id' => $m->client_id,
+            'reactions' => $m->relationLoaded('reactions') ? $m->reactions->map(fn ($r) => ['user_id' => $r->user_id, 'emoji' => $r->emoji])->values() : [],
+            'created_at' => $m->created_at?->toIso8601String(),
+            'updated_at' => $m->updated_at?->toIso8601String(),
+        ];
+    }
+
+    public function counts(Request $request): JsonResponse
+    {
+        $me = $request->user();
+
+        return response()->json(['messages' => $this->messages->unreadCountFor($me), 'notifications' => $me->unreadNotifications()->count()]);
+    }
+
+    public function notifications(Request $request): JsonResponse
+    {
+        $p = $request->user()->notifications()->paginate(20);
+
+        return response()->json([
+            'data' => $p->getCollection()->map(fn ($n) => [
+                'id' => $n->id,
+                'message' => $n->data['message'] ?? '',
+                'url' => $n->data['url'] ?? null,
+                'read' => $n->read_at !== null,
+                'created_at' => $n->created_at?->toIso8601String(),
+            ])->values(),
+            'page' => $p->currentPage(),
+            'has_more' => $p->hasMorePages(),
+        ]);
+    }
+
+    public function readAllNotifications(Request $request): JsonResponse
+    {
+        $request->user()->unreadNotifications->markAsRead();
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function conversations(Request $request): JsonResponse
+    {
+        $me = $request->user();
+
+        $rows = $this->users->byIds($this->messages->partnerIds($me)->all())
+            ->map(fn (User $u) => ['partner' => $u, 'last' => $this->messages->lastBetween($me, $u), 'unread' => $this->messages->unreadFrom($u, $me)])
+            ->sortByDesc(fn ($c) => $c['last']?->created_at)
+            ->values();
+
+        return response()->json(['data' => $rows->map(fn ($c) => [
+            'partner' => ContentController::user($c['partner']),
+            'last' => $c['last'] ? ['snippet' => $c['last']->snippet(), 'mine' => $c['last']->sender_id === $me->id, 'at' => $c['last']->created_at?->toIso8601String()] : null,
+            'unread' => $c['unread'],
+        ])->values()]);
+    }
+
+    public function messages(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 404);
+        abort_if(! $me->canMessage($user) && ! $this->messages->hasConversation($me, $user), 403);
+
+        if ($this->messages->markRead($user, $me) > 0) {
+            try {
+                MessagesRead::dispatch($user->id, $me->id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        $after = (int) $request->query('after', 0);
+        $rows = $after > 0 ? $this->messages->after($me, $user, $after) : $this->messages->conversation($me, $user);
+        $rows->loadMissing('reactions');
+
+        return response()->json(['data' => $rows->map(fn ($m) => self::message($m, $me))->values()]);
+    }
+
+    public function send(Request $request, User $user, ChatService $chat): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 404);
+        abort_unless($me->canMessage($user), 403);
+
+        $v = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+            'client_id' => ['nullable', 'string', 'max:40'],
+            'reply_to_id' => ['nullable', 'integer'],
+        ]);
+
+        $data = new SendMessageData($v['body'], null, null, 'text', $v['client_id'] ?? null, isset($v['reply_to_id']) ? (int) $v['reply_to_id'] : null);
+        $message = $data->clientId
+            ? ($chat->byClientId($me, $data->clientId) ?? $chat->send($me, $user, $data))
+            : $chat->send($me, $user, $data);
+
+        if ($message->wasRecentlyCreated) {
+            $url = route('chat.show', $me, false);
+            $already = $user->unreadNotifications()->get()->contains(fn ($n) => ($n->data['url'] ?? null) === $url);
+            if (! $already) {
+                $user->notify(new SocialActivity(message: __(':name بعتلك رسالة 💬', ['name' => $me->name]), url: $url));
+            }
+        }
+
+        return response()->json(['data' => self::message($message->loadMissing('reactions'), $me)], 201);
+    }
+
+    public function edit(Request $request, User $user, Message $message): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($message->sender_id === $me->id && $message->receiver_id === $user->id, 404);
+        abort_if($message->deleted_at !== null || $message->kind !== 'text' || $message->audio, 422);
+
+        $body = trim($request->validate(['body' => ['required', 'string', 'max:2000']])['body']);
+        abort_if($body === '', 422);
+
+        if ($body !== (string) $message->body) {
+            $message->forceFill(['body' => $body, 'edited_at' => now()])->save();
+            $message->touch();
+        }
+
+        try {
+            MessageSent::dispatch($message);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return response()->json(['data' => self::message($message->loadMissing('reactions'), $me)]);
+    }
+}

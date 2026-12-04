@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ContentController;
+use App\Http\Controllers\Api\V1\InboxController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,4 +16,36 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('posts/{post}', [PostController::class, 'show'])->name('api.posts.show');
     Route::get('users/{user:username}', [UserController::class, 'show'])->name('api.users.show');
     Route::get('users/{user:username}/posts', [UserController::class, 'posts'])->name('api.users.posts');
+});
+
+/*
+ * Mobile API v1 (bearer tokens). Same rules as the website: blocks, privacy and policies all apply.
+ */
+Route::prefix('v1')->group(function () {
+    Route::get('auth/challenge', [AuthController::class, 'challenge'])->middleware('throttle:30,1');
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+    Route::middleware(['api.token', 'throttle:120,1'])->group(function () {
+        Route::get('me', [AuthController::class, 'me']);
+        Route::post('auth/logout', [AuthController::class, 'logout']);
+
+        Route::get('feed', [ContentController::class, 'feed']);
+        Route::get('explore', [ContentController::class, 'explore']);
+        Route::post('posts', [ContentController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('posts/{post}', [ContentController::class, 'show'])->whereNumber('post');
+        Route::post('posts/{post}/like', [ContentController::class, 'like'])->whereNumber('post');
+        Route::get('posts/{post}/comments', [ContentController::class, 'comments'])->whereNumber('post');
+        Route::post('posts/{post}/comments', [ContentController::class, 'storeComment'])->whereNumber('post')->middleware('throttle:30,1');
+        Route::get('users/{user:username}', [ContentController::class, 'profile']);
+        Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
+        Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);
+
+        Route::get('counts', [InboxController::class, 'counts']);
+        Route::get('notifications', [InboxController::class, 'notifications']);
+        Route::post('notifications/read', [InboxController::class, 'readAllNotifications']);
+        Route::get('chats', [InboxController::class, 'conversations']);
+        Route::get('chats/{user:username}/messages', [InboxController::class, 'messages']);
+        Route::post('chats/{user:username}/messages', [InboxController::class, 'send'])->middleware('throttle:30,1');
+        Route::put('chats/{user:username}/messages/{message}', [InboxController::class, 'edit'])->whereNumber('message')->middleware('throttle:30,1');
+    });
 });
