@@ -426,8 +426,15 @@ class _CommentNode extends StatelessWidget {
                       if (comment.replyTo != null && comment.replyTo!.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 2),
-                          child: Text('↩ @${comment.replyTo}',
-                              style: TextStyle(fontSize: 11, color: scheme.primary, fontWeight: FontWeight.w600)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.subdirectory_arrow_left_rounded, size: 12, color: scheme.primary),
+                              const SizedBox(width: 3),
+                              Text('@${comment.replyTo}',
+                                  style: TextStyle(fontSize: 11, color: scheme.primary, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
                         ),
                       const SizedBox(height: 2),
                       Text(comment.body, style: const TextStyle(fontSize: 14, height: 1.45)),

@@ -158,21 +158,43 @@ class _DemoApi extends ApiClient {
       );
 
   @override
+  Future<Post> post(int id) async => (await feed()).posts.first;
+
+  @override
   Future<List<Comment>> comments(int postId) async => [
         Comment(
           id: 1,
           postId: postId,
-          body: 'جامد جدًا',
+          body: 'جامد جدًا، الشات بقى أسرع بكتير',
           author: _sara,
-          createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+          createdAt: DateTime.now().subtract(const Duration(minutes: 9)),
         ),
         Comment(
           id: 2,
           postId: postId,
-          body: 'تسلم!',
+          body: 'تسلم! لسه بشتغل على الإشعارات',
           author: _me,
           parentId: 1,
-          createdAt: DateTime.now().subtract(const Duration(minutes: 4)),
+          replyTo: 'sara_ahmed',
+          createdAt: DateTime.now().subtract(const Duration(minutes: 7)),
+        ),
+        Comment(
+          id: 3,
+          postId: postId,
+          body: 'مستنية أشوفها',
+          author: _sara,
+          parentId: 2,
+          replyTo: 'mohamed',
+          createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+        ),
+        Comment(
+          id: 4,
+          postId: postId,
+          body: 'وأنا كمان',
+          author: _ali,
+          parentId: 3,
+          replyTo: 'sara_ahmed',
+          createdAt: DateTime.now().subtract(const Duration(minutes: 3)),
         ),
       ];
 
@@ -261,6 +283,16 @@ void main() {
     await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/06-profile.png'));
+  });
+
+  testWidgets('post thread snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.textContaining('أول بوست').first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/09-post.png'));
   });
 
   testWidgets('english login snapshot', (tester) async {
