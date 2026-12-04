@@ -29,6 +29,24 @@ class MessageRepository implements MessageRepositoryInterface
         return $this->between($a, $b)->with(['sender', 'reactions', 'replyTo'])->oldest('id')->limit($limit)->get();
     }
 
+    /**
+     * The newest $limit messages, oldest first, plus whether older ones exist.
+     * Keeps the first paint small so a chat opens without waiting on history.
+     *
+     * @return array{0: Collection, 1: bool}
+     */
+    public function conversationPage(User $a, User $b, int $limit = 30, ?int $beforeId = null): array
+    {
+        $q = $this->between($a, $b)->with(['sender', 'reactions', 'replyTo']);
+        if ($beforeId) {
+            $q->where('id', '<', $beforeId);
+        }
+        $rows = $q->latest('id')->limit($limit + 1)->get();
+        $hasMore = $rows->count() > $limit;
+
+        return [$rows->take($limit)->reverse()->values(), $hasMore];
+    }
+
     public function after(User $a, User $b, int $afterId): Collection
     {
         return $this->between($a, $b)->with(['sender', 'reactions', 'replyTo'])->where('id', '>', $afterId)->oldest('id')->get();

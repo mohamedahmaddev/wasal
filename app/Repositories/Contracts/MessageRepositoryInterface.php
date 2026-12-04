@@ -11,6 +11,8 @@ interface MessageRepositoryInterface
     /** @param array<string, mixed> $attributes */
     public function create(array $attributes): Message;
 
+    public function conversationPage(User $a, User $b, int $limit = 30, ?int $beforeId = null): array;
+
     public function conversation(User $a, User $b, int $limit = 200): Collection;
 
     public function after(User $a, User $b, int $afterId): Collection;

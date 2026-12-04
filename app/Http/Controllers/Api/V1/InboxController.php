@@ -113,10 +113,21 @@ class InboxController extends Controller
         }
 
         $after = (int) $request->query('after', 0);
-        $rows = $after > 0 ? $this->messages->after($me, $user, $after) : $this->messages->conversation($me, $user);
+        $before = (int) $request->query('before', 0);
+        $limit = min(60, max(10, (int) $request->query('limit', 30)));
+
+        $hasMore = false;
+        if ($after > 0) {
+            $rows = $this->messages->after($me, $user, $after);
+        } else {
+            [$rows, $hasMore] = $this->messages->conversationPage($me, $user, $limit, $before > 0 ? $before : null);
+        }
         $rows->loadMissing(['reactions', 'replyTo']);
 
-        return response()->json(['data' => $rows->map(fn ($m) => self::message($m, $me))->values()]);
+        return response()->json([
+            'data' => $rows->map(fn ($m) => self::message($m, $me))->values(),
+            'has_more' => $hasMore,
+        ]);
     }
 
     public function send(Request $request, User $user, ChatService $chat): JsonResponse
