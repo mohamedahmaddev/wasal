@@ -186,7 +186,7 @@ class GroupController extends Controller
         return view('groups.edit', ['group' => $group]);
     }
 
-    public function update(Request $request, Group $group): RedirectResponse
+    public function update(Request $request, Group $group, MediaService $media): RedirectResponse
     {
         abort_unless($group->isOwner($request->user()), 403);
 
@@ -194,9 +194,18 @@ class GroupController extends Controller
             'name' => ['required', 'string', 'min:3', 'max:60'],
             'description' => ['nullable', 'string', 'max:300'],
             'privacy' => ['required', 'in:public,private'],
-        ]);
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:12288'],
+        ], [], ['cover' => __('صورة الغلاف')]);
 
+        unset($data['cover']);
         $group->update($data);
+
+        // The cover is stored as the 16:9 band the group page shows.
+        if ($request->hasFile('cover')) {
+            $old = $group->cover;
+            $group->forceFill(['cover' => $media->store($request->file('cover'), 'covers', MediaService::COVER_RATIO)])->save();
+            $media->delete($old);
+        }
 
         return redirect()->route('groups.show', $group)->with('status', __('اتحفظت تعديلات الجروب ✅'));
     }

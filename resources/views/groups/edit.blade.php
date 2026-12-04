@@ -4,9 +4,21 @@
 <div class="glass p-5 max-w-xl mx-auto space-y-5">
     <h1 class="font-bold text-lg flex items-center gap-2"><x-icon name="edit" :size="20"/>{{ __('تعديل الجروب') }}</h1>
 
-    <form method="POST" action="{{ route('groups.update', $group) }}" class="space-y-4">
+    <form method="POST" action="{{ route('groups.update', $group) }}" enctype="multipart/form-data" class="space-y-4">
         @csrf
         @method('PUT')
+
+        <div>
+            <label class="text-sm muted block mb-1" for="g-cover">{{ __('صورة الغلاف') }}</label>
+            @if($group->coverUrl())
+                <div class="rounded-2xl overflow-hidden mb-2" style="height:120px">
+                    <img src="{{ $group->coverUrl() }}" alt="" class="w-full h-full object-cover">
+                </div>
+            @endif
+            <input id="g-cover" name="cover" type="file" accept="image/*" class="w-full text-sm">
+            <div class="text-xs muted mt-1">{{ __('هتتقص تلقائيًا على شكل شريط عريض (16:9).') }}</div>
+            @error('cover')<div class="text-xs mt-1" style="color:#fb7185">{{ $message }}</div>@enderror
+        </div>
 
         <div>
             <label class="text-sm muted block mb-1" for="g-name">{{ __('اسم الجروب') }}</label>

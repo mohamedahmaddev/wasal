@@ -3,6 +3,11 @@
 @section('content')
 <div class="space-y-5">
     <div class="glass p-5">
+        @if($page->coverUrl())
+            <div class="rounded-2xl overflow-hidden mb-4" style="height:180px">
+                <img src="{{ $page->coverUrl() }}" alt="" class="w-full h-full object-cover">
+            </div>
+        @endif
         <div class="flex items-center gap-3">
             <span class="grad rounded-2xl flex items-center justify-center shrink-0" style="width:56px;height:56px"><x-icon name="flag" :size="26"/></span>
             <div class="min-w-0 flex-1">

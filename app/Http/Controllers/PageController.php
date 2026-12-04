@@ -116,7 +116,7 @@ class PageController extends Controller
         return view('pages_/edit', ['page' => $page, 'categories' => Page::CATEGORIES]);
     }
 
-    public function update(Request $request, Page $page): RedirectResponse
+    public function update(Request $request, Page $page, MediaService $media): RedirectResponse
     {
         abort_unless($page->isOwner($request->user()), 403);
 
@@ -124,9 +124,17 @@ class PageController extends Controller
             'name' => ['required', 'string', 'min:3', 'max:60'],
             'category' => ['required', 'in:'.implode(',', Page::CATEGORIES)],
             'about' => ['nullable', 'string', 'max:300'],
-        ]);
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:12288'],
+        ], [], ['cover' => __('صورة الغلاف')]);
 
+        unset($data['cover']);
         $page->update($data);
+
+        if ($request->hasFile('cover')) {
+            $old = $page->cover;
+            $page->forceFill(['cover' => $media->store($request->file('cover'), 'covers', MediaService::COVER_RATIO)])->save();
+            $media->delete($old);
+        }
 
         return redirect()->route('pages.show', $page)->with('status', __('اتحفظت تعديلات الصفحة ✅'));
     }

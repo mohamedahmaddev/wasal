@@ -44,6 +44,11 @@ class Group extends Model
         return $this->hasMany(Post::class)->latest();
     }
 
+    public function coverUrl(): ?string
+    {
+        return $this->cover ? \App\Services\MediaService::urlFor($this->cover) : null;
+    }
+
     public function isMember(?User $user): bool
     {
         return $user !== null && $this->members()->whereKey($user->getKey())->exists();
