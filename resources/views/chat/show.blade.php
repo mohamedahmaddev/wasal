@@ -922,7 +922,7 @@
 <script>
 // "Typing" is a whisper on a channel only the two sides may join, so it costs
 // no request and no database row. If the socket is down nothing happens.
-(function () {
+function startTyping() {
     const ME = @json(auth()->id());
     const THEM = @json($partner->id);
     const api = window.wasal;
@@ -955,6 +955,10 @@
         last = now;
         try { chan.trigger('client-typing', {id: ME}); } catch (e) {}
     });
-})();
+}
+
+// The socket partial is included after the page body, so wait for it.
+if (window.wasal) startTyping();
+else document.addEventListener('DOMContentLoaded', startTyping);
 </script>
 @endonce
