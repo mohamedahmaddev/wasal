@@ -102,7 +102,11 @@ class ApiClient {
     return Author.fromJson(Map<String, dynamic>.from(body['user'] as Map));
   }
 
-  Future<Author> me() async => Author.fromJson(Map<String, dynamic>.from(await _get('/me') as Map));
+  Future<Author> me() async {
+    final body = Map<String, dynamic>.from(await _get('/me') as Map);
+    final user = body['data'] is Map ? Map<String, dynamic>.from(body['data'] as Map) : body;
+    return Author.fromJson(user);
+  }
 
   Future<void> logout() async {
     try {
