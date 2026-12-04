@@ -29,6 +29,12 @@ class NotificationController extends Controller
 
         $url = (string) ($found->data['url'] ?? '');
 
+        // Older notifications stored a full link with a host; keep the path and
+        // drop the host, so a link written on one domain still lands here.
+        if (preg_match('#^https?://[^/]+(/.*)$#', $url, $m)) {
+            $url = $m[1];
+        }
+
         // Only ever send the reader to a path on this site.
         if ($url === '' || ! str_starts_with($url, '/')) {
             return redirect()->route('notifications');

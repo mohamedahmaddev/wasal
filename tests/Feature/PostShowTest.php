@@ -51,8 +51,15 @@ class PostShowTest extends TestCase
         $me->notify(new \App\Notifications\SocialActivity('قديم', 'http://localhost:8000'.route('posts.show', $post, false)));
 
         $page = $this->actingAs($me)->get('/notifications')->assertOk();
-        $page->assertSee('href="'.route('posts.show', $post, false).'"', false);
         $this->assertStringNotContainsString('localhost:8000/posts', $page->getContent());
+
+        // Every bell entry opens through the read marker, then lands on the post.
+        foreach ($me->fresh()->notifications()->pluck('id') as $id) {
+            $page->assertSee('href="'.route('notifications.open', $id).'"', false);
+            $this->actingAs($me)->get(route('notifications.open', $id))
+                ->assertRedirect(route('posts.show', $post, false));
+        }
+
         $this->actingAs($me)->get(route('posts.show', $post))->assertOk();
     }
 }
