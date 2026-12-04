@@ -1,3 +1,5 @@
 # ai.txt - AI training and usage policy for Wasal
 User-agent: *
 Disallow: /
+
+# deploy marker 2026-12-04T0735
