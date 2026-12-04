@@ -54,6 +54,7 @@ class ContentController extends Controller
             'id' => $c->id,
             'post_id' => $c->post_id,
             'parent_id' => $c->parent_id,
+            'reply_to' => $c->parent?->user?->username,
             'body' => $c->body,
             'audio' => $c->audioUrl(),
             'author' => $c->user ? self::user($c->user) : null,
@@ -115,7 +116,7 @@ class ContentController extends Controller
 
     public function comments(Request $request, Post $post): JsonResponse
     {
-        $rows = $post->comments()->with('user')->orderBy('id')->limit(300)->get();
+        $rows = $post->comments()->with(['user', 'parent.user'])->orderBy('id')->limit(500)->get();
 
         return response()->json(['data' => $rows->map(fn ($c) => self::comment($c))->values()]);
     }
@@ -135,7 +136,7 @@ class ContentController extends Controller
         if (! empty($data['parent_id'])) {
             $target = Comment::findOrFail($data['parent_id']);
             abort_unless($target->post_id === $post->id, 422);
-            $parentId = $target->parent_id ?: $target->id;      // replies stay one level deep
+            $parentId = $target->id;                            // replies nest at any depth
         }
 
         $comment = $post->comments()->create([
@@ -147,7 +148,7 @@ class ContentController extends Controller
         CommentPosted::dispatch($comment, $request->user());
         PostEngagement::dispatch($post->id, $request->user()->id);
 
-        return response()->json(['data' => self::comment($comment->load('user')), 'count' => $post->comments()->count()], 201);
+        return response()->json(['data' => self::comment($comment->load(['user', 'parent.user'])), 'count' => $post->comments()->count()], 201);
     }
 
     public function profile(Request $request, User $user): JsonResponse

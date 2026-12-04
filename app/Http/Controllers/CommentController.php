@@ -28,11 +28,11 @@ class CommentController extends Controller
             $target = Comment::with('user')->findOrFail($validated['parent_id']);
             abort_unless($target->post_id === $post->id, 422);
 
-            // Replies stay one level deep: answering a reply threads under the top comment
-            // and names the person who was answered.
-            $parent = $target->parent_id ? Comment::findOrFail($target->parent_id) : $target;
+            // Replies answer the comment they were written under, at any depth, so a
+            // conversation can keep going instead of collapsing into one level.
+            $parent = $target;
 
-            if ($target->parent_id && $body && $target->user_id !== $request->user()->id
+            if ($body && $target->user_id !== $request->user()->id
                 && ! str_contains($body, '@'.$target->user->username)) {
                 $body = '@'.$target->user->username.' '.$body;
             }
@@ -51,8 +51,13 @@ class CommentController extends Controller
         // The comment box posts in the background and drops the new comment
         // into the list, so the page never reloads.
         if ($request->wantsJson()) {
+            $depth = 0;
+            for ($walk = $comment->parent, $guard = 0; $walk && $guard < 20; $walk = $walk->parent, $guard++) {
+                $depth++;
+            }
+
             return response()->json([
-                'html' => view('partials.comment', ['comment' => $comment, 'post' => $post, 'isReply' => (bool) $parent])->render(),
+                'html' => view('partials.comment', ['comment' => $comment, 'post' => $post, 'isReply' => (bool) $parent, 'depth' => $depth])->render(),
                 'id' => $comment->id,
                 'count' => $post->comments()->count(),
             ]);

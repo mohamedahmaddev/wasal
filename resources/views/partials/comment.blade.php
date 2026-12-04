@@ -1,9 +1,13 @@
 @php
     $isReply = $isReply ?? (bool) $comment->parent_id;
-    $topId = $comment->parent_id ?: $comment->id;
-    $replyList = $isReply ? collect() : ($replies[$comment->id] ?? collect());
+    $replies = $replies ?? collect();
+    $depth = $depth ?? ($isReply ? 1 : 0);
+    // Every comment owns its own reply list, so a reply can be answered again
+    // and the thread keeps its shape instead of collapsing to one level.
+    $replyList = $replies[$comment->id] ?? collect();
+    $indent = $depth < 3 ? 22 : 8;
 @endphp
-<div data-comment-id="{{ $comment->id }}" @if($isReply) data-is-reply @endif>
+<div data-comment-id="{{ $comment->id }}" data-depth="{{ $depth }}" @if($isReply) data-is-reply @endif>
 <div class="flex items-start gap-2 text-sm" style="background:var(--soft);border-radius:14px;padding:8px 10px">
     <img src="{{ $comment->user->avatarUrl() }}" class="w-6 h-6 rounded-full object-cover" alt="">
     <div class="flex-1">
@@ -15,7 +19,7 @@
         @endif
         <div class="muted text-xs mt-1 flex items-center gap-3">
             <span>{{ $comment->created_at->diffForHumans() }}<span data-edited-mark>@if($comment->edited_at) · {{ __('معدّل') }}@endif</span></span>
-            <button type="button" data-reply-btn data-parent="{{ $topId }}" @if($isReply) data-mention="{{ $comment->user->username }}" @endif class="font-bold hover:opacity-70" title="{{ __('رد') }}" aria-label="{{ __('رد على التعليق') }}" style="display:inline-flex;align-items:center;gap:4px"><x-icon name="reply" :size="14"/>{{ __('رد') }}</button>
+            <button type="button" data-reply-btn data-parent="{{ $comment->id }}" @if(auth()->id() !== $comment->user_id) data-mention="{{ $comment->user->username }}" @endif class="font-bold hover:opacity-70" title="{{ __('رد') }}" aria-label="{{ __('رد على التعليق') }}" style="display:inline-flex;align-items:center;gap:4px"><x-icon name="reply" :size="14"/>{{ __('رد') }}</button>
         </div>
     </div>
     @if(auth()->id() === $comment->user_id && ! $comment->audio)
@@ -31,10 +35,9 @@
         </form>
     @endif
 </div>
-@unless($isReply)
-<div data-replies class="mt-1 space-y-1" style="margin-inline-start:26px;border-inline-start:2px solid var(--line);padding-inline-start:8px">
+<div data-replies class="mt-1 space-y-1" style="margin-inline-start:{{ $indent }}px;@if($depth < 3)border-inline-start:2px solid var(--line);padding-inline-start:8px;@endif">
     @foreach($replyList as $reply)
-        @include('partials.comment', ['comment' => $reply, 'post' => $post, 'isReply' => true])
+        @include('partials.comment', ['comment' => $reply, 'post' => $post, 'isReply' => true, 'depth' => $depth + 1, 'replies' => $replies])
     @endforeach
     <form method="POST" action="{{ route('posts.comments.store', $post) }}" data-comment data-reply-form class="flex gap-2 items-center" hidden>
         @csrf
@@ -43,5 +46,4 @@
         <button class="ib grad" style="color:var(--onacc)" title="{{ __('رد') }}"><x-icon name="send" :size="18"/></button>
     </form>
 </div>
-@endunless
 </div>

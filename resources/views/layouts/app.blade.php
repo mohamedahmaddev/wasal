@@ -686,8 +686,8 @@ document.addEventListener('click', function (e) {
 document.addEventListener('click', function (e) {
     const btn = e.target.closest('[data-reply-btn]');
     if (! btn) return;
-    const wrap = btn.closest('[data-comment-id]:not([data-is-reply])');
-    const form = wrap && wrap.querySelector('[data-reply-form]');
+    const wrap = btn.closest('[data-comment-id]');
+    const form = wrap && wrap.querySelector(':scope > [data-replies] > [data-reply-form]');
     if (! form) return;
     form.hidden = false;
     const input = form.querySelector('[name=body]');

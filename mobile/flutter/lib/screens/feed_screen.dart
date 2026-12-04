@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 import 'search_screen.dart';
@@ -265,6 +266,12 @@ class _FeedScreenState extends State<FeedScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
+        leadingWidth: 52,
+        leading: const Padding(
+          padding: EdgeInsetsDirectional.only(start: 12, top: 10, bottom: 10),
+          child: AppLogo(size: 30),
+        ),
+        titleSpacing: 4,
         title: Text(t('app')),
         actions: [
           IconButton(

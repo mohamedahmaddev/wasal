@@ -23,6 +23,7 @@ class _PostScreenState extends State<PostScreen> {
   bool _loading = true;
   bool _sending = false;
   String? _error;
+  Comment? _replyTo;
 
   bool _started = false;
 
@@ -92,14 +93,16 @@ class _PostScreenState extends State<PostScreen> {
   Future<void> _send() async {
     final body = _input.text.trim();
     if (body.isEmpty || _sending) return;
+    final parent = _replyTo;
     setState(() => _sending = true);
     try {
-      final res = await AppScope.of(context).api.addComment(widget.postId, body);
+      final res = await AppScope.of(context).api.addComment(widget.postId, body, parentId: parent?.id);
       if (!mounted) return;
       setState(() {
         _comments = [..._comments, res.comment];
         _post?.comments = res.count;
         _input.clear();
+        _replyTo = null;
         _sending = false;
       });
     } catch (e) {
@@ -151,7 +154,15 @@ class _PostScreenState extends State<PostScreen> {
       final count = await state.api.deleteComment(widget.postId, comment.id);
       if (!mounted) return;
       setState(() {
-        _comments = _comments.where((c) => c.id != comment.id && c.parentId != comment.id).toList();
+        final gone = <int>{comment.id};
+        var grew = true;
+        while (grew) {
+          grew = false;
+          for (final c in _comments) {
+            if (c.parentId != null && gone.contains(c.parentId) && gone.add(c.id)) grew = true;
+          }
+        }
+        _comments = _comments.where((c) => !gone.contains(c.id)).toList();
         _post?.comments = count;
       });
     } catch (e) {
@@ -166,7 +177,11 @@ class _PostScreenState extends State<PostScreen> {
     final me = AppScope.of(context).me;
     final post = _post;
     final scheme = Theme.of(context).colorScheme;
-    final roots = _comments.where((c) => c.parentId == null).toList();
+    final tree = <int?, List<Comment>>{};
+    for (final c in _comments) {
+      tree.putIfAbsent(c.parentId, () => <Comment>[]).add(c);
+    }
+    final roots = tree[null] ?? const <Comment>[];
 
     final mine = post?.author?.username == AppScope.of(context).me?.username;
 
@@ -259,14 +274,14 @@ class _PostScreenState extends State<PostScreen> {
                                 child: Center(child: Text(t('noPosts'))),
                               )
                             else
-                              ...roots.map((c) {
-                                final replies = _comments.where((r) => r.parentId == c.id).toList();
-                                return _CommentTile(
-                                  comment: c,
-                                  replies: replies,
-                                  onDelete: c.author?.username == me?.username ? () => _deleteComment(c) : null,
-                                );
-                              }),
+                              ...roots.map((c) => _CommentNode(
+                                    comment: c,
+                                    tree: tree,
+                                    depth: 0,
+                                    me: me?.username,
+                                    onDelete: _deleteComment,
+                                    onReply: (target) => setState(() => _replyTo = target),
+                                  )),
                           ],
                         ),
             ),
@@ -274,7 +289,38 @@ class _PostScreenState extends State<PostScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_replyTo != null)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.reply_rounded, size: 16, color: scheme.primary),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${t('replyingTo')} @${_replyTo!.author?.username ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.close_rounded, size: 16),
+                              onPressed: () => setState(() => _replyTo = null),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Row(
                   children: [
                     Expanded(
                       child: TextField(
@@ -293,6 +339,8 @@ class _PostScreenState extends State<PostScreen> {
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.send_rounded),
                     ),
+                    ],
+                    ),
                   ],
                 ),
               ),
@@ -303,82 +351,116 @@ class _PostScreenState extends State<PostScreen> {
   }
 }
 
-class _CommentTile extends StatelessWidget {
-  const _CommentTile({required this.comment, this.replies = const [], this.onDelete});
+class _CommentNode extends StatelessWidget {
+  const _CommentNode({
+    required this.comment,
+    required this.tree,
+    required this.depth,
+    required this.me,
+    required this.onDelete,
+    required this.onReply,
+  });
 
   final Comment comment;
-  final List<Comment> replies;
-  final VoidCallback? onDelete;
+  final Map<int?, List<Comment>> tree;
+  final int depth;
+  final String? me;
+  final Future<void> Function(Comment) onDelete;
+  final void Function(Comment) onReply;
 
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
+    final scheme = Theme.of(context).colorScheme;
+    final children = tree[comment.id] ?? const <Comment>[];
+    // Past three levels the thread stops indenting so the text keeps its width.
+    final indent = depth < 3 ? 34.0 : 10.0;
+    final avatarSize = depth == 0 ? 34.0 : 28.0;
+    final isMine = me != null && comment.author?.username == me;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: EdgeInsetsDirectional.only(start: depth == 0 ? 16 : indent, end: 16, top: depth == 0 ? 6 : 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Avatar(author: comment.author, size: 34),
+              Avatar(author: comment.author, size: avatarSize),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(comment.author?.name ?? '—', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        const SizedBox(width: 6),
-                        Text(timeAgo(t, comment.createdAt), style: Theme.of(context).textTheme.bodySmall),
-                        if (comment.edited) ...[
-                          const SizedBox(width: 6),
-                          Text(t('edited'), style: Theme.of(context).textTheme.bodySmall),
-                        ],
-                        const Spacer(),
-                        if (onDelete != null)
-                          InkWell(
-                            onTap: onDelete,
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Icon(Icons.delete_outline_rounded,
-                                  size: 18, color: Theme.of(context).colorScheme.error),
-                            ),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest.withValues(alpha: depth == 0 ? 0.45 : 0.32),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(comment.author?.name ?? '—',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(comment.body),
-                  ],
+                          const SizedBox(width: 6),
+                          Text(timeAgo(t, comment.createdAt), style: Theme.of(context).textTheme.bodySmall),
+                          if (comment.edited) ...[
+                            const SizedBox(width: 6),
+                            Text(t('edited'), style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                          const Spacer(),
+                          if (isMine)
+                            InkWell(
+                              onTap: () => onDelete(comment),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(Icons.delete_outline_rounded, size: 16, color: scheme.error),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (comment.replyTo != null && comment.replyTo!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text('↩ @${comment.replyTo}',
+                              style: TextStyle(fontSize: 11, color: scheme.primary, fontWeight: FontWeight.w600)),
+                        ),
+                      const SizedBox(height: 2),
+                      Text(comment.body, style: const TextStyle(fontSize: 14, height: 1.45)),
+                      const SizedBox(height: 2),
+                      InkWell(
+                        onTap: () => onReply(comment),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.reply_rounded, size: 14, color: scheme.onSurfaceVariant),
+                              const SizedBox(width: 4),
+                              Text(t('reply'),
+                                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          ...replies.map((r) => Padding(
-                padding: const EdgeInsetsDirectional.only(start: 44, top: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Avatar(author: r.author, size: 28),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(r.author?.name ?? '—', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                              const SizedBox(width: 6),
-                              Text(timeAgo(t, r.createdAt), style: Theme.of(context).textTheme.bodySmall),
-                            ],
-                          ),
-                          Text(r.body),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+          ...children.map((child) => _CommentNode(
+                comment: child,
+                tree: tree,
+                depth: depth + 1,
+                me: me,
+                onDelete: onDelete,
+                onReply: onReply,
               )),
         ],
       ),

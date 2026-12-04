@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../strings.dart';
+import '../theme.dart';
 import 'alerts_screen.dart';
 import 'chats_screen.dart';
 import 'feed_screen.dart';
@@ -58,7 +59,8 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: GlassBar(
+        child: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) {
           setState(() => _index = i);
@@ -78,7 +80,8 @@ class _HomeShellState extends State<HomeShell> {
             label: t('alerts'),
           ),
           NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: t('profile')),
-        ],
+          ],
+        ),
       ),
     );
   }

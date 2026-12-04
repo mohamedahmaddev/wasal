@@ -225,8 +225,9 @@ class ApiClient {
         .toList();
   }
 
-  Future<({Comment comment, int count})> addComment(int postId, String body) async {
-    final res = Map<String, dynamic>.from(await _post('/posts/$postId/comments', body: {'body': body}) as Map);
+  Future<({Comment comment, int count})> addComment(int postId, String body, {int? parentId}) async {
+    final res = Map<String, dynamic>.from(await _post('/posts/$postId/comments',
+        body: {'body': body, if (parentId != null) 'parent_id': parentId}) as Map);
     return (
       comment: Comment.fromJson(Map<String, dynamic>.from(res['data'] as Map)),
       count: (res['count'] as num?)?.toInt() ?? 0,

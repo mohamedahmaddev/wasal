@@ -191,6 +191,14 @@ Future<void> _pumpApp(WidgetTester tester, AppState state) async {
     fontFamilyFallback: const ['NotoSansArabic'],
   ));
   await tester.pumpAndSettle();
+  // Decode the logo asset so it actually paints in the golden snapshot.
+  await tester.runAsync(() async {
+    await precacheImage(
+      const AssetImage('assets/logo.png'),
+      tester.element(find.byType(WasalApp)),
+    );
+  });
+  await tester.pumpAndSettle();
 }
 
 void main() {

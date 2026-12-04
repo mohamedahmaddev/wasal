@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 /// Wasal palette: same purple accent as the website, dark glass by default
@@ -46,11 +48,11 @@ ThemeData wasalTheme(Brightness brightness, {String? fontFamily, List<String>? f
     ),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: dark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+      color: dark ? Colors.white.withValues(alpha: 0.07) : Colors.white.withValues(alpha: 0.72),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+          color: dark ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.9),
         ),
       ),
     ),
@@ -132,6 +134,64 @@ class _Blob extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Frosted panel used by the app bar and the bottom navigation. The blur is
+/// limited to these two fixed bars: a full-screen BackdropFilter on every card
+/// is what makes glass UIs stutter on mid-range phones.
+class GlassBar extends StatelessWidget {
+  const GlassBar({super.key, required this.child, this.blur = 18});
+
+  final Widget child;
+  final double blur;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: dark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.55),
+            border: Border(
+              top: BorderSide(color: dark ? Colors.white.withValues(alpha: 0.12) : Colors.white, width: 0.6),
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// The app mark: the same icon as the launcher, drawn small next to the name.
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 28});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.28),
+      child: Image.asset(
+        'assets/logo.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stack) => Container(
+          width: size,
+          height: size,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(colors: [WasalColors.accent, WasalColors.accentSoft]),
+          ),
+          child: Icon(Icons.forum_rounded, size: size * 0.6, color: Colors.white),
         ),
       ),
     );

@@ -67,6 +67,7 @@ class Comment {
     required this.postId,
     required this.body,
     this.parentId,
+    this.replyTo,
     this.author,
     this.edited = false,
     this.createdAt,
@@ -76,6 +77,9 @@ class Comment {
   final int postId;
   final String body;
   final int? parentId;
+
+  /// Username of the comment this one answers, when it is a reply.
+  final String? replyTo;
   final Author? author;
   final bool edited;
   final DateTime? createdAt;
@@ -85,6 +89,7 @@ class Comment {
         postId: _int(j['post_id']) ?? 0,
         body: _str(j['body']) ?? '',
         parentId: _int(j['parent_id']),
+        replyTo: _str(j['reply_to']),
         author: j['author'] is Map ? Author.fromJson(Map<String, dynamic>.from(j['author'] as Map)) : null,
         edited: j['edited'] == true,
         createdAt: _date(j['created_at']),

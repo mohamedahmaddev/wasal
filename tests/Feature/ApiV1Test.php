@@ -109,8 +109,13 @@ class ApiV1Test extends TestCase
 
         $this->postJson('/api/v1/posts/'.$post['id'].'/like', [], $h)->assertOk()->assertJson(['liked' => true, 'count' => 1]);
         $c = $this->postJson('/api/v1/posts/'.$post['id'].'/comments', ['body' => 'تعليق'], $h)->assertCreated()->json('data');
-        $this->postJson('/api/v1/posts/'.$post['id'].'/comments', ['body' => 'رد', 'parent_id' => $c['id']], $h)->assertCreated()->assertJsonPath('data.parent_id', $c['id']);
-        $this->getJson('/api/v1/posts/'.$post['id'].'/comments', $h)->assertOk()->assertJsonCount(2, 'data');
+        $reply = $this->postJson('/api/v1/posts/'.$post['id'].'/comments', ['body' => 'رد', 'parent_id' => $c['id']], $h)
+            ->assertCreated()->assertJsonPath('data.parent_id', $c['id'])->json('data');
+        // A reply can be answered again: the thread keeps its depth and says who is answered.
+        $this->postJson('/api/v1/posts/'.$post['id'].'/comments', ['body' => 'رد على الرد', 'parent_id' => $reply['id']], $h)
+            ->assertCreated()->assertJsonPath('data.parent_id', $reply['id']);
+        $rows = $this->getJson('/api/v1/posts/'.$post['id'].'/comments', $h)->assertOk()->assertJsonCount(3, 'data')->json('data');
+        $this->assertSame($reply['author']['username'], $rows[2]['reply_to']);
         $this->getJson('/api/v1/posts/'.$post['id'], $h)->assertOk()->assertJsonPath('data.likes', 1)->assertJsonPath('data.liked_by_me', true);
         $this->getJson('/api/v1/feed', $h)->assertOk()->assertJsonStructure(['data', 'page', 'has_more']);
         $this->getJson('/api/v1/users/'.$me->username, $h)->assertOk()->assertJsonPath('data.is_me', true);

@@ -59,16 +59,33 @@ class CommentReplyTest extends TestCase
         $this->assertSame(0, $author->notifications()->count());
     }
 
-    public function test_a_reply_to_a_reply_stays_one_level_deep_and_names_the_person(): void
+    public function test_a_reply_to_a_reply_threads_under_that_reply_and_names_the_person(): void
     {
-        [, $author, $replier, $post, $comment] = $this->setUpThread();
+        [$owner, $author, $replier, $post, $comment] = $this->setUpThread();
         $first = Comment::create(['user_id' => $replier->id, 'post_id' => $post->id, 'parent_id' => $comment->id, 'body' => 'رد']);
 
         $this->actingAs($author)->postJson(route('posts.comments.store', $post), ['body' => 'شكرا', 'parent_id' => $first->id])->assertOk();
 
         $deep = Comment::latest('id')->first();
-        $this->assertSame($comment->id, $deep->parent_id);
+        $this->assertSame($first->id, $deep->parent_id);
         $this->assertStringStartsWith('@'.$replier->username.' ', $deep->body);
+
+        // The page draws the third level under the second, not flattened onto the first.
+        $html = $this->actingAs($owner)->get(route('posts.show', $post))->assertOk()->getContent();
+        $this->assertStringContainsString('data-depth="2"', $html);
+        $this->assertStringContainsString('شكرا', $html);
+    }
+
+    public function test_deleting_a_middle_comment_takes_the_whole_branch_below_it(): void
+    {
+        [$owner, $author, $replier, $post, $comment] = $this->setUpThread();
+        $first = Comment::create(['user_id' => $replier->id, 'post_id' => $post->id, 'parent_id' => $comment->id, 'body' => 'رد']);
+        $second = Comment::create(['user_id' => $author->id, 'post_id' => $post->id, 'parent_id' => $first->id, 'body' => 'رد على الرد']);
+
+        $this->actingAs($replier)->deleteJson(route('comments.destroy', $first))->assertOk();
+
+        $this->assertNull(Comment::find($second->id));
+        $this->assertNotNull(Comment::find($comment->id));
     }
 
     public function test_a_parent_from_another_post_is_refused(): void
