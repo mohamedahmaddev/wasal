@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="/css/wasal.css?v=15">
+    <link rel="stylesheet" href="/css/wasal.css?v=16">
 </head>
 <body>
 @auth
@@ -85,6 +85,9 @@
     @foreach($nav as [$r, $ic, $on, $n])
         <a href="{{ $r ? route($r) : route('profile.show', auth()->user()) }}" class="{{ $on ? 'on' : '' }}" data-nav="{{ $r ?? 'profile' }}"><x-icon :name="$ic"/>@if($n)<span class="dot">{{ $n }}</span>@endif</a>
     @endforeach
+    @if(auth()->user()->is_admin)
+        <a href="{{ route('admin.dashboard') }}" title="{{ __('لوحة الأدمن') }}" aria-label="{{ __('لوحة الأدمن') }}" data-admin-link class="{{ str_starts_with($cur, 'admin') ? 'on' : '' }}"><x-icon name="shield"/></a>
+    @endif
 </nav>
 <div id="toasts"></div>
 @include('partials.realtime')

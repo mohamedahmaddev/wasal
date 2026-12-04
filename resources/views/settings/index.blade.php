@@ -7,6 +7,10 @@
         <p class="muted text-sm mt-1">{{ __('التحكم في حسابك ومن تشوفه ومن ما بتشوفهوش.') }}</p>
     </div>
 
+    @if(auth()->user()->is_admin)
+    <a href="{{ route('admin.dashboard') }}" data-admin-link class="glass glass-hover p-5 flex items-center gap-3 font-bold"><x-icon name="shield" :size="22"/>{{ __('لوحة الأدمن') }}</a>
+    @endif
+
     <div class="glass p-5">
         <h2 class="font-bold flex items-center gap-2 mb-3"><x-icon name="globe" :size="20"/>{{ __('اللغة والحساب') }}</h2>
         <div class="flex items-center gap-2 flex-wrap">
