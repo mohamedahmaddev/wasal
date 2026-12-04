@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'image', 'body', 'audience'])]
+#[Fillable(['user_id', 'image', 'video', 'body', 'audience'])]
 class Story extends Model
 {
     public const LIFETIME_HOURS = 24;
@@ -36,5 +36,10 @@ class Story extends Model
     public function imageUrl(): ?string
     {
         return \App\Services\MediaService::urlFor($this->image);
+    }
+
+    public function videoUrl(): ?string
+    {
+        return \App\Services\MediaService::urlFor($this->video);
     }
 }

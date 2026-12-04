@@ -18,6 +18,7 @@ class StoryService
     {
         return $this->stories->create($author, [
             'image' => $this->media->store($data->image, 'stories'),
+            'video' => $this->media->store($data->video, 'stories/video'),
             'body' => $data->body,
             // A story follows the account setting unless one was picked.
             'audience' => $data->audience ?: ($author->story_privacy === 'followers' ? 'followers' : 'everyone'),
@@ -27,6 +28,7 @@ class StoryService
     public function delete(Story $story): void
     {
         $this->media->delete($story->image);
+        $this->media->delete($story->video);
         $this->stories->delete($story);
     }
 }

@@ -11,6 +11,7 @@ final readonly class PostStoryData
         public ?string $body = null,
         public ?UploadedFile $image = null,
         public ?string $audience = null,
+        public ?UploadedFile $video = null,
     ) {}
 
     public static function fromRequest(StoreStoryRequest $request): self
@@ -21,6 +22,7 @@ final readonly class PostStoryData
             $validated['body'] ?? null,
             $request->file('image'),
             $validated['audience'] ?? null,
+            $request->file('video'),
         );
     }
 }

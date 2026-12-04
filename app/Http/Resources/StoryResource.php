@@ -14,7 +14,9 @@ class StoryResource extends JsonResource
         return [
             'id' => $this->id,
             'image' => $this->imageUrl(),
+            'video' => $this->videoUrl(),
             'body' => $this->body,
+            'audience' => $this->audience,
             'author' => new UserResource($this->whenLoaded('user')),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

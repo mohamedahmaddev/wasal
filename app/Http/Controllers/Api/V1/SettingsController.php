@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/**
+ * Everything the website's settings page offers, for the app: privacy levels,
+ * blocked accounts, close friends and the story hide list.
+ */
+class SettingsController extends Controller
+{
+    public function show(Request $request): JsonResponse
+    {
+        $me = $request->user();
+
+        $closeIds = $me->closeFriends()->pluck('users.id')->all();
+        $hiddenIds = $me->storyHidden()->pluck('users.id')->all();
+
+        $followers = $me->followers()->orderBy('name')->get()->map(
+            fn (User $user) => (new UserResource($user))->resolve() + [
+                'close' => in_array($user->id, $closeIds, true),
+                'hidden' => in_array($user->id, $hiddenIds, true),
+            ]
+        )->values();
+
+        $blocked = $me->blockedUsers()->orderBy('name')->get()
+            ->map(fn (User $user) => (new UserResource($user))->resolve())->values();
+
+        return response()->json(['data' => [
+            'story_privacy' => $me->story_privacy ?: 'everyone',
+            'message_privacy' => $me->message_privacy ?: 'everyone',
+            'presence_privacy' => $me->presence_privacy ?: 'everyone',
+            'blocked' => $blocked,
+            'followers' => $followers,
+        ]]);
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $me = $request->user();
+
+        $data = $request->validate([
+            'story_privacy' => ['sometimes', Rule::in(['everyone', 'followers'])],
+            'message_privacy' => ['sometimes', Rule::in(['everyone', 'followers', 'off'])],
+            'presence_privacy' => ['sometimes', Rule::in(['everyone', 'followers', 'nobody'])],
+        ]);
+
+        $me->forceFill($data)->save();
+
+        return response()->json(['data' => [
+            'story_privacy' => $me->story_privacy,
+            'message_privacy' => $me->message_privacy,
+            'presence_privacy' => $me->presence_privacy,
+        ]]);
+    }
+
+    public function toggleClose(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 422);
+
+        $on = $me->closeFriends()->where('friend_id', $user->id)->exists();
+
+        $on ? $me->closeFriends()->detach($user->id) : $me->closeFriends()->attach($user->id);
+
+        return response()->json([
+            'on' => ! $on,
+            'message' => $on ? __('شيلته من المقربين.') : __('بقى في المقربين.'),
+        ]);
+    }
+
+    public function toggleHidden(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 422);
+
+        $on = $me->storyHidden()->where('hidden_id', $user->id)->exists();
+
+        $on ? $me->storyHidden()->detach($user->id) : $me->storyHidden()->attach($user->id);
+
+        return response()->json([
+            'on' => ! $on,
+            'message' => $on ? __('بقى يشوف ستورياتك تاني.') : __('مش هيشوف ستورياتك.'),
+        ]);
+    }
+
+    /** Block or unblock, with the same side effects as the website. */
+    public function toggleBlock(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 422);
+
+        if ($me->hasBlocked($user)) {
+            $me->blockedUsers()->detach($user->id);
+            $blocked = false;
+            $message = __('اتفك البلوك.');
+        } else {
+            $me->blockedUsers()->attach($user->id);
+            $me->following()->detach($user->id);
+            $user->following()->detach($me->id);
+            $blocked = true;
+            $message = __('اتعمله بلوك.');
+        }
+
+        return response()->json(['blocked' => $blocked, 'message' => $message]);
+    }
+}

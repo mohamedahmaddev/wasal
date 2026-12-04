@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\InboxController;
+use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\StoryController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,6 +48,17 @@ Route::prefix('v1')->group(function () {
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);
+
+        Route::get('stories', [StoryController::class, 'index']);
+        Route::get('users/{user:username}/stories', [StoryController::class, 'byUser']);
+        Route::post('stories', [StoryController::class, 'store'])->middleware('throttle:20,1');
+        Route::delete('stories/{story}', [StoryController::class, 'destroy'])->whereNumber('story');
+
+        Route::get('settings', [SettingsController::class, 'show']);
+        Route::post('settings', [SettingsController::class, 'update'])->middleware('throttle:30,1');
+        Route::post('settings/close/{user:username}', [SettingsController::class, 'toggleClose'])->middleware('throttle:60,1');
+        Route::post('settings/hidden/{user:username}', [SettingsController::class, 'toggleHidden'])->middleware('throttle:60,1');
+        Route::post('users/{user:username}/block', [SettingsController::class, 'toggleBlock'])->middleware('throttle:30,1');
 
         Route::get('counts', [InboxController::class, 'counts']);
         Route::get('notifications', [InboxController::class, 'notifications']);
