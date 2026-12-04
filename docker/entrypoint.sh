@@ -55,6 +55,10 @@ fi
 
 php artisan migrate --force
 php artisan db:seed --force
+# Config, route and view caches: without them every request re-reads every
+# config file and re-parses every route. Boot-time only, so a failure here must
+# never keep the site down.
+php artisan optimize --quiet 2>/dev/null || true
 php artisan storage:link 2>/dev/null || true
 
 # In-process queue worker: the free Render instance has no cron or worker service,
@@ -72,7 +76,7 @@ QUEUE_PID=$!
 # is the only process bound to $PORT, which is what Render exposes. Both get the
 # same restart loop so a crashed process cannot take the site down quietly.
 ( while true; do
-    php artisan serve --host=127.0.0.1 --port=8000 || true
+    PHP_CLI_SERVER_WORKERS=6 php artisan serve --host=127.0.0.1 --port=8000 || true
     sleep 1
   done ) &
 SERVE_PID=$!
