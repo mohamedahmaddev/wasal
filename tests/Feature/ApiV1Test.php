@@ -296,4 +296,34 @@ class ApiV1Test extends TestCase
         $this->assertNotNull($res['data']['avatar']);
         $this->assertDatabaseHas('users', ['id' => $me->id, 'name' => 'اسم جديد']);
     }
+
+    public function test_message_reactions_reply_quote_and_typing(): void
+    {
+        $a = User::factory()->create();
+        $b = User::factory()->create();
+        $ha = $this->bearer($a);
+
+        $first = $this->postJson("/api/v1/chats/{$b->username}/messages", ['body' => 'أصل الرسالة'], $ha)->assertCreated()->json('data');
+        $reply = $this->postJson("/api/v1/chats/{$b->username}/messages", [
+            'body' => 'رد عليها',
+            'reply_to_id' => $first['id'],
+        ], $ha)->assertCreated()->json('data');
+        $this->assertSame($first['id'], $reply['reply_to_id']);
+        $this->assertSame('أصل الرسالة', $reply['reply_to']['snippet']);
+
+        $reacted = $this->postJson("/api/v1/chats/{$b->username}/messages/{$first['id']}/react", ['emoji' => '❤️'], $ha)
+            ->assertOk()->json('data');
+        $this->assertCount(1, $reacted['reactions']);
+        $this->assertSame('❤️', $reacted['reactions'][0]['emoji']);
+
+        // the same emoji again takes it back
+        $again = $this->postJson("/api/v1/chats/{$b->username}/messages/{$first['id']}/react", ['emoji' => '❤️'], $ha)
+            ->assertOk()->json('data');
+        $this->assertCount(0, $again['reactions']);
+
+        $this->postJson("/api/v1/chats/{$b->username}/typing", [], $ha)->assertOk();
+        $hb = $this->bearer($b);
+        $this->getJson("/api/v1/chats/{$a->username}/typing", $hb)->assertOk()->assertJson(['typing' => true]);
+        $this->getJson("/api/v1/chats/{$b->username}/typing", $hb)->assertOk()->assertJson(['typing' => false]);
+    }
 }

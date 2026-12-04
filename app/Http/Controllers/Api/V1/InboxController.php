@@ -7,6 +7,7 @@ use App\Events\MessageSent;
 use App\Events\MessagesRead;
 use App\Http\Controllers\Controller;
 use App\Models\Message;
+use App\Models\MessageReaction;
 use App\Models\User;
 use App\Notifications\SocialActivity;
 use App\Repositories\Contracts\MessageRepositoryInterface;
@@ -14,6 +15,7 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\ChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /** Notifications and direct messages for the mobile app. */
 class InboxController extends Controller
@@ -35,6 +37,9 @@ class InboxController extends Controller
             'edited' => (bool) $m->edited_at && ! $deleted,
             'read' => (bool) $m->read_at,
             'reply_to_id' => $m->reply_to_id,
+            'reply_to' => $m->reply_to_id && $m->relationLoaded('replyTo') && $m->replyTo
+                ? ['id' => $m->replyTo->id, 'snippet' => $m->replyTo->snippet(), 'mine' => $m->replyTo->sender_id === $me->id]
+                : null,
             'client_id' => $m->client_id,
             'reactions' => $m->relationLoaded('reactions') ? $m->reactions->map(fn ($r) => ['user_id' => $r->user_id, 'emoji' => $r->emoji])->values() : [],
             'created_at' => $m->created_at?->toIso8601String(),
@@ -83,7 +88,10 @@ class InboxController extends Controller
             ->values();
 
         return response()->json(['data' => $rows->map(fn ($c) => [
-            'partner' => ContentController::user($c['partner']),
+            'partner' => ContentController::user($c['partner']) + [
+                'online' => $c['partner']->isOnline(),
+                'presence' => $c['partner']->presenceLabel($me),
+            ],
             'last' => $c['last'] ? ['snippet' => $c['last']->snippet(), 'mine' => $c['last']->sender_id === $me->id, 'at' => $c['last']->created_at?->toIso8601String()] : null,
             'unread' => $c['unread'],
         ])->values()]);
@@ -105,7 +113,7 @@ class InboxController extends Controller
 
         $after = (int) $request->query('after', 0);
         $rows = $after > 0 ? $this->messages->after($me, $user, $after) : $this->messages->conversation($me, $user);
-        $rows->loadMissing('reactions');
+        $rows->loadMissing(['reactions', 'replyTo']);
 
         return response()->json(['data' => $rows->map(fn ($m) => self::message($m, $me))->values()]);
     }
@@ -149,7 +157,7 @@ class InboxController extends Controller
             }
         }
 
-        return response()->json(['data' => self::message($message->loadMissing('reactions'), $me)], 201);
+        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo']), $me)], 201);
     }
 
     public function edit(Request $request, User $user, Message $message): JsonResponse
@@ -172,7 +180,7 @@ class InboxController extends Controller
             report($e);
         }
 
-        return response()->json(['data' => self::message($message->loadMissing('reactions'), $me)]);
+        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo']), $me)]);
     }
 
     public function destroyMessage(Request $request, User $user, Message $message): JsonResponse
@@ -192,6 +200,47 @@ class InboxController extends Controller
             }
         }
 
-        return response()->json(['data' => self::message($message->loadMissing('reactions'), $me)]);
+        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo']), $me)]);
+    }
+
+    public function react(Request $request, User $user, Message $message): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless(
+            ($message->sender_id === $me->id && $message->receiver_id === $user->id)
+            || ($message->sender_id === $user->id && $message->receiver_id === $me->id),
+            404
+        );
+        abort_if($message->deleted_at !== null, 422);
+
+        $emoji = (string) $request->input('emoji', '');
+        $valid = $emoji !== '' && mb_strlen($emoji) <= 16
+            && preg_match('/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\x{200D}\x{FE0F}\x{20E3}\x{1F1E6}-\x{1F1FF}#*0-9]+$/u', $emoji);
+        abort_unless($valid, 422);
+
+        $mine = MessageReaction::where('message_id', $message->id)->where('user_id', $me->id)->first();
+
+        if ($mine && $mine->emoji === $emoji) {
+            $mine->delete();
+        } elseif ($mine) {
+            $mine->update(['emoji' => $emoji]);
+        } else {
+            MessageReaction::create(['message_id' => $message->id, 'user_id' => $me->id, 'emoji' => $emoji]);
+        }
+
+        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo']), $me)]);
+    }
+
+    /** The app polls, so "typing" is a short-lived cache flag instead of a socket event. */
+    public function typing(Request $request, User $user): JsonResponse
+    {
+        Cache::put('api-typing:'.$request->user()->id.':'.$user->id, 1, 12);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function typingState(Request $request, User $user): JsonResponse
+    {
+        return response()->json(['typing' => (bool) Cache::get('api-typing:'.$user->id.':'.$request->user()->id)]);
     }
 }

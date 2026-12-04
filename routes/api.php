@@ -55,5 +55,8 @@ Route::prefix('v1')->group(function () {
         Route::post('chats/{user:username}/messages', [InboxController::class, 'send'])->middleware('throttle:30,1');
         Route::put('chats/{user:username}/messages/{message}', [InboxController::class, 'edit'])->whereNumber('message')->middleware('throttle:30,1');
         Route::delete('chats/{user:username}/messages/{message}', [InboxController::class, 'destroyMessage'])->whereNumber('message')->middleware('throttle:30,1');
+        Route::post('chats/{user:username}/messages/{message}/react', [InboxController::class, 'react'])->whereNumber('message')->middleware('throttle:60,1');
+        Route::post('chats/{user:username}/typing', [InboxController::class, 'typing'])->middleware('throttle:120,1');
+        Route::get('chats/{user:username}/typing', [InboxController::class, 'typingState'])->middleware('throttle:120,1');
     });
 });
