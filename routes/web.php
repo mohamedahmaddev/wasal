@@ -121,6 +121,8 @@ Route::middleware('auth')->group(function () {
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar')->middleware('throttle:20,1');
     Route::post('profile/cover', [ProfileController::class, 'cover'])->name('profile.cover')->middleware('throttle:20,1');
+    Route::delete('profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove')->middleware('throttle:20,1');
+    Route::delete('profile/cover', [ProfileController::class, 'removeCover'])->name('profile.cover.remove')->middleware('throttle:20,1');
     Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('@{user:username}/followers', [ProfileController::class, 'followers'])->name('profile.followers');
     Route::get('@{user:username}/following', [ProfileController::class, 'following'])->name('profile.following');

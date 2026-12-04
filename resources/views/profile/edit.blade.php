@@ -21,6 +21,7 @@
                 <input type="file" id="cover-input" accept="image/*" class="hidden">
             </label>
             <p class="text-xs muted mt-1">{{ __('صورة عريضة، بتتغير أول ما تختارها.') }}</p>
+            <button type="button" id="cover-remove" data-remove-cover class="ab mt-2 {{ $user->cover ? '' : 'hidden' }}"><x-icon name="trash" :size="16"/>{{ __('شيل الغلاف') }}</button>
         </div>
 
         <div class="flex items-center gap-4">
@@ -29,6 +30,7 @@
                 <x-icon name="image" :size="16"/>{{ __('غيّر الصورة') }}
                 <input type="file" name="avatar" id="avatar-input" accept="image/*" class="hidden">
             </label>
+            <button type="button" id="avatar-remove" data-remove-avatar class="ab {{ $user->avatar ? '' : 'hidden' }}"><x-icon name="trash" :size="16"/>{{ __('شيل الصورة') }}</button>
         </div>
 
         @php $inputStyle = 'width:100%;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--text)'; @endphp
@@ -139,4 +141,34 @@
 })();
 </script>
 @include('partials.cover-upload')
+<script>
+(function () {
+    const csrf = (document.querySelector('meta[name=csrf-token]') || {}).content || '';
+    function wire(btnId, url, after) {
+        const btn = document.getElementById(btnId);
+        if (! btn) return;
+        btn.addEventListener('click', async function () {
+            if (! confirm(@json(__('متأكد إنك عايز تشيلها؟')))) return;
+            const res = await fetch(url, {method: 'DELETE', headers: {'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}});
+            const body = await res.json().catch(() => ({}));
+            if (res.ok) { btn.classList.add('hidden'); after(body); }
+            if (window.wasalToast) wasalToast(body.message || @json(__('حصلت مشكلة.')));
+        });
+    }
+    wire('avatar-remove', @json(route('profile.avatar.remove')), function (b) {
+        document.querySelectorAll('[data-avatar]').forEach(function (i) { i.src = b.url; });
+    });
+    wire('cover-remove', @json(route('profile.cover.remove')), function () {
+        const box = document.getElementById('cover-preview');
+        if (box) box.style.backgroundImage = 'linear-gradient(135deg,var(--ga),var(--gb) 60%,#f472b6)';
+    });
+    // After a new upload the remove buttons come back.
+    ['avatar-input', 'cover-input'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', function () {
+            setTimeout(function () { document.getElementById(id === 'avatar-input' ? 'avatar-remove' : 'cover-remove').classList.remove('hidden'); }, 1500);
+        });
+    });
+})();
+</script>
 @endsection

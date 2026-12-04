@@ -64,6 +64,24 @@ class ProfileService
         return $user;
     }
 
+    public function removeAvatar(User $user): User
+    {
+        $old = $user->avatar;
+        $user->forceFill(['avatar' => null])->save();
+        $this->media->delete($old);
+
+        return $user;
+    }
+
+    public function removeCover(User $user): User
+    {
+        $old = $user->cover;
+        $user->forceFill(['cover' => null])->save();
+        $this->media->delete($old);
+
+        return $user;
+    }
+
     public function update(User $user, UpdateProfileData $data): User
     {
         $attributes = $data->attributes;

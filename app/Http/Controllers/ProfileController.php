@@ -79,6 +79,20 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function removeAvatar(Request $request, ProfileService $profiles): JsonResponse
+    {
+        $user = $profiles->removeAvatar($request->user());
+
+        return response()->json(['url' => $user->avatarUrl(), 'message' => __('اتشالت صورتك ✅')]);
+    }
+
+    public function removeCover(Request $request, ProfileService $profiles): JsonResponse
+    {
+        $profiles->removeCover($request->user());
+
+        return response()->json(['url' => null, 'message' => __('اتشال الغلاف ✅')]);
+    }
+
     public function update(UpdateProfileRequest $request, ProfileService $profiles): RedirectResponse
     {
         $user = $profiles->update($request->user(), UpdateProfileData::fromRequest($request));

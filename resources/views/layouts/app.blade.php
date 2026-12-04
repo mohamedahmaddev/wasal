@@ -22,7 +22,7 @@
             </a>
         @endforeach
         @if(auth()->user()->is_admin)
-            <a href="{{ route('admin.dashboard') }}" class="{{ str_starts_with($cur, 'admin') ? 'on' : '' }}"><x-icon name="shield"/></a>
+            <a href="{{ route('admin.dashboard') }}" title="{{ __('لوحة الأدمن') }}" aria-label="{{ __('لوحة الأدمن') }}" class="{{ str_starts_with($cur, 'admin') ? 'on' : '' }}"><x-icon name="shield"/></a>
         @endif
     </div>
 </header>
