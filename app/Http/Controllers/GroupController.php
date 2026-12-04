@@ -227,6 +227,42 @@ class GroupController extends Controller
         ]);
     }
 
+    /**
+     * A member adds someone they already know by username. No request cycle:
+     * the person is in the group and gets one bell notification about it.
+     */
+    public function invite(Request $request, Group $group): RedirectResponse
+    {
+        abort_unless($group->isMember($request->user()), 403);
+
+        $data = $request->validate([
+            'username' => ['required', 'string', 'max:30'],
+        ], [], ['username' => __('اسم المستخدم')]);
+
+        $handle = ltrim(trim($data['username']), '@');
+        $invitee = User::where('username', $handle)->first();
+
+        if (! $invitee) {
+            return back()->withErrors(['username' => __('مفيش حساب بالاسم ده.')]);
+        }
+
+        if ($group->isMember($invitee)) {
+            return back()->with('status', __(':name عضو في الجروب خلاص.', ['name' => $invitee->name]));
+        }
+
+        $group->members()->attach($invitee->id, ['role' => 'member']);
+
+        // An invitation answers an open request, so nothing is left waiting.
+        $group->joinRequests()->where('user_id', $invitee->id)->where('status', 'pending')->delete();
+
+        $invitee->notify(new SocialActivity(
+            message: __(':name ضافك لجروب :group', ['name' => $request->user()->name, 'group' => $group->name]),
+            url: route('groups.show', $group, false),
+        ));
+
+        return back()->with('status', __('ضفت :name للجروب.', ['name' => $invitee->name]));
+    }
+
     /** The owner can make a member an admin, or take that back. */
     public function setRole(Request $request, Group $group, User $user): RedirectResponse
     {

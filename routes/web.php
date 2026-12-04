@@ -80,6 +80,7 @@ Route::middleware('auth')->group(function () {
     Route::put('groups/{group:slug}', [GroupController::class, 'update'])->name('groups.update');
     Route::delete('groups/{group:slug}', [GroupController::class, 'destroy'])->name('groups.destroy');
     Route::get('groups/{group:slug}/members', [GroupController::class, 'members'])->name('groups.members');
+    Route::post('groups/{group:slug}/invite', [GroupController::class, 'invite'])->name('groups.invite')->middleware('throttle:20,1');
     Route::post('groups/{group:slug}/members/{user}/role', [GroupController::class, 'setRole'])->name('groups.members.role');
     Route::delete('groups/{group:slug}/members/{user}', [GroupController::class, 'removeMember'])->name('groups.members.remove');
     Route::post('groups/{group:slug}/join', [GroupController::class, 'join'])->name('groups.join');

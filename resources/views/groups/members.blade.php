@@ -8,6 +8,17 @@
         <span class="text-xs muted">{{ $members->total() }}</span>
     </div>
 
+    @if($canManage)
+        <form method="POST" action="{{ route('groups.invite', $group) }}" class="flex gap-2 items-center">
+            @csrf
+            <input name="username" value="{{ old('username') }}" placeholder="{{ __('ضيف حد باسم المستخدم') }}" class="flex-1" style="border-radius:999px">
+            <button class="ib grad" style="color:var(--onacc)" title="{{ __('ضيف للجروب') }}"><x-icon name="plus" :size="18"/></button>
+        </form>
+        @error('username')
+            <div class="text-xs" style="color:#fb7185">{{ $message }}</div>
+        @enderror
+    @endif
+
     @foreach($members as $m)
         @php($role = $m->pivot->role)
         <div class="flex items-center gap-3 py-2" style="border-top:1px solid var(--line)">

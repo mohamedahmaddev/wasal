@@ -202,4 +202,58 @@ class GroupTest extends TestCase
         $this->assertSame($group->id, $post->group_id);
         $this->assertSame('hello', $post->body);
     }
+
+    public function test_a_member_can_invite_someone_by_username(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $invitee = User::factory()->create(['username' => 'invited_one']);
+        $group = Group::create(['name' => 'Crew', 'slug' => 'crew', 'privacy' => 'public', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $this->actingAs($member)->post('/groups/crew/invite', ['username' => '@invited_one'])->assertRedirect();
+
+        $this->assertTrue($group->fresh()->isMember($invitee));
+        $this->assertSame(1, $invitee->fresh()->notifications()->count());
+    }
+
+    public function test_an_unknown_username_is_an_error_not_a_crash(): void
+    {
+        $owner = User::factory()->create();
+        $group = Group::create(['name' => 'Crew', 'slug' => 'crew', 'privacy' => 'public', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($owner)->post('/groups/crew/invite', ['username' => 'nobody_here'])
+            ->assertSessionHasErrors('username');
+    }
+
+    public function test_someone_outside_the_group_cannot_invite(): void
+    {
+        $owner = User::factory()->create();
+        $outsider = User::factory()->create();
+        $invitee = User::factory()->create(['username' => 'invited_two']);
+        $group = Group::create(['name' => 'Crew', 'slug' => 'crew', 'privacy' => 'public', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($outsider)->post('/groups/crew/invite', ['username' => 'invited_two'])->assertForbidden();
+
+        $this->assertFalse($group->fresh()->isMember($invitee));
+    }
+
+    public function test_inviting_someone_who_already_asked_clears_the_request(): void
+    {
+        $owner = User::factory()->create();
+        $asker = User::factory()->create(['username' => 'asker_one']);
+        $group = Group::create(['name' => 'Shut', 'slug' => 'shut', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($asker)->post('/groups/shut/join');
+        $this->assertDatabaseHas('group_join_requests', ['group_id' => $group->id, 'user_id' => $asker->id, 'status' => 'pending']);
+
+        $this->actingAs($owner)->post('/groups/shut/invite', ['username' => 'asker_one']);
+
+        $this->assertTrue($group->fresh()->isMember($asker));
+        $this->assertDatabaseMissing('group_join_requests', ['group_id' => $group->id, 'user_id' => $asker->id, 'status' => 'pending']);
+    }
 }
