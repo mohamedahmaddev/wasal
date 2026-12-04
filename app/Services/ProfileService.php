@@ -58,7 +58,7 @@ class ProfileService
     public function updateCover(User $user, \Illuminate\Http\UploadedFile $file): User
     {
         $old = $user->cover;
-        $user->forceFill(['cover' => $this->media->store($file, 'covers')])->save();
+        $user->forceFill(['cover' => $this->media->store($file, 'covers', MediaService::COVER_RATIO)])->save();
         $this->media->delete($old);
 
         return $user;

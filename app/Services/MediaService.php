@@ -27,6 +27,9 @@ class MediaService
 
     public const IMAGE_QUALITY = 82;
 
+    /** Covers are shown as a wide band, so uploads are cropped to this ratio. */
+    public const COVER_RATIO = 16 / 9;
+
     public static function driver(): string
     {
         $driver = strtolower((string) config('wasal.media_driver', 'database'));
@@ -34,13 +37,13 @@ class MediaService
         return in_array($driver, ['database', 'disk'], true) ? $driver : 'database';
     }
 
-    public function store(?UploadedFile $file, string $folder): ?string
+    public function store(?UploadedFile $file, string $folder, ?float $aspect = null): ?string
     {
         if (! $file) {
             return null;
         }
 
-        [$bytes, $mime, $extension] = $this->prepare($file);
+        [$bytes, $mime, $extension] = $this->prepare($file, $aspect);
 
         $this->guardQuota(strlen($bytes));
 
@@ -208,8 +211,44 @@ class MediaService
         return $ok && $encoded !== '' ? $encoded : null;
     }
 
+    /** Cut the middle of the image to the given width/height ratio. */
+    private function cropToRatio(\GdImage $image, float $aspect): \GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        if ($width < 1 || $height < 1) {
+            return $image;
+        }
+
+        $current = $width / $height;
+
+        if (abs($current - $aspect) < 0.01) {
+            return $image;
+        }
+
+        if ($current > $aspect) {
+            // Too wide: keep full height, trim the sides.
+            $cropWidth = (int) max(1, round($height * $aspect));
+            $cropHeight = $height;
+        } else {
+            // Too tall: keep full width, trim top and bottom.
+            $cropWidth = $width;
+            $cropHeight = (int) max(1, round($width / $aspect));
+        }
+
+        $cropped = imagecrop($image, [
+            'x' => (int) (($width - $cropWidth) / 2),
+            'y' => (int) (($height - $cropHeight) / 2),
+            'width' => $cropWidth,
+            'height' => $cropHeight,
+        ]);
+
+        return $cropped ?: $image;
+    }
+
     /** @return array{0: string, 1: string, 2: string} bytes, mime, extension */
-    private function prepare(UploadedFile $file): array
+    private function prepare(UploadedFile $file, ?float $aspect = null): array
     {
         $mime = (string) $file->getMimeType();
         $bytes = (string) file_get_contents($file->getRealPath());
@@ -235,6 +274,13 @@ class MediaService
 
         if (! $image) {
             return [$bytes, $mime, $extension];
+        }
+
+        // A cover is a wide band on the page: a tall phone photo would show a
+        // random middle strip, so cut the middle to the band's ratio first and
+        // then downscale. Center crop only - nobody can drag it yet.
+        if ($aspect !== null && $aspect > 0) {
+            $image = $this->cropToRatio($image, $aspect);
         }
 
         $width = imagesx($image);

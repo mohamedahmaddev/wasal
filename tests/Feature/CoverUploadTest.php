@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CoverUploadTest extends TestCase
@@ -64,5 +65,36 @@ class CoverUploadTest extends TestCase
         $this->actingAs($me)->postJson('/profile/cover', ['cover' => UploadedFile::fake()->image('two.png', 600, 200)])->assertOk();
 
         $this->assertNotSame($first, $me->fresh()->cover);
+    }
+
+    public function test_a_tall_cover_is_cropped_to_a_wide_band(): void
+    {
+        $me = User::factory()->create(['cover' => null]);
+
+        $this->actingAs($me)->postJson('/profile/cover', [
+            'cover' => UploadedFile::fake()->image('tall.jpg', 900, 1600),
+        ])->assertOk();
+
+        $bytes = Storage::disk('public')->get($me->fresh()->cover);
+        $image = imagecreatefromstring($bytes);
+        $this->assertNotFalse($image);
+
+        $ratio = imagesx($image) / imagesy($image);
+        // 16:9 with a pixel of rounding either way.
+        $this->assertEqualsWithDelta(16 / 9, $ratio, 0.02);
+        $this->assertLessThan(1601, imagesx($image));
+    }
+
+    public function test_a_wide_cover_keeps_its_band_ratio(): void
+    {
+        $me = User::factory()->create(['cover' => null]);
+
+        $this->actingAs($me)->postJson('/profile/cover', [
+            'cover' => UploadedFile::fake()->image('wide.jpg', 2000, 600),
+        ])->assertOk();
+
+        $image = imagecreatefromstring(Storage::disk('public')->get($me->fresh()->cover));
+
+        $this->assertEqualsWithDelta(16 / 9, imagesx($image) / imagesy($image), 0.02);
     }
 }
