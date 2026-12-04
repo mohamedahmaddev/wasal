@@ -66,6 +66,19 @@ class ProfileController extends Controller
         ]);
     }
 
+    /** Cover photo only, uploaded as soon as it is picked. */
+    public function cover(Request $request, ProfileService $profiles): JsonResponse
+    {
+        $request->validate(['cover' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:12288']]);
+
+        $user = $profiles->updateCover($request->user(), $request->file('cover'));
+
+        return response()->json([
+            'url' => $user->coverUrl(),
+            'message' => __('اتغير الغلاف ✅'),
+        ]);
+    }
+
     public function update(UpdateProfileRequest $request, ProfileService $profiles): RedirectResponse
     {
         $user = $profiles->update($request->user(), UpdateProfileData::fromRequest($request));

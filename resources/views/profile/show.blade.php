@@ -3,7 +3,14 @@
 @section('content')
 <div class="space-y-5">
     <div class="glass overflow-hidden">
-        <div class="h-36 grad" style="background-image:linear-gradient(135deg,var(--ga),var(--gb) 60%,#f472b6)"></div>
+        <div class="h-36 grad" id="cover" style="background-image:{{ $profileUser->coverUrl() ? 'url('.$profileUser->coverUrl().')' : 'linear-gradient(135deg,var(--ga),var(--gb) 60%,#f472b6)' }};background-size:cover;background-position:center;position:relative">
+            @if(auth()->id() === $profileUser->id)
+                <label class="ib" title="{{ __('غيّر الغلاف') }}" style="position:absolute;inset-inline-end:12px;bottom:12px;background:rgba(0,0,0,.45);color:#fff;cursor:pointer;backdrop-filter:blur(4px)">
+                    <x-icon name="image" :size="18"/>
+                    <input type="file" id="cover-input" accept="image/*" class="hidden">
+                </label>
+            @endif
+        </div>
         <div class="px-6 pb-5">
             {{-- On a phone the action buttons wrap under the avatar instead of
                  fighting it for the same row, which used to overlap the picture. --}}
@@ -62,4 +69,5 @@
 
     {{ $posts->links() }}
 </div>
+@include('partials.cover-upload')
 @endsection

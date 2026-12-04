@@ -54,6 +54,16 @@ class ProfileService
         return $user;
     }
 
+    /** Replace the cover photo in one step. */
+    public function updateCover(User $user, \Illuminate\Http\UploadedFile $file): User
+    {
+        $old = $user->cover;
+        $user->forceFill(['cover' => $this->media->store($file, 'covers')])->save();
+        $this->media->delete($old);
+
+        return $user;
+    }
+
     public function update(User $user, UpdateProfileData $data): User
     {
         $attributes = $data->attributes;

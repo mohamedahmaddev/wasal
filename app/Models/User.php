@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'story_privacy', 'message_privacy'])]
+#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'cover', 'story_privacy', 'message_privacy'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -129,6 +129,12 @@ class User extends Authenticatable
         }
 
         return false;
+    }
+
+    /** The uploaded cover, or null when the gradient should show instead. */
+    public function coverUrl(): ?string
+    {
+        return $this->cover ? \App\Services\MediaService::urlFor($this->cover) : null;
     }
 
     public function avatarUrl(): string

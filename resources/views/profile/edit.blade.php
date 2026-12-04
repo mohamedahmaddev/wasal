@@ -14,6 +14,15 @@
     <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="glass p-5 space-y-4">
         @csrf @method('PUT')
 
+        <div>
+            <label class="block text-sm muted mb-1">{{ __('غلاف البروفايل') }}</label>
+            <label class="block cursor-pointer" title="{{ __('غيّر الغلاف') }}">
+                <div id="cover-preview" class="h-28 rounded-2xl" style="background-image:{{ $user->coverUrl() ? 'url('.$user->coverUrl().')' : 'linear-gradient(135deg,var(--ga),var(--gb) 60%,#f472b6)' }};background-size:cover;background-position:center"></div>
+                <input type="file" id="cover-input" accept="image/*" class="hidden">
+            </label>
+            <p class="text-xs muted mt-1">{{ __('صورة عريضة، بتتغير أول ما تختارها.') }}</p>
+        </div>
+
         <div class="flex items-center gap-4">
             <img src="{{ $user->avatarUrl() }}" id="avatar-preview" data-avatar class="w-16 h-16 rounded-full object-cover" alt="">
             <label class="ab" style="cursor:pointer">
@@ -119,4 +128,5 @@
     });
 })();
 </script>
+@include('partials.cover-upload')
 @endsection
