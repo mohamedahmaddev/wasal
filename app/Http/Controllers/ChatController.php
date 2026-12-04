@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SendMessageRequest;
 use App\Events\MessageSent;
 use App\Models\Message;
+use App\Notifications\SocialActivity;
 use App\Models\MessageReaction;
 use App\Models\User;
 use App\Repositories\Contracts\MessageRepositoryInterface;
@@ -193,6 +194,22 @@ class ChatController extends Controller
         $message = $data->clientId
             ? ($chat->byClientId($me, $data->clientId) ?? $chat->send($me, $user, $data))
             : ($chat->recentDuplicate($me, $user, $data->body, $data->kind) ?? $chat->send($me, $user, $data));
+
+        // A message nobody hears about is a message nobody answers. One bell
+        // entry per conversation while the earlier one is still unread, so a
+        // burst of messages does not bury everything else.
+        if ($message->wasRecentlyCreated) {
+            $url = route('chat.show', $me, false);
+            $alreadyUnread = $user->unreadNotifications()->get()
+                ->contains(fn ($notification) => ($notification->data['url'] ?? null) === $url);
+
+            if (! $alreadyUnread) {
+                $user->notify(new SocialActivity(
+                    message: __(':name بعتلك رسالة 💬', ['name' => $me->name]),
+                    url: $url,
+                ));
+            }
+        }
 
         // Sending used to redirect, which reloaded the whole chat page. The page
         // now posts in the background and gets back just this message's markup.
