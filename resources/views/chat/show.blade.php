@@ -930,7 +930,8 @@ function startTyping() {
     const presence = document.getElementById('presence');
     if (! ME || ! THEM || ! box || ! api || ! api.channel) return;
 
-    const chan = api.channel('conversation.' + Math.min(ME, THEM) + '-' + Math.max(ME, THEM));
+    // The channel name matches the pattern in routes/channels.php: two ids.
+    const chan = api.channel('conversation.' + Math.min(ME, THEM) + '.' + Math.max(ME, THEM));
     if (! chan) return;
 
     let hideTimer = null;
