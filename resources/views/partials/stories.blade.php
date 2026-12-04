@@ -45,10 +45,11 @@
     input.addEventListener('change', function () {
         const file = input.files && input.files[0];
         if (! file) return;
+        if (document.getElementById('story-sheet')) return;
 
-        const url = URL.createObjectURL(file);
         const wrap = document.createElement('div');
         wrap.className = 'wd-backdrop';
+        wrap.id = 'story-sheet';
         const sheet = document.createElement('div');
         sheet.className = 'wd-sheet';
 
@@ -58,9 +59,14 @@
         h.textContent = @json(__('مين يشوف الستوري؟'));
 
         const img = document.createElement('img');
-        img.src = url;
         img.alt = '';
-        img.style.cssText = 'width:100%;max-height:40vh;object-fit:contain;border-radius:16px;background:var(--soft)';
+        img.style.cssText = 'width:100%;max-height:40vh;object-fit:contain;border-radius:16px;background:var(--soft);min-height:80px';
+
+        // A data URL, not a blob URL: the preview has to survive long enough to
+        // be seen and the blob got released too early.
+        const reader = new FileReader();
+        reader.onload = function () { img.src = String(reader.result || ''); };
+        reader.readAsDataURL(file);
 
         const sel = document.createElement('select');
         sel.style.cssText = 'width:100%;border-radius:14px;padding:12px;margin-top:12px';
@@ -96,7 +102,6 @@
 
         function close() {
             wrap.remove();
-            URL.revokeObjectURL(url);
         }
         function cancel() {
             close();
