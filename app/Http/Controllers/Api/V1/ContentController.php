@@ -3,15 +3,18 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Data\CreatePostData;
+use App\Data\UpdateProfileData;
 use App\Events\CommentPosted;
 use App\Events\PostEngagement;
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Models\Hashtag;
 use App\Models\User;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use App\Services\InteractionService;
 use App\Services\MediaService;
+use App\Services\ProfileService;
 use App\Services\PostService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -196,5 +199,92 @@ class ContentController extends Controller
         PostEngagement::dispatch($post->id, $request->user()->id);
 
         return response()->json(['deleted' => true, 'count' => $post->comments()->count()]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $me = $request->user();
+
+        if (mb_strlen($q) < 2) {
+            return response()->json(['users' => [], 'posts' => [], 'hashtags' => []]);
+        }
+
+        $blocked = $me->blockedUserIds();
+
+        $users = User::query()
+            ->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+            ->whereNotIn('id', $blocked)
+            ->limit(20)
+            ->get()
+            ->map(fn (User $u) => self::user($u));
+
+        $posts = Post::query()
+            ->where('body', 'like', "%{$q}%")
+            ->whereNotIn('user_id', $blocked)
+            ->with('user')
+            ->latest()
+            ->limit(20)
+            ->get()
+            ->loadCount(['likes', 'comments'])
+            ->map(fn (Post $p) => self::post($p, $me));
+
+        $hashtags = Hashtag::query()
+            ->where('name', 'like', "%{$q}%")
+            ->withCount('posts')
+            ->orderByDesc('posts_count')
+            ->limit(10)
+            ->get()
+            ->map(fn ($h) => ['name' => $h->name, 'posts' => $h->posts_count]);
+
+        return response()->json(['users' => $users->values(), 'posts' => $posts->values(), 'hashtags' => $hashtags->values()]);
+    }
+
+    public function saved(Request $request): JsonResponse
+    {
+        $rows = $request->user()->savedPosts()
+            ->with('user')
+            ->orderByDesc('saved_posts.created_at')
+            ->paginate(15);
+
+        return $this->page($rows, $request);
+    }
+
+    public function toggleSave(Request $request, Post $post): JsonResponse
+    {
+        $me = $request->user();
+        $on = $me->savedPosts()->where('post_id', $post->id)->exists();
+
+        $on ? $me->savedPosts()->detach($post->id) : $me->savedPosts()->attach($post->id);
+
+        return response()->json(['saved' => ! $on]);
+    }
+
+    /** Name, bio, avatar and cover from the app. The website's service keeps its rules. */
+    public function updateMe(Request $request): JsonResponse
+    {
+        $me = $request->user();
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'bio' => ['nullable', 'string', 'max:500'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
+        ]);
+
+        $profiles = app(ProfileService::class);
+
+        if ($request->file('cover')) {
+            $profiles->updateCover($me, $request->file('cover'));
+        }
+
+        $user = $profiles->update($me, new UpdateProfileData([
+            'name' => $data['name'] ?? $me->name,
+            'username' => $me->username,
+            'bio' => array_key_exists('bio', $data) ? $data['bio'] : $me->bio,
+            'story_privacy' => $me->story_privacy ?: 'everyone',
+            'message_privacy' => $me->message_privacy ?: 'everyone',
+        ], $request->file('avatar')));
+
+        return response()->json(['data' => self::user($user->fresh()) + ['cover' => $user->coverUrl()]]);
     }
 }

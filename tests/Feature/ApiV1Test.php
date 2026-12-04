@@ -250,4 +250,50 @@ class ApiV1Test extends TestCase
         $this->assertNotNull($res['data']['audio']);
         $this->assertNull($res['data']['body']);
     }
+
+    public function test_search_finds_people_and_posts(): void
+    {
+        $me = User::factory()->create();
+        $target = User::factory()->create(['name' => 'سارة أحمد', 'username' => 'sara_search']);
+        Post::create(['user_id' => $target->id, 'body' => 'كلام عن البحر والرحلات']);
+
+        $h = $this->bearer($me);
+        $res = $this->getJson('/api/v1/search?q='.urlencode('سارة'), $h)->assertOk()->json();
+        $this->assertNotEmpty($res['users']);
+
+        $res = $this->getJson('/api/v1/search?q='.urlencode('البحر'), $h)->assertOk()->json();
+        $this->assertNotEmpty($res['posts']);
+
+        $short = $this->getJson('/api/v1/search?q='.urlencode('س'), $h)->assertOk()->json();
+        $this->assertSame([], $short['users']);
+    }
+
+    public function test_a_post_can_be_saved_and_listed(): void
+    {
+        $me = User::factory()->create();
+        $post = Post::create(['user_id' => $me->id, 'body' => 'بوست للحفظ']);
+        $h = $this->bearer($me);
+
+        $this->postJson("/api/v1/posts/{$post->id}/save", [], $h)->assertOk()->assertJson(['saved' => true]);
+        $this->getJson('/api/v1/saved', $h)->assertOk()->assertJsonCount(1, 'data');
+        $this->postJson("/api/v1/posts/{$post->id}/save", [], $h)->assertOk()->assertJson(['saved' => false]);
+        $this->getJson('/api/v1/saved', $h)->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_profile_name_bio_and_avatar_can_be_updated_from_the_app(): void
+    {
+        Storage::fake('public');
+        $me = User::factory()->create(['bio' => 'قديم']);
+
+        $res = $this->post('/api/v1/me/update', [
+            'name' => 'اسم جديد',
+            'bio' => 'بايو جديد',
+            'avatar' => UploadedFile::fake()->image('me.jpg', 60, 60),
+        ], array_merge($this->bearer($me), ['Accept' => 'application/json']))->assertOk()->json();
+
+        $this->assertSame('اسم جديد', $res['data']['name']);
+        $this->assertSame('بايو جديد', $res['data']['bio']);
+        $this->assertNotNull($res['data']['avatar']);
+        $this->assertDatabaseHas('users', ['id' => $me->id, 'name' => 'اسم جديد']);
+    }
 }

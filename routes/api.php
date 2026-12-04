@@ -35,6 +35,10 @@ Route::prefix('v1')->group(function () {
         Route::post('posts', [ContentController::class, 'store'])->middleware('throttle:20,1');
         Route::get('posts/{post}', [ContentController::class, 'show'])->whereNumber('post');
         Route::post('posts/{post}/like', [ContentController::class, 'like'])->whereNumber('post');
+        Route::post('posts/{post}/save', [ContentController::class, 'toggleSave'])->whereNumber('post');
+        Route::get('saved', [ContentController::class, 'saved']);
+        Route::get('search', [ContentController::class, 'search']);
+        Route::post('me/update', [ContentController::class, 'updateMe'])->middleware('throttle:20,1');
         Route::get('posts/{post}/comments', [ContentController::class, 'comments'])->whereNumber('post');
         Route::post('posts/{post}/comments', [ContentController::class, 'storeComment'])->whereNumber('post')->middleware('throttle:30,1');
         Route::delete('posts/{post}', [ContentController::class, 'destroy'])->whereNumber('post');
