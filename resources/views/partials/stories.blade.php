@@ -65,6 +65,7 @@
         // A data URL, not a blob URL: the preview has to survive long enough to
         // be seen and the blob got released too early.
         const reader = new FileReader();
+        img.__reader = reader; // keep the reader alive until the sheet closes
         reader.onload = function () { img.src = String(reader.result || ''); };
         reader.readAsDataURL(file);
 
