@@ -117,12 +117,26 @@ class InboxController extends Controller
         abort_unless($me->canMessage($user), 403);
 
         $v = $request->validate([
-            'body' => ['required', 'string', 'max:2000'],
+            'body' => ['nullable', 'string', 'max:2000'],
             'client_id' => ['nullable', 'string', 'max:40'],
             'reply_to_id' => ['nullable', 'integer'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'audio' => ['nullable', 'file', 'mimes:mp3,m4a,aac,ogg,wav,webm,3gp,mp4', 'max:15360'],
         ]);
 
-        $data = new SendMessageData($v['body'], null, null, 'text', $v['client_id'] ?? null, isset($v['reply_to_id']) ? (int) $v['reply_to_id'] : null);
+        $audio = $request->file('audio');
+        $image = $request->file('image');
+        abort_if(! $audio && ! $image && blank($v['body'] ?? null), 422, __('اكتب رسالة أو ابعت صورة أو صوت.'));
+
+        $kind = $audio ? 'voice' : 'text';
+        $data = new SendMessageData(
+            $kind === 'text' ? ($v['body'] ?? null) : null,
+            $image,
+            $audio,
+            $kind,
+            $v['client_id'] ?? null,
+            isset($v['reply_to_id']) ? (int) $v['reply_to_id'] : null,
+        );
         $message = $data->clientId
             ? ($chat->byClientId($me, $data->clientId) ?? $chat->send($me, $user, $data))
             : $chat->send($me, $user, $data);
@@ -156,6 +170,26 @@ class InboxController extends Controller
             MessageSent::dispatch($message);
         } catch (\Throwable $e) {
             report($e);
+        }
+
+        return response()->json(['data' => self::message($message->loadMissing('reactions'), $me)]);
+    }
+
+    public function destroyMessage(Request $request, User $user, Message $message): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($message->sender_id === $me->id && $message->receiver_id === $user->id, 404);
+
+        if (! $message->deleted_at) {
+            // Same shape as the website: the text and files go, the bubble stays.
+            $message->forceFill(['deleted_at' => now(), 'body' => null, 'image' => null, 'audio' => null, 'kind' => 'text', 'reply_to_id' => null])->save();
+            $message->reactions()->delete();
+
+            try {
+                MessageSent::dispatch($message);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         return response()->json(['data' => self::message($message->loadMissing('reactions'), $me)]);

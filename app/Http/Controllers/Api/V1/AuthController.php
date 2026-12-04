@@ -33,6 +33,40 @@ class AuthController extends Controller
         ]);
     }
 
+    /** Account creation from the app: same rules as the website, with the math challenge instead of Turnstile. */
+    public function register(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'min:3', 'max:30', 'alpha_dash', 'unique:users,username'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'max:255'],
+            'challenge' => ['required', 'string', 'max:2000'],
+            'captcha' => ['required', 'integer'],
+            'device_name' => ['nullable', 'string', 'max:80'],
+            'website' => ['nullable', 'string'],       // honeypot
+        ]);
+
+        abort_if(filled($data['website'] ?? null), 422, __('التحقق البشري فشل، جرب تاني.'));
+        $this->checkChallenge($data['challenge'], (int) $data['captcha']);
+
+        $user = User::create([
+            'name' => $data['name'],
+            'username' => $data['username'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+        ]);
+
+        // The first account ever registered becomes the admin, exactly like the website.
+        if (! User::where('is_admin', true)->exists()) {
+            $user->forceFill(['is_admin' => true])->save();
+        }
+
+        [, $plain] = ApiToken::issue($user, $data['device_name'] ?? 'mobile');
+
+        return response()->json(['token' => $plain, 'token_type' => 'Bearer', 'user' => new UserResource($user)], 201);
+    }
+
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([

@@ -24,6 +24,7 @@ Route::middleware(['web', 'auth'])->group(function () {
 Route::prefix('v1')->group(function () {
     Route::get('auth/challenge', [AuthController::class, 'challenge'])->middleware('throttle:30,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
 
     Route::middleware(['api.token', 'throttle:120,1'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
@@ -36,6 +37,8 @@ Route::prefix('v1')->group(function () {
         Route::post('posts/{post}/like', [ContentController::class, 'like'])->whereNumber('post');
         Route::get('posts/{post}/comments', [ContentController::class, 'comments'])->whereNumber('post');
         Route::post('posts/{post}/comments', [ContentController::class, 'storeComment'])->whereNumber('post')->middleware('throttle:30,1');
+        Route::delete('posts/{post}', [ContentController::class, 'destroy'])->whereNumber('post');
+        Route::delete('posts/{post}/comments/{comment}', [ContentController::class, 'destroyComment'])->whereNumber('post')->whereNumber('comment');
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);
@@ -47,5 +50,6 @@ Route::prefix('v1')->group(function () {
         Route::get('chats/{user:username}/messages', [InboxController::class, 'messages']);
         Route::post('chats/{user:username}/messages', [InboxController::class, 'send'])->middleware('throttle:30,1');
         Route::put('chats/{user:username}/messages/{message}', [InboxController::class, 'edit'])->whereNumber('message')->middleware('throttle:30,1');
+        Route::delete('chats/{user:username}/messages/{message}', [InboxController::class, 'destroyMessage'])->whereNumber('message')->middleware('throttle:30,1');
     });
 });

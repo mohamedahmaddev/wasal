@@ -7,6 +7,8 @@ use App\Models\Message;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
@@ -163,5 +165,89 @@ class ApiV1Test extends TestCase
         $this->getJson('/api/v1/notifications', $h)->assertOk()->assertJsonPath('data.0.read', false);
         $this->postJson('/api/v1/notifications/read', [], $h)->assertOk();
         $this->getJson('/api/v1/counts', $h)->assertJsonPath('notifications', 0);
+    }
+
+    public function test_register_creates_an_account_and_returns_a_token(): void
+    {
+        $res = $this->postJson('/api/v1/auth/register', [
+            'name' => 'مستخدم جديد',
+            'username' => 'new_mobile_user',
+            'email' => 'new_mobile_user@example.test',
+            'password' => 'secret-pass-123',
+        ] + $this->challenge())->assertCreated()->assertJsonStructure(['token', 'user' => ['id', 'username']]);
+
+        $this->assertDatabaseHas('users', ['username' => 'new_mobile_user']);
+        $h = ['Authorization' => 'Bearer '.$res->json('token')];
+        $this->getJson('/api/v1/me', $h)->assertOk()->assertJsonPath('data.username', 'new_mobile_user');
+    }
+
+    public function test_register_needs_the_math_check_and_a_unique_username(): void
+    {
+        User::factory()->create(['username' => 'taken_name']);
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'x', 'username' => 'taken_name', 'email' => 'x@example.test', 'password' => 'secret-pass-123',
+            'challenge' => 'nope', 'captcha' => 1,
+        ])->assertStatus(422);
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'x', 'username' => 'taken_name', 'email' => 'x@example.test', 'password' => 'secret-pass-123',
+        ] + $this->challenge())->assertStatus(422)->assertJsonValidationErrors('username');
+    }
+
+    public function test_owner_can_delete_a_post_and_a_comment_but_a_stranger_cannot(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $post = Post::create(['user_id' => $owner->id, 'body' => 'بوست للاختبار']);
+        $comment = $post->comments()->create(['user_id' => $owner->id, 'body' => 'hi']);
+
+        $this->deleteJson("/api/v1/posts/{$post->id}", [], $this->bearer($other))->assertForbidden();
+        $this->deleteJson("/api/v1/posts/{$post->id}/comments/{$comment->id}", [], $this->bearer($other))->assertForbidden();
+
+        $this->deleteJson("/api/v1/posts/{$post->id}/comments/{$comment->id}", [], $this->bearer($owner))
+            ->assertOk()->assertJsonPath('deleted', true);
+        $this->assertDatabaseMissing('comments', ['id' => $comment->id]);
+
+        $this->deleteJson("/api/v1/posts/{$post->id}", [], $this->bearer($owner))->assertOk();
+        $this->assertDatabaseMissing('posts', ['id' => $post->id]);
+    }
+
+    public function test_chat_accepts_an_image_and_a_voice_note_and_the_sender_can_delete(): void
+    {
+        Storage::fake('public');
+        $a = User::factory()->create();
+        $b = User::factory()->create();
+        $h = $this->bearer($a);
+
+        $image = $this->post("/api/v1/chats/{$b->username}/messages", [
+            'image' => UploadedFile::fake()->image('photo.jpg', 40, 40),
+        ], array_merge($h, ['Accept' => 'application/json']))->assertCreated()->json();
+        $this->assertNotNull($image['data']['image']);
+
+        $voice = $this->post("/api/v1/chats/{$b->username}/messages", [
+            'audio' => UploadedFile::fake()->create('note.m4a', 60, 'audio/mp4'),
+        ], array_merge($h, ['Accept' => 'application/json']))->assertCreated()->json();
+        $this->assertSame('voice', $voice['data']['kind']);
+        $this->assertNotNull($voice['data']['audio']);
+
+        $this->deleteJson("/api/v1/chats/{$b->username}/messages/{$voice['data']['id']}", [], $h)
+            ->assertOk()->assertJsonPath('data.deleted', true);
+
+        $stranger = $this->bearer(User::factory()->create());
+        $this->deleteJson("/api/v1/chats/{$b->username}/messages/{$image['data']['id']}", [], $stranger)->assertNotFound();
+    }
+
+    public function test_a_comment_can_be_a_voice_note(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $post = Post::create(['user_id' => $user->id, 'body' => 'بوست للاختبار']);
+
+        $res = $this->post("/api/v1/posts/{$post->id}/comments", [
+            'audio' => UploadedFile::fake()->create('reply.m4a', 30, 'audio/mp4'),
+        ], array_merge($this->bearer($user), ['Accept' => 'application/json']))->assertCreated()->json();
+
+        $this->assertNotNull($res['data']['audio']);
+        $this->assertNull($res['data']['body']);
     }
 }

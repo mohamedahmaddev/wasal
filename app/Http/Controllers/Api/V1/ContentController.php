@@ -11,10 +11,12 @@ use App\Models\Post;
 use App\Models\User;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use App\Services\InteractionService;
+use App\Services\MediaService;
 use App\Services\PostService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Gate;
 
 /** Feed, posts, likes, comments and profiles for the mobile app. The website's own services do the work. */
 class ContentController extends Controller
@@ -118,9 +120,13 @@ class ContentController extends Controller
     public function storeComment(Request $request, Post $post): JsonResponse
     {
         $data = $request->validate([
-            'body' => ['required', 'string', 'max:1000'],
+            'body' => ['nullable', 'string', 'max:1000'],
             'parent_id' => ['nullable', 'integer', 'exists:comments,id'],
+            'audio' => ['nullable', 'file', 'mimes:mp3,m4a,aac,ogg,wav,webm,3gp,mp4', 'max:15360'],
         ]);
+
+        $audio = $request->file('audio');
+        abort_if(! $audio && blank($data['body'] ?? null), 422, __('اكتب تعليق أو سجّل صوت.'));
 
         $parentId = null;
         if (! empty($data['parent_id'])) {
@@ -129,7 +135,12 @@ class ContentController extends Controller
             $parentId = $target->parent_id ?: $target->id;      // replies stay one level deep
         }
 
-        $comment = $post->comments()->create(['user_id' => $request->user()->id, 'parent_id' => $parentId, 'body' => $data['body']]);
+        $comment = $post->comments()->create([
+            'user_id' => $request->user()->id,
+            'parent_id' => $parentId,
+            'body' => $audio ? null : ($data['body'] ?? null),
+            'audio' => app(MediaService::class)->store($audio, 'comments'),
+        ]);
         CommentPosted::dispatch($comment, $request->user());
         PostEngagement::dispatch($post->id, $request->user()->id);
 
@@ -164,5 +175,26 @@ class ContentController extends Controller
         abort_if($request->user()->hasBlocked($user) || $user->hasBlocked($request->user()), 404);
 
         return response()->json(['following' => $interactions->toggleFollow($request->user(), $user)]);
+    }
+
+    public function destroy(Request $request, Post $post, PostService $posts): JsonResponse
+    {
+        Gate::authorize('delete', $post);
+        $posts->delete($post);
+
+        return response()->json(['deleted' => true]);
+    }
+
+    public function destroyComment(Request $request, Post $post, Comment $comment): JsonResponse
+    {
+        abort_unless($comment->post_id === $post->id, 404);
+        Gate::authorize('delete', $comment);
+
+        // Replies go with their comment, so a voice reply loses its file too.
+        Comment::where('parent_id', $comment->id)->get()->each->delete();
+        $comment->delete();
+        PostEngagement::dispatch($post->id, $request->user()->id);
+
+        return response()->json(['deleted' => true, 'count' => $post->comments()->count()]);
     }
 }
