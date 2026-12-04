@@ -929,6 +929,7 @@
 </script>
 @endsection
 
+@push('scripts')
 @once
 <script>
 // "Typing" is a whisper on a channel only the two sides may join, so it costs
@@ -1068,4 +1069,6 @@ else document.addEventListener('DOMContentLoaded', startTyping);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 })();
+</script>
 @endonce
+@endpush
