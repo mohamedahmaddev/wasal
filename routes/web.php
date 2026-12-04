@@ -66,7 +66,6 @@ Route::middleware('auth')->group(function () {
     Route::post('pages', [PageController::class, 'store'])->name('pages.store');
     Route::get('pages/{page:slug}', [PageController::class, 'show'])->name('pages.show');
     Route::post('pages/{page:slug}/follow', [PageController::class, 'follow'])->name('pages.follow');
-    Route::post('pages/{page:slug}/unfollow', [PageController::class, 'unfollow'])->name('pages.unfollow');
     Route::post('pages/{page:slug}/posts', [PageController::class, 'post'])->middleware('throttle:20,1')->name('pages.posts.store');
 
     // Groups: a public group is readable by anyone, a private one by its members.

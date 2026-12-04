@@ -7,20 +7,20 @@
             <span class="grad rounded-2xl flex items-center justify-center shrink-0" style="width:56px;height:56px"><x-icon name="flag" :size="26"/></span>
             <div class="min-w-0 flex-1">
                 <h1 class="font-bold text-lg truncate">{{ $page->name }}</h1>
-                <div class="text-xs muted">{{ __($page->category) }} · {{ $followersCount }} {{ __('متابع') }} · {{ $page->owner?->name }}</div>
+                <div class="text-xs muted">{{ __($page->category) }} · <span id="page-followers">{{ $followersCount }}</span> {{ __('متابع') }} · {{ $page->owner?->name }}</div>
             </div>
 
             @if($page->isOwner(auth()->user()))
                 <span class="ab">{{ __('صفحتك') }}</span>
-            @elseif($isFollowing)
-                <form method="POST" action="{{ route('pages.unfollow', $page) }}">
-                    @csrf
-                    <button class="ab">{{ __('إلغاء المتابعة') }}</button>
-                </form>
             @else
-                <form method="POST" action="{{ route('pages.follow', $page) }}">
+                <form method="POST" action="{{ route('pages.follow', $page) }}" data-page-follow>
                     @csrf
-                    <button class="btn" style="padding:.5rem 1.1rem">{{ __('متابعة') }}</button>
+                    <button type="submit" class="{{ $isFollowing ? 'ab' : 'btn' }}" style="padding:.5rem 1.1rem"
+                            data-following="{{ $isFollowing ? '1' : '0' }}"
+                            data-on-text="{{ __('إلغاء المتابعة') }}"
+                            data-off-text="{{ __('متابعة') }}"
+                            data-on-class="ab"
+                            data-off-class="btn">{{ $isFollowing ? __('إلغاء المتابعة') : __('متابعة') }}</button>
                 </form>
             @endif
         </div>

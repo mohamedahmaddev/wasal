@@ -40,19 +40,35 @@ class PageTest extends TestCase
         $this->assertSame(0, Page::count());
     }
 
-    public function test_following_and_unfollowing_changes_the_count(): void
+    public function test_the_follow_button_toggles_and_answers_json(): void
     {
         $owner = User::factory()->create();
         $other = User::factory()->create();
 
         $page = Page::create(['name' => 'Shop', 'slug' => 'shop', 'category' => 'business', 'owner_id' => $owner->id]);
 
-        $this->actingAs($other)->post('/pages/shop/follow')->assertRedirect();
-        $this->assertTrue($page->isFollowedBy($other));
-        $this->assertSame(1, $page->followers()->count());
+        $this->actingAs($other)->postJson('/pages/shop/follow')
+            ->assertOk()
+            ->assertJson(['following' => true, 'count' => 1]);
 
-        $this->actingAs($other)->post('/pages/shop/unfollow')->assertRedirect();
+        $this->assertTrue($page->isFollowedBy($other));
+
+        $this->actingAs($other)->postJson('/pages/shop/follow')
+            ->assertOk()
+            ->assertJson(['following' => false, 'count' => 0]);
+
         $this->assertFalse($page->isFollowedBy($other));
+    }
+
+    public function test_the_follow_button_still_works_without_javascript(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+
+        Page::create(['name' => 'Shop', 'slug' => 'shop', 'category' => 'business', 'owner_id' => $owner->id]);
+
+        $this->actingAs($other)->post('/pages/shop/follow')->assertRedirect();
+        $this->assertDatabaseHas('page_followers', ['user_id' => $other->id]);
     }
 
     public function test_only_the_owner_can_post_on_a_page(): void

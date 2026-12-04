@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Page;
 use App\Models\Post;
 use App\Services\MediaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -62,18 +63,30 @@ class PageController extends Controller
         ]);
     }
 
-    public function follow(Request $request, Page $page): RedirectResponse
+    /** One button, two states: press to follow, press again to stop. */
+    public function follow(Request $request, Page $page): RedirectResponse|JsonResponse
     {
-        $page->followers()->syncWithoutDetaching([$request->user()->id]);
+        $me = $request->user();
 
-        return back()->with('status', __('بقيت متابع :name', ['name' => $page->name]));
-    }
+        if ($page->isFollowedBy($me)) {
+            $page->followers()->detach($me->id);
+            $following = false;
+            $message = __('لغيت متابعة :name', ['name' => $page->name]);
+        } else {
+            $page->followers()->syncWithoutDetaching([$me->id]);
+            $following = true;
+            $message = __('بقيت متابع :name', ['name' => $page->name]);
+        }
 
-    public function unfollow(Request $request, Page $page): RedirectResponse
-    {
-        $page->followers()->detach($request->user()->id);
+        if ($request->wantsJson()) {
+            return response()->json([
+                'following' => $following,
+                'count' => $page->followers()->count(),
+                'message' => $message,
+            ]);
+        }
 
-        return back()->with('status', __('لغيت متابعة :name', ['name' => $page->name]));
+        return back()->with('status', $message);
     }
 
     public function post(Request $request, Page $page, MediaService $media): RedirectResponse

@@ -508,9 +508,34 @@ function wasalToast(msg) {
 document.addEventListener('submit', async function (e) {
     const f = e.target;
     const d = f.dataset;
-    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.block === undefined && d.listToggle === undefined && d.storyDelete === undefined && d.reportReview === undefined) return;
+    if (d.like === undefined && d.repost === undefined && d.comment === undefined && d.commentDelete === undefined && d.follow === undefined && d.pageFollow === undefined && d.block === undefined && d.listToggle === undefined && d.storyDelete === undefined && d.reportReview === undefined) return;
 
     e.preventDefault();
+
+    // A page's follow button is one control with two states, and the count on
+    // the page moves with it without a reload.
+    if (d.pageFollow !== undefined) {
+        const btn = f.querySelector('button');
+        try {
+            const res = await ajaxPost(f);
+            const type = res.headers.get('content-type') || '';
+            if (res.ok && type.includes('json')) {
+                const data = await res.json();
+                if (btn) {
+                    const on = !! data.following;
+                    btn.dataset.following = on ? '1' : '0';
+                    btn.textContent = on ? btn.dataset.onText : btn.dataset.offText;
+                    btn.className = on ? btn.dataset.onClass : btn.dataset.offClass;
+                    btn.style.padding = '.5rem 1.1rem';
+                }
+                setCount(document.getElementById('page-followers'), data.count);
+                wasalToast(data.message);
+            } else {
+                f.submit();
+            }
+        } catch (err) { f.submit(); }
+        return;
+    }
 
     if (d.listToggle !== undefined) {
         const btn = f.querySelector('button');
