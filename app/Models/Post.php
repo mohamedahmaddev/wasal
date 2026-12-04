@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'group_id', 'body', 'image', 'repost_of_id'])]
+#[Fillable(['user_id', 'group_id', 'page_id', 'body', 'image', 'repost_of_id'])]
 class Post extends Model
 {
     use HasFactory;
@@ -23,6 +23,11 @@ class Post extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
+    }
+
+    public function page(): BelongsTo
+    {
+        return $this->belongsTo(Page::class);
     }
 
     public function comments(): HasMany

@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\HashtagController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PostController;
@@ -58,6 +59,15 @@ Route::middleware('auth')->group(function () {
     Route::get('stories/archive', [StoryController::class, 'archive'])->name('stories.archive');
     Route::get('stories/@{user:username}', [StoryController::class, 'show'])->name('stories.show');
     Route::delete('stories/{story}', [StoryController::class, 'destroy'])->name('stories.destroy');
+
+    // Pages: a public identity someone runs and others follow.
+    Route::get('pages', [PageController::class, 'index'])->name('pages.index');
+    Route::get('pages/create', [PageController::class, 'create'])->name('pages.create');
+    Route::post('pages', [PageController::class, 'store'])->name('pages.store');
+    Route::get('pages/{page:slug}', [PageController::class, 'show'])->name('pages.show');
+    Route::post('pages/{page:slug}/follow', [PageController::class, 'follow'])->name('pages.follow');
+    Route::post('pages/{page:slug}/unfollow', [PageController::class, 'unfollow'])->name('pages.unfollow');
+    Route::post('pages/{page:slug}/posts', [PageController::class, 'post'])->middleware('throttle:20,1')->name('pages.posts.store');
 
     // Groups: a public group is readable by anyone, a private one by its members.
     Route::get('groups', [GroupController::class, 'index'])->name('groups.index');

@@ -68,6 +68,12 @@ class User extends Authenticatable
     }
 
     /** Posts this user saved from the post menu. */
+    /** Pages this person follows. */
+    public function followedPages(): BelongsToMany
+    {
+        return $this->belongsToMany(Page::class, 'page_followers')->withTimestamps();
+    }
+
     /** The groups this person belongs to. */
     public function groups(): BelongsToMany
     {
