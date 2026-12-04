@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -88,18 +89,36 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: Text(t('editProfile')),
-        actions: [
-          TextButton(
-            onPressed: _busy ? null : _save,
-            child: _busy
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(t('save')),
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: ScreenHeader(
+              title: t('editProfile'),
+              leading: GlassIconButton(
+                icon: Icons.arrow_forward_rounded,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              actions: [
+                _busy
+                    ? const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                      )
+                    : FilledButton(
+                        onPressed: _save,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                        ),
+                        child: Text(t('save')),
+                      ),
+              ],
+            ),
           ),
-        ],
-      ),
-      body: ListView(
+          Expanded(
+            child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Center(
@@ -143,6 +162,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             onPressed: _busy ? null : _save,
             icon: const Icon(Icons.check_rounded),
             label: Text(t('save')),
+          ),
+        ],
+            ),
           ),
         ],
       ),

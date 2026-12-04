@@ -512,10 +512,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final t = T(state.lang);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(t('explore'))),
-      body: PostListView(
-        load: (page) => state.api.explore(page: page),
-        emptyIcon: Icons.travel_explore_rounded,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: ScreenHeader(
+              title: t('explore'),
+              actions: [
+                GlassIconButton(
+                  icon: Icons.search_rounded,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SearchScreen()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: PostListView(
+              load: (page) => state.api.explore(page: page),
+              emptyIcon: Icons.travel_explore_rounded,
+            ),
+          ),
+        ],
       ),
     );
   }

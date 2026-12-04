@@ -123,3 +123,28 @@ class SectionTitle extends StatelessWidget {
         child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       );
 }
+
+
+/// One header style for every inner screen: big title on the reading side and
+/// glass icon buttons on the other. Keeps the app free of Material AppBars.
+class ScreenHeader extends StatelessWidget {
+  const ScreenHeader({super.key, required this.title, this.actions = const [], this.leading});
+
+  final String title;
+  final List<Widget> actions;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Row(
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+          for (final a in actions) ...[const SizedBox(width: 8), a],
+        ],
+      ),
+    );
+  }
+}

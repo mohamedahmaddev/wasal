@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 import 'profile_screen.dart';
@@ -76,21 +77,39 @@ class _SearchScreenState extends State<SearchScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        title: TextField(
-          controller: _controller,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          onChanged: _onChanged,
-          onSubmitted: _run,
-          decoration: InputDecoration(
-            hintText: t('searchHint'),
-            border: InputBorder.none,
-            prefixIcon: const Icon(Icons.search_rounded),
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+              child: Row(
+                children: [
+                  GlassIconButton(
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: _onChanged,
+                      onSubmitted: _run,
+                      decoration: InputDecoration(
+                        hintText: t('searchHint'),
+                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
-      body: _loading
+          Expanded(
+            child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? ErrorState(message: _error!, onRetry: () => _run(_controller.text))
@@ -125,6 +144,9 @@ class _SearchScreenState extends State<SearchScreen> {
                         ..._posts.map((p) => PostCard(post: p)),
                       ],
                     ),
+          ),
+        ],
+      ),
     );
   }
 }
