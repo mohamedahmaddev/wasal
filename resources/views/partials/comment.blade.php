@@ -5,7 +5,7 @@
         @if($comment->audio)
             <audio controls preload="none" src="{{ $comment->audioUrl() }}" style="height:32px;max-width:220px;vertical-align:middle"></audio>
         @else
-            <span style="color:var(--text)">{{ $comment->body }}</span>
+            <span style="color:var(--text)">{!! $comment->linkedBody() !!}</span>
         @endif
     </div>
     @if(auth()->id() === $comment->user_id || auth()->id() === $post->user_id)

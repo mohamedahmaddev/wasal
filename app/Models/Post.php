@@ -86,14 +86,14 @@ class Post extends Model
         return array_unique(array_map(fn (string $tag) => mb_strtolower($tag), $matches[1]));
     }
 
-    /** Body with clickable hashtags, safe for {!! !!} output. */
+    /** Body with clickable hashtags and @names, safe for {!! !!} output. */
     public function linkedBody(): string
     {
         $linked = preg_replace_callback('/#([\p{L}\p{N}_]+)/u', function (array $m) {
             $url = route('hashtags.show', ['hashtag' => $m[1]]);
 
             return '<a href="'.e($url).'" class="text-teal-700 hover:underline">#'.e($m[1]).'</a>';
-        }, e($this->body ?? ''));
+        }, \App\Support\Mentions::linkify($this->body));
 
         return nl2br($linked);
     }

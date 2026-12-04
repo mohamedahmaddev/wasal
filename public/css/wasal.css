@@ -161,3 +161,4 @@ html body form input:not([type=hidden]),html body form textarea{min-width:0}
 #reply-bar .reply-quote{flex:1;margin:0;min-width:0}
 
 .wd-text{white-space:pre-line}
+.mention{color:var(--acc);font-weight:600;text-decoration:none}.mention:hover{text-decoration:underline}

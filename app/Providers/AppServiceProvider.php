@@ -34,6 +34,11 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', LayoutComposer::class);
 
+        // A new post or comment may name people with @username; the observer
+        // rings their bells from one place, wherever the post was created.
+        \App\Models\Post::observe(\App\Observers\MentionObserver::class);
+        \App\Models\Comment::observe(\App\Observers\MentionObserver::class);
+
         // SendSocialNotification is discovered automatically because it lives in
         // app/Listeners and type-hints these events on handle(). Registering it
         // here as well made every event run the listener twice, which is how the

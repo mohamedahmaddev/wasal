@@ -9,6 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['user_id', 'post_id', 'body', 'audio'])]
 class Comment extends Model
 {
+    /** Body with clickable @names, safe for {!! !!} output. */
+    public function linkedBody(): string
+    {
+        return nl2br(\App\Support\Mentions::linkify($this->body));
+    }
+
     public function audioUrl(): ?string
     {
         return \App\Services\MediaService::urlFor($this->audio);
