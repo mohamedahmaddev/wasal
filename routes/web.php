@@ -12,6 +12,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\BlockController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\GroupController;
 use App\Http\Controllers\HashtagController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PostController;
@@ -57,6 +58,15 @@ Route::middleware('auth')->group(function () {
     Route::get('stories/archive', [StoryController::class, 'archive'])->name('stories.archive');
     Route::get('stories/@{user:username}', [StoryController::class, 'show'])->name('stories.show');
     Route::delete('stories/{story}', [StoryController::class, 'destroy'])->name('stories.destroy');
+
+    // Groups: a public group is readable by anyone, a private one by its members.
+    Route::get('groups', [GroupController::class, 'index'])->name('groups.index');
+    Route::get('groups/create', [GroupController::class, 'create'])->name('groups.create');
+    Route::post('groups', [GroupController::class, 'store'])->name('groups.store');
+    Route::get('groups/{group:slug}', [GroupController::class, 'show'])->name('groups.show');
+    Route::post('groups/{group:slug}/join', [GroupController::class, 'join'])->name('groups.join');
+    Route::post('groups/{group:slug}/leave', [GroupController::class, 'leave'])->name('groups.leave');
+    Route::post('groups/{group:slug}/posts', [GroupController::class, 'post'])->middleware('throttle:20,1')->name('groups.posts.store');
 
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::get('chat/unread', fn (\Illuminate\Http\Request $r) => response()->json(['count' => app(\App\Repositories\Contracts\MessageRepositoryInterface::class)->unreadCountFor($r->user())]))->name('chat.unread')->middleware('throttle:60,1');

@@ -68,6 +68,12 @@ class User extends Authenticatable
     }
 
     /** Posts this user saved from the post menu. */
+    /** The groups this person belongs to. */
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class, 'group_members')->withPivot('role')->withTimestamps();
+    }
+
     public function savedPosts(): BelongsToMany
     {
         return $this->belongsToMany(\App\Models\Post::class, 'saved_posts')->withTimestamps();
