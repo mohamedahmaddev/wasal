@@ -582,6 +582,49 @@
             }).catch(function () {});
     }
 
+    /* Polling fallback: the websocket is a bonus, not a requirement. Free hosting drops
+       sockets, phones sleep them, so the page also asks the server on its own. */
+    let lastCand = 0, lastCallId = null, lastStatus = null, polling = false;
+    function getJson(url) {
+        return fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; });
+    }
+    async function pollTick() {
+        if (polling) return;
+        polling = true;
+        try {
+            if (! current) {
+                lastCand = 0; lastCallId = null; lastStatus = null;
+                const d = await getJson(window.wasalCallRoutes.pending);
+                if (d && d.calls && d.calls.length && ! current) {
+                    current = d.calls[0];
+                    paintIncoming(current);
+                }
+                return;
+            }
+            const id = current.id;
+            if (lastCallId !== id) { lastCallId = id; lastCand = 0; lastStatus = current.status; }
+            const base = window.wasalCallRoutes.start + '/' + id;
+            const d = await getJson(base);
+            if (d && d.call && current && current.id === id && d.call.status !== lastStatus) {
+                lastStatus = d.call.status;
+                const map = {accepted: 'answered', declined: 'declined', ended: 'ended', missed: 'ended'};
+                if (map[d.call.status] && (d.call.status !== 'accepted' || (pc && ! pc.remoteDescription && current.callee && current.caller && current.caller.id === meId))) {
+                    onSignal({type: map[d.call.status], call: d.call});
+                }
+            }
+            if (current && current.id === id && pc) {
+                const c = await getJson(base + '/ice?after=' + lastCand);
+                if (c && c.candidates) {
+                    c.candidates.forEach(function (row) {
+                        lastCand = Math.max(lastCand, row.id || 0);
+                        if (row.candidate) onSignal({type: 'ice', call_id: id, candidate: row.candidate});
+                    });
+                }
+            }
+        } catch (e) {} finally { polling = false; }
+    }
+    setInterval(pollTick, 2500);
+
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
     else wire();
     document.addEventListener('wasal:socket', function (e) { if (e.detail) wire(); });
