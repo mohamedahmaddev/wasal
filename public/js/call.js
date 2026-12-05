@@ -29,6 +29,9 @@
         unmute: 'شغّل الصوت',
         camOff: 'اقفل الكاميرا',
         camOn: 'شغّل الكاميرا',
+        speaker: 'السماعة',
+        flipCam: 'اقلب الكاميرا',
+        camFail: 'مقدرتش أشغّل الكاميرا',
         denied: 'المتصفح منع المايك أو الكاميرا. دوس على القفل جنب الرابط وافتح الإذن وجرب تاني',
         insecure: 'المكالمات محتاجة صفحة آمنة (https). افتح الموقع من متصفح عادي',
         inApp: 'المتصفح اللي جوه فيسبوك أو انستجرام مبيسمحش بالمايك. افتح الرابط في كروم أو سفاري',
@@ -127,6 +130,8 @@
         mic: '<path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v4"/>',
         micOff: '<path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v4"/><path d="m3 3 18 18"/>',
         video: '<rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 11 7-4v10l-7-4z"/>',
+        speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+        flip: '<path d="M3 7h4l2-3h6l2 3h4v12H3z"/><path d="M9 13a3 3 0 0 1 5-2l1 1"/><path d="M15 13a3 3 0 0 1-5 2l-1-1"/>',
         videoOff: '<rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 11 7-4v10l-7-4z"/><path d="m3 3 18 18"/>',
     };
 
@@ -142,7 +147,7 @@
         el.buttons.appendChild(button(ICON.hangup, T.decline, '#e11d48', () => decline(call)));
         el.buttons.appendChild(button(ICON.phone, T.accept, '#16a34a', () => accept(call)));
         el.root.style.display = 'flex';
-        ring(true);
+        ring('ring');
     }
 
     function paintCall(call, text) {
@@ -151,6 +156,20 @@
         el.avatar.src = other.avatar || '';
         el.name.textContent = other.name || other.username;
         el.status.textContent = text || T.connecting;
+    }
+
+    function hasRemoteVideo() { return !! (pc && pc.getReceivers().some(function (r) { return r.track && r.track.kind === 'video' && r.track.readyState === 'live' && ! r.track.muted; })); }
+    function hasVideo() { return !! (stream && stream.getVideoTracks().length); }
+
+    // Mute (works while ringing too), speaker, camera on/off, flip camera.
+    function controls(el, video) {
+        const glass = 'rgba(255,255,255,.16)';
+        el.buttons.appendChild(button(ICON.mic, T.mute, glass, toggleMute, 'call-mute'));
+        if (typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype) {
+            el.buttons.appendChild(button(ICON.speaker, T.speaker, glass, cycleSpeaker, 'call-speaker'));
+        }
+        el.buttons.appendChild(button(video ? ICON.video : ICON.videoOff, video ? T.camOff : T.camOn, glass, toggleCam, 'call-cam'));
+        if (video) el.buttons.appendChild(button(ICON.flip, T.flipCam, glass, flipCamera, 'call-flip'));
     }
 
     function paintActive(call, kind) {
@@ -162,8 +181,7 @@
             el.remote.style.display = 'block';
             el.local.style.display = 'block';
         }
-        el.buttons.appendChild(button(ICON.mic, T.mute, 'rgba(255,255,255,.16)', toggleMute, 'call-mute'));
-        if (kind === 'video') el.buttons.appendChild(button(ICON.video, T.camOff, 'rgba(255,255,255,.16)', toggleCam, 'call-cam'));
+        controls(el, kind === 'video' || hasVideo());
         el.buttons.appendChild(button(ICON.hangup, T.hangup, '#e11d48', () => hangup(), 'call-hangup'));
     }
 
@@ -176,29 +194,44 @@
 
     /* ------------------------------------------------------------- ringing --- */
     let ringCtx = null, ringTimer = null;
-    function ring(on) {
+    function tone(freqs, from, len, vol) {
+        freqs.forEach(function (f) {
+            const o = ringCtx.createOscillator(), g = ringCtx.createGain();
+            o.type = 'sine'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.0001, from);
+            g.gain.exponentialRampToValueAtTime(vol, from + 0.03);
+            g.gain.setValueAtTime(vol, from + len - 0.06);
+            g.gain.exponentialRampToValueAtTime(0.0001, from + len);
+            o.connect(g); g.connect(ringCtx.destination);
+            o.start(from); o.stop(from + len + 0.02);
+        });
+    }
+    // mode 'ring' = incoming ringtone, 'back' = ringback heard by the caller, false = silence
+    function ring(mode) {
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (! AC) return;
-            if (! on) {
+            if (! mode) {
                 if (ringCtx) { ringCtx.close().catch(function () {}); ringCtx = null; }
                 clearInterval(ringTimer); ringTimer = null;
                 return;
             }
             if (ringCtx) return;
             ringCtx = new AC();
-            const beep = function () {
+            if (ringCtx.state === 'suspended') ringCtx.resume().catch(function () {});
+            const play = function () {
                 if (! ringCtx) return;
-                const o = ringCtx.createOscillator(), g = ringCtx.createGain();
-                o.type = 'sine'; o.frequency.value = 880;
-                g.gain.setValueAtTime(0.0001, ringCtx.currentTime);
-                g.gain.exponentialRampToValueAtTime(0.25, ringCtx.currentTime + 0.03);
-                g.gain.exponentialRampToValueAtTime(0.0001, ringCtx.currentTime + 0.5);
-                o.connect(g); g.connect(ringCtx.destination);
-                o.start(); o.stop(ringCtx.currentTime + 0.55);
+                const t = ringCtx.currentTime + 0.02;
+                if (mode === 'back') {
+                    tone([440, 480], t, 1.0, 0.12);
+                    tone([440, 480], t + 1.2, 1.0, 0.12);
+                } else {
+                    [659, 784, 659, 784].forEach(function (f, i) { tone([f], t + i * 0.22, 0.18, 0.2); });
+                    [659, 784, 659, 784].forEach(function (f, i) { tone([f], t + 1.1 + i * 0.22, 0.18, 0.2); });
+                }
             };
-            beep();
-            ringTimer = setInterval(beep, 1400);
+            play();
+            ringTimer = setInterval(play, mode === 'back' ? 4000 : 2600);
         } catch (e) {}
     }
 
@@ -255,7 +288,7 @@
         conn.ontrack = function (e) {
             const el = overlay();
             if (el.remote.srcObject !== e.streams[0]) el.remote.srcObject = e.streams[0];
-            if (kind !== 'video') el.remote.style.display = 'none';   // audio only: keep the sound, hide the picture
+            if (e.track && e.track.kind === 'video') el.remote.style.display = 'block'; else if (kind !== 'video' && ! hasRemoteVideo()) el.remote.style.display = 'none';   // audio only: keep the sound, hide the picture
         };
         conn.onconnectionstatechange = function () {
             if (! pc) return;
@@ -300,7 +333,9 @@
         el.name.textContent = username;
         el.status.textContent = T.calling;
         el.buttons.innerHTML = '';
+        controls(el, kind === 'video' && s.getVideoTracks().length > 0);
         el.buttons.appendChild(button(ICON.hangup, T.hangup, '#e11d48', function () { hangup(); }, 'call-hangup'));
+        ring('back');
 
         s.getTracks().forEach(function (t) { pc.addTrack(t, s); });
 
@@ -379,17 +414,92 @@
         }
     }
 
-    function toggleCam() {
-        if (! stream) return;
+    function setBtn(id, icon, title, on) {
+        const b = document.getElementById(id);
+        if (! b) return;
+        b.title = title;
+        b.style.background = on ? 'rgba(255,255,255,.16)' : '#e11d48';
+        b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + icon + '</svg>';
+    }
+
+    // Voice call -> turn the camera on without hanging up: add a video track and renegotiate.
+    async function toggleCam() {
+        if (! stream || ! pc) return;
         const track = stream.getVideoTracks()[0];
-        if (! track) return;
-        track.enabled = ! track.enabled;
-        const b = document.getElementById('call-cam');
-        if (b) {
-            b.title = track.enabled ? T.camOff : T.camOn;
-            b.style.background = track.enabled ? 'rgba(255,255,255,.16)' : '#e11d48';
-            b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (track.enabled ? ICON.video : ICON.videoOff) + '</svg>';
+        if (track) {
+            track.enabled = ! track.enabled;
+            setBtn('call-cam', track.enabled ? ICON.video : ICON.videoOff, track.enabled ? T.camOff : T.camOn, track.enabled);
+            return;
         }
+        try {
+            const v = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}});
+            const vt = v.getVideoTracks()[0];
+            stream.addTrack(vt);
+            pc.addTrack(vt, stream);
+            const el = overlay();
+            el.local.srcObject = stream;
+            el.local.style.display = 'block';
+            el.remote.style.display = 'block';
+            await renegotiate();
+            const flip = document.getElementById('call-flip');
+            if (! flip) {
+                const cam = document.getElementById('call-cam');
+                if (cam) cam.after(button(ICON.flip, T.flipCam, 'rgba(255,255,255,.16)', flipCamera, 'call-flip'));
+            }
+            setBtn('call-cam', ICON.video, T.camOff, true);
+        } catch (e) {
+            toast(T.camFail + ' [' + ((e && e.name) || 'error') + ']');
+        }
+    }
+
+    async function renegotiate() {
+        if (! pc || ! current) return;
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await post(window.wasalCallRoutes.iceFor.replace('__ID__', current.id), {candidate: {description: {type: offer.type, sdp: offer.sdp}}});
+    }
+
+    async function onDescription(desc) {
+        if (! pc) return;
+        if (desc.type === 'offer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(desc));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await post(window.wasalCallRoutes.iceFor.replace('__ID__', current.id), {candidate: {description: {type: answer.type, sdp: answer.sdp}}});
+            const el = overlay();
+            if (pc.getReceivers().some(function (r) { return r.track && r.track.kind === 'video'; })) el.remote.style.display = 'block';
+        } else {
+            await pc.setRemoteDescription(new RTCSessionDescription(desc));
+        }
+    }
+
+    async function flipCamera() {
+        if (! stream || ! pc) return;
+        const old = stream.getVideoTracks()[0];
+        if (! old) return;
+        try {
+            const cur = (old.getSettings && old.getSettings().facingMode) || 'user';
+            const v = await navigator.mediaDevices.getUserMedia({video: {facingMode: cur === 'user' ? 'environment' : 'user'}});
+            const nt = v.getVideoTracks()[0];
+            const sender = pc.getSenders().find(function (x) { return x.track && x.track.kind === 'video'; });
+            if (sender) await sender.replaceTrack(nt);
+            stream.removeTrack(old); old.stop(); stream.addTrack(nt);
+            overlay().local.srcObject = stream;
+        } catch (e) {
+            toast(T.camFail + ' [' + ((e && e.name) || 'error') + ']');
+        }
+    }
+
+    // Loudspeaker / earpiece: browsers only expose output devices where setSinkId exists (desktop Chrome, Edge).
+    let sinkIdx = 0;
+    async function cycleSpeaker() {
+        try {
+            const devs = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === 'audiooutput'; });
+            if (! devs.length) return;
+            sinkIdx = (sinkIdx + 1) % devs.length;
+            await overlay().remote.setSinkId(devs[sinkIdx].deviceId);
+            toast(devs[sinkIdx].label || T.speaker);
+        } catch (e) { toast(T.camFail + ' [' + ((e && e.name) || 'error') + ']'); }
     }
 
     function toast(text) {
@@ -416,6 +526,7 @@
             case 'answered':
                 if (! current || ! call || call.id !== current.id) return;
                 current = call;
+                ring(false);
                 if (pc) {
                     pc.setRemoteDescription(new RTCSessionDescription(call.answer)).catch(function () {});
                     for (const c of pendingCandidates) { pc.addIceCandidate(c).catch(function () {}); }
@@ -426,6 +537,7 @@
                 break;
             case 'ice':
                 if (! current || (payload.call_id && payload.call_id !== current.id)) return;
+                if (payload.candidate && payload.candidate.description) { onDescription(payload.candidate.description).catch(function () {}); return; }
                 if (pc && pc.remoteDescription) pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(function () {});
                 else pendingCandidates.push(new RTCIceCandidate(payload.candidate));
                 break;

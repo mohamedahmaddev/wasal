@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Events\CallSignal;
 use App\Models\Call;
 use App\Models\CallCandidate;
+use App\Models\Message;
 use App\Models\User;
 
 /**
@@ -41,7 +42,11 @@ class CallService
         // A person can only be in one call at a time; an older unanswered ring is dead.
         Call::where('callee_id', $callee->id)
             ->where('status', Call::STATUS_RINGING)
-            ->update(['status' => Call::STATUS_MISSED, 'ended_at' => now()]);
+            ->get()
+            ->each(function (Call $old) {
+                $old->update(['status' => Call::STATUS_MISSED, 'ended_at' => now()]);
+                $this->logInChat($old->fresh());
+            });
 
         $call = Call::create([
             'caller_id' => $caller->id,
@@ -95,6 +100,7 @@ class CallService
         ]);
 
         $call = $call->fresh(['caller', 'callee']);
+        $this->logInChat($call);
         $this->signal($call->caller_id, 'declined', $call);
 
         return $call;
@@ -121,7 +127,8 @@ class CallService
     {
         $this->guard($call, $user);
 
-        if ($call->isOpen()) {
+        $wasOpen = $call->isOpen();
+        if ($wasOpen) {
             $call->update([
                 'status' => $call->status === Call::STATUS_RINGING ? Call::STATUS_MISSED : Call::STATUS_ENDED,
                 'ended_at' => now(),
@@ -130,6 +137,9 @@ class CallService
         }
 
         $call = $call->fresh(['caller', 'callee']);
+        if ($wasOpen) {
+            $this->logInChat($call);
+        }
         $this->signal($call->otherSideId($user->id), 'ended', $call);
 
         return $call;
@@ -178,5 +188,30 @@ class CallService
     private function signal(int $toUserId, string $type, Call $call): void
     {
         CallSignal::dispatch($toUserId, $type, ['call' => $call->toPayload()]);
+    }
+
+    /** A line in the chat saying a call happened: missed, declined or how long it lasted. */
+    public function logInChat(Call $call): void
+    {
+        $label = $call->kind === Call::KIND_VIDEO ? 'مكالمة فيديو' : 'مكالمة صوتية';
+        $body = match ($call->status) {
+            Call::STATUS_MISSED => '📞 '.$label.' فايتة',
+            Call::STATUS_DECLINED => '📞 '.$label.' اترفضت',
+            Call::STATUS_ENDED => '📞 '.$label.($call->answered_at && $call->ended_at
+                ? ' • '.gmdate('i:s', max(0, $call->answered_at->diffInSeconds($call->ended_at, true)))
+                : ''),
+            default => null,
+        };
+
+        if ($body === null) {
+            return;
+        }
+
+        Message::create([
+            'sender_id' => $call->caller_id,
+            'receiver_id' => $call->callee_id,
+            'body' => $body,
+            'read_at' => $call->status === Call::STATUS_ENDED ? now() : null,
+        ]);
     }
 }
