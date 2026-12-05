@@ -284,7 +284,7 @@
         try {
             s = await media(kind);
         } catch (e) {
-            toast(mediaError(e));
+            toast(mediaError(e) + ' [' + ((e && e.name) || 'error') + ']');
             return;
         }
         stream = s;
@@ -325,7 +325,7 @@
         try {
             s = await media(call.kind);
         } catch (e) {
-            toast(mediaError(e));
+            toast(mediaError(e) + ' [' + ((e && e.name) || 'error') + ']');
             decline(call);
             return;
         }
