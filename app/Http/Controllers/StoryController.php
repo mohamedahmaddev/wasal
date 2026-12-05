@@ -6,12 +6,15 @@ use App\Http\Requests\StoreStoryRequest;
 use App\Models\Story;
 use App\Repositories\Contracts\StoryRepositoryInterface;
 use App\Data\PostStoryData;
+use App\Services\ChatService;
 use App\Services\StoryService;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use App\Data\SendMessageData;
+use Illuminate\Http\JsonResponse;
 
 class StoryController extends Controller
 {
@@ -24,6 +27,10 @@ class StoryController extends Controller
             ->values();
 
         abort_if($stories->isEmpty(), 403);
+
+        if ($request->user()->id === $user->id) {
+            $stories->loadCount('views');
+        }
 
         return view('stories.show', ['profileUser' => $user, 'stories' => $stories]);
     }
@@ -39,6 +46,49 @@ class StoryController extends Controller
         $stories->create($request->user(), PostStoryData::fromRequest($request));
 
         return back()->with('status', __('الستوري اتنشرت ✨'));
+    }
+
+    /** Called by the story player as each story becomes the active one. */
+    public function view(Request $request, Story $story, StoryService $stories): JsonResponse
+    {
+        abort_unless($request->user()->canViewStory($story), 403);
+
+        return response()->json(['views' => $stories->recordView($story, $request->user())]);
+    }
+
+    /** Only the owner sees who watched. */
+    public function viewers(Request $request, Story $story, StoryService $stories): JsonResponse
+    {
+        abort_unless($request->user()->id === $story->user_id, 403);
+
+        $rows = $stories->viewers($story);
+
+        return response()->json([
+            'count' => $rows->count(),
+            'data' => $rows->map(fn ($view) => [
+                'name' => $view->user?->name,
+                'username' => $view->user?->username,
+                'avatar' => $view->user?->avatarUrl(),
+                'at' => $view->created_at?->diffForHumans(),
+            ])->values(),
+        ]);
+    }
+
+    /** A reply to a story is delivered to the author as a chat message. */
+    public function reply(Request $request, Story $story, ChatService $chat): RedirectResponse
+    {
+        $me = $request->user();
+        abort_unless($me->canViewStory($story), 403);
+
+        $data = $request->validate(['body' => ['required', 'string', 'max:500']]);
+        $author = $story->user;
+        abort_if($author === null, 404);
+        abort_if($me->id === $author->id, 422);
+        abort_unless($me->canMessage($author), 403);
+
+        $chat->send($me, $author, new SendMessageData(body: $data['body']));
+
+        return back()->with('status', __('الرد وصل لصاحب الستوري ✨'));
     }
 
     public function destroy(Request $request, Story $story, StoryService $stories): RedirectResponse

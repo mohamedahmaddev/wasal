@@ -63,6 +63,9 @@ Route::middleware('auth')->group(function () {
     Route::post('stories', [StoryController::class, 'store'])->name('stories.store')->middleware('throttle:20,1');
     Route::get('stories/archive', [StoryController::class, 'archive'])->name('stories.archive');
     Route::get('stories/@{user:username}', [StoryController::class, 'show'])->name('stories.show');
+    Route::post('stories/{story}/view', [StoryController::class, 'view'])->name('stories.view')->whereNumber('story')->middleware('throttle:120,1');
+    Route::get('stories/{story}/viewers', [StoryController::class, 'viewers'])->name('stories.viewers')->whereNumber('story');
+    Route::post('stories/{story}/reply', [StoryController::class, 'reply'])->name('stories.reply')->whereNumber('story')->middleware('throttle:30,1');
     Route::delete('stories/{story}', [StoryController::class, 'destroy'])->name('stories.destroy');
 
     // Pages: a public identity someone runs and others follow.

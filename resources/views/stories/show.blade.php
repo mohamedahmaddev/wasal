@@ -28,7 +28,7 @@
 
         <div class="story-track" id="storyTrack">
             @foreach($stories as $story)
-                <section class="story-slide" data-time="{{ $story->created_at->diffForHumans() }}">
+                <section class="story-slide" data-id="{{ $story->id }}" data-time="{{ $story->created_at->diffForHumans() }}">
                     @if($story->image)
                         <img src="{{ $story->imageUrl() }}" alt="">
                     @else
@@ -44,6 +44,22 @@
                             @csrf @method('DELETE')
                             <button class="story-del-btn" title="{{ __('مسح') }}"><x-icon name="trash" :size="16"/></button>
                         </form>
+                        <button type="button" class="story-views" data-story="{{ $story->id }}"
+                                style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:7;display:inline-flex;gap:7px;align-items:center;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer">
+                            <x-icon name="users" :size="16"/>
+                            <span>{{ $story->views_count ?? 0 }} {{ __('مشاهدة') }}</span>
+                        </button>
+                    @else
+                        <form method="POST" action="{{ route('stories.reply', $story) }}" class="story-reply"
+                              style="position:absolute;left:10px;right:10px;bottom:14px;z-index:7;display:flex;gap:8px">
+                            @csrf
+                            <input name="body" required maxlength="500" placeholder="{{ __('اكتب رد على الستوري...') }}"
+                                   style="flex:1;min-width:0;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:11px 16px;color:#fff;font-size:14px;outline:none">
+                            <button type="submit" title="{{ __('إرسال') }}"
+                                    style="flex:0 0 auto;width:44px;height:44px;border:0;border-radius:999px;background:var(--ga,#7c5cff);color:#fff;display:grid;place-items:center;cursor:pointer">
+                                <x-icon name="send" :size="18"/>
+                            </button>
+                        </form>
                     @endif
                 </section>
             @endforeach
@@ -53,6 +69,16 @@
         <button type="button" class="story-arrow next" data-dir="1" aria-label="{{ __('التالي') }}"><x-icon :name="$isAr ? 'chev-l' : 'chev-r'" :size="18"/></button>
     </div>
     <div class="story-hint muted">{{ __('دوس على جنب الستوري تتنقل') }}</div>
+
+    <div id="storyViewers" style="display:none;position:fixed;inset:0;z-index:60;align-items:flex-end;background:rgba(0,0,0,.55)">
+        <div style="width:100%;max-height:64vh;overflow:auto;background:var(--card,#17181d);border-radius:22px 22px 0 0;padding:16px 16px 22px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                <strong id="storyViewersTitle">{{ __('اللي شافوا الستوري') }}</strong>
+                <button type="button" id="storyViewersClose" style="background:none;border:0;color:var(--muted,#aaa);cursor:pointer;padding:6px"><x-icon name="x" :size="18"/></button>
+            </div>
+            <div id="storyViewersList" class="muted" style="font-size:14px">{{ __('بيتحمّل...') }}</div>
+        </div>
+    </div>
 </div>
 @endif
 @endsection
@@ -71,10 +97,24 @@
     var raf = null;
     var startedAt = 0;
 
+    var CSRF = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+    // The owner only sees a count, so the player tells the server what was seen.
+    function markSeen(i) {
+        var slide = slides[i];
+        if (!slide || !slide.dataset.id) return;
+        fetch('/stories/' + slide.dataset.id + '/view', {
+            method: 'POST',
+            headers: {'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json'},
+            credentials: 'same-origin'
+        }).catch(function () {});
+    }
+
     function paint(i) {
         idx = Math.max(0, Math.min(slides.length - 1, i));
         segs.forEach(function (s, n) { s.style.width = n < idx ? '100%' : '0%'; });
         if (timeEl && slides[idx]) timeEl.textContent = slides[idx].dataset.time || '';
+        markSeen(idx);
         restartTimer();
     }
 
@@ -141,6 +181,58 @@
         var fwd = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;
         if (fwd) go(idx + fwd);
     });
+
+    // Who watched: the owner taps the count under their own story.
+    var viewersBox = document.getElementById('storyViewers');
+    var viewersList = document.getElementById('storyViewersList');
+    var LOADING = @json(__('بيتحمّل...'));
+    var FAILED = @json(__('مش قادر أجيب الليستة دلوقتي.'));
+    var EMPTY = @json(__('لسه محدش شافها.'));
+
+    function closeViewers() {
+        if (viewersBox) viewersBox.style.display = 'none';
+    }
+
+    document.querySelectorAll('.story-views').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!viewersBox || !viewersList) return;
+            viewersBox.style.display = 'flex';
+            viewersList.textContent = LOADING;
+
+            fetch('/stories/' + btn.dataset.story + '/viewers', {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    if (!d) { viewersList.textContent = FAILED; return; }
+                    if (!d.data.length) { viewersList.textContent = EMPTY; return; }
+                    viewersList.textContent = '';
+                    d.data.forEach(function (v) {
+                        var row = document.createElement('a');
+                        row.href = '/' + v.username;
+                        row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 0;color:inherit;text-decoration:none';
+                        var img = document.createElement('img');
+                        img.src = v.avatar || '';
+                        img.alt = '';
+                        img.style.cssText = 'width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--soft,#26272e)';
+                        var box = document.createElement('div');
+                        var nm = document.createElement('div');
+                        nm.textContent = v.name || v.username;
+                        nm.style.fontWeight = '700';
+                        var tm = document.createElement('div');
+                        tm.textContent = v.at || '';
+                        tm.className = 'muted';
+                        tm.style.fontSize = '12px';
+                        box.appendChild(nm); box.appendChild(tm);
+                        row.appendChild(img); row.appendChild(box);
+                        viewersList.appendChild(row);
+                    });
+                })
+                .catch(function () { viewersList.textContent = FAILED; });
+        });
+    });
+
+    if (viewersBox) viewersBox.addEventListener('click', function (e) { if (e.target === viewersBox) closeViewers(); });
+    var viewersClose = document.getElementById('storyViewersClose');
+    if (viewersClose) viewersClose.addEventListener('click', closeViewers);
 
     paint(0);
 })();
