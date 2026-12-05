@@ -148,6 +148,9 @@
         el.buttons.appendChild(button(ICON.phone, T.accept, '#16a34a', () => accept(call)));
         el.root.style.display = 'flex';
         ring('ring');
+        clearTimeout(incomingTimer);
+        const id = call.id;
+        incomingTimer = setTimeout(function () { if (current && current.id === id && current.status === 'ringing') hangup(); }, RING_MS + 2000);
     }
 
     function paintCall(call, text) {
@@ -236,6 +239,8 @@
     }
 
     /* ---------------------------------------------------------------- state --- */
+    const RING_MS = 40000;
+    let incomingTimer = null;
     let current = null;
     let pc = null;
     let stream = null;
@@ -244,6 +249,7 @@
 
     function cleanup() {
         ring(false);
+        clearTimeout(incomingTimer);
         clearInterval(timer); timer = null; startedAt = null;
         pendingCandidates = [];
         if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
@@ -351,11 +357,12 @@
             return;
         }
 
-        timer = setTimeout(function () { if (current && ! startedAt) hangup(); }, 45000);
+        timer = setTimeout(function () { if (current && ! startedAt) hangup(); }, RING_MS);
     }
 
     async function accept(call) {
         ring(false);
+        clearTimeout(incomingTimer);
         let s;
         try {
             s = await media(call.kind);

@@ -148,6 +148,16 @@ class CallService
     /** Calls still ringing for me: what a phone that just opened the app needs. */
     public function pendingFor(User $user): array
     {
+        // A ring nobody answered for 45s is a missed call, whether or not the caller's phone said so.
+        Call::where('callee_id', $user->id)
+            ->where('status', Call::STATUS_RINGING)
+            ->where('created_at', '<', now()->subSeconds(45))
+            ->get()
+            ->each(function (Call $old) {
+                $old->update(['status' => Call::STATUS_MISSED, 'ended_at' => now()]);
+                $this->logInChat($old->fresh());
+            });
+
         return Call::with(['caller', 'callee'])
             ->where('callee_id', $user->id)
             ->where('status', Call::STATUS_RINGING)
