@@ -17,6 +17,7 @@
         incomingVideo: 'مكالمة فيديو واردة',
         calling: 'بيتصل...',
         connecting: 'بيوصل...',
+        reconnecting: 'بيحاول يرجع الاتصال...',
         inCall: 'المكالمة شغالة',
         ended: 'المكالمة خلصت',
         declined: 'رفض المكالمة',
@@ -240,7 +241,7 @@
 
     /* ---------------------------------------------------------------- state --- */
     const RING_MS = 40000;
-    let incomingTimer = null;
+    let incomingTimer = null, lostTimer = null;
     let current = null;
     let pc = null;
     let stream = null;
@@ -249,6 +250,7 @@
 
     function cleanup() {
         ring(false);
+        clearTimeout(lostTimer);
         clearTimeout(incomingTimer);
         clearInterval(timer); timer = null; startedAt = null;
         pendingCandidates = [];
@@ -299,7 +301,8 @@
         conn.onconnectionstatechange = function () {
             if (! pc) return;
             if (conn.connectionState === 'connected') {
-                startedAt = Date.now();
+                startedAt = startedAt || Date.now();
+                clearTimeout(lostTimer);
                 const el = overlay();
                 if (el) el.status.textContent = T.inCall;
                 clearInterval(timer);
@@ -308,6 +311,11 @@
                     const box = overlay();
                     if (box) box.status.textContent = T.inCall + ' · ' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
                 }, 1000);
+            } else if (conn.connectionState === 'disconnected') {
+                const el = overlay();
+                if (el) el.status.textContent = T.reconnecting;
+                clearTimeout(lostTimer);
+                lostTimer = setTimeout(function () { if (current) hangup(); }, 25000);
             } else if (conn.connectionState === 'failed') {
                 const el = overlay();
                 if (el) el.status.textContent = T.failed;
