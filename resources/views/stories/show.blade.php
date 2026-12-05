@@ -35,7 +35,7 @@
                         <div class="story-plain" style="background-image:linear-gradient(160deg,var(--ga),var(--gb))"></div>
                     @endif
                     @if($story->body)
-                        <div class="story-caption">{{ $story->body }}</div>
+                        <div class="story-caption" style="bottom:{{ auth()->id() === $story->user_id ? 66 : 86 }}px">{{ $story->body }}</div>
                     @endif
                     <button type="button" class="story-tap prev" data-dir="-1" aria-label="{{ __('السابق') }}"></button>
                     <button type="button" class="story-tap next" data-dir="1" aria-label="{{ __('التالي') }}"></button>
