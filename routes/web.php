@@ -23,6 +23,13 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
+// Which commit this instance is running: lets a deploy be verified from outside
+// without signing in. Public, read-only, no user data.
+Route::get('version', fn () => response()->json([
+    'commit' => config('app.commit'),
+    'at' => now()->toIso8601String(),
+]))->name('version');
+
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,1');

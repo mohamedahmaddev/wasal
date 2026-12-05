@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // The commit this container was built from (Render sets it), shown at /version.
+    'commit' => env('RENDER_GIT_COMMIT', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
