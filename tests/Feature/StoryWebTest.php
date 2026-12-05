@@ -91,4 +91,18 @@ class StoryWebTest extends TestCase
 
         $this->assertSame(0, Message::count());
     }
+
+    public function test_the_composer_has_a_caption_field_and_stores_the_words(): void
+    {
+        $me = User::factory()->create();
+
+        $this->actingAs($me)->get('/')->assertOk()->assertSee('story-body', false);
+
+        $this->actingAs($me)->post('/stories', [
+            'body' => 'قهوة الصبح',
+            'audience' => 'everyone',
+        ])->assertRedirect();
+
+        $this->assertSame('قهوة الصبح', Story::where('user_id', $me->id)->first()?->body);
+    }
 }

@@ -4,6 +4,7 @@
             <form method="POST" action="{{ route('stories.store') }}" enctype="multipart/form-data" id="story-form">
                 @csrf
                 <input type="hidden" name="audience" id="story-audience" value="{{ auth()->user()->story_privacy === 'followers' ? 'followers' : 'everyone' }}">
+                <input type="hidden" name="body" id="story-body" value="">
                 <label class="cursor-pointer block relative">
                     <span class="add-story"><x-icon name="plus" :size="24"/></span>
                     <input type="file" name="image" accept="image/*" class="hidden" data-story-input>
@@ -38,6 +39,7 @@
     if (! form) return;
     const input = form.querySelector('[data-story-input]');
     const hidden = document.getElementById('story-audience');
+    const hiddenBody = document.getElementById('story-body');
     if (! input || ! hidden) return;
 
     const LABELS = @json(['everyone' => __('الكل'), 'followers' => __('المتابعين بس'), 'close' => __('المقربين بس')]);
@@ -69,9 +71,16 @@
         reader.onload = function () { img.src = String(reader.result || ''); };
         reader.readAsDataURL(file);
 
+        // The words under the picture. A story with no caption is just a photo,
+        // and the box went missing when this sheet was rebuilt.
+        const cap = document.createElement('textarea');
+        cap.rows = 2;
+        cap.maxLength = 500;
+        cap.placeholder = @json(__('اكتب حاجة على الستوري... (اختياري)'));
+        cap.style.cssText = 'width:100%;box-sizing:border-box;border-radius:14px;padding:12px;margin-top:12px;resize:none;font:inherit;color:inherit;background:var(--soft);border:1px solid rgba(127,127,127,.25)';
+
         const sel = document.createElement('select');
-        sel.style.cssText = 'width:100%;border-radius:14px;padding:12px;margin-top:12px';
-        ['everyone', 'followers', 'close'].forEach(function (k) {
+        sel.style.cssText = 'width:100%;border-radius:14px;padding:12px;margin-top:12px';        ['everyone', 'followers', 'close'].forEach(function (k) {
             const o = document.createElement('option');
             o.value = k;
             o.textContent = LABELS[k];
@@ -96,6 +105,7 @@
 
         sheet.appendChild(h);
         sheet.appendChild(img);
+        sheet.appendChild(cap);
         sheet.appendChild(sel);
         sheet.appendChild(acts);
         wrap.appendChild(sheet);
@@ -116,6 +126,7 @@
         no.addEventListener('click', cancel);
         go.addEventListener('click', function () {
             hidden.value = sel.value;
+            if (hiddenBody) hiddenBody.value = cap.value.trim();
             go.disabled = true;
             go.textContent = @json(__('بنشر...'));
             form.submit();

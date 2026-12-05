@@ -15,3 +15,7 @@ Broadcast::channel('user.{userId}', fn (User $user, int $userId) => $user->id ==
 Broadcast::channel('conversation.{a}.{b}', function (User $user, int $a, int $b) {
     return $user->id === $a || $user->id === $b;
 });
+
+// A call's signalling channel belongs to one person: only they hear the ring,
+// the answer and the ICE candidates for calls they are part of.
+Broadcast::channel('call.{userId}', fn (User $user, int $userId) => $user->id === $userId);
