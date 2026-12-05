@@ -41,6 +41,13 @@ Route::prefix('v1')->group(function () {
         Route::get('saved', [ContentController::class, 'saved']);
         Route::get('search', [ContentController::class, 'search']);
         Route::post('me/update', [ContentController::class, 'updateMe'])->middleware('throttle:20,1');
+        Route::put('posts/{post}', [ContentController::class, 'update'])->whereNumber('post')->middleware('throttle:20,1');
+        Route::post('posts/{post}/react', [ContentController::class, 'react'])->whereNumber('post')->middleware('throttle:120,1');
+        Route::post('posts/{post}/hide', [ContentController::class, 'hide'])->whereNumber('post')->middleware('throttle:60,1');
+        Route::post('posts/{post}/report', [ContentController::class, 'report'])->whereNumber('post')->middleware('throttle:20,1');
+        Route::get('mentions', [ContentController::class, 'mentions'])->middleware('throttle:120,1');
+        Route::post('posts/{post}/comments/{comment}/react', [ContentController::class, 'reactComment'])->whereNumber('post')->whereNumber('comment')->middleware('throttle:120,1');
+        Route::put('posts/{post}/comments/{comment}', [ContentController::class, 'updateComment'])->whereNumber('post')->whereNumber('comment')->middleware('throttle:30,1');
         Route::get('posts/{post}/comments', [ContentController::class, 'comments'])->whereNumber('post');
         Route::post('posts/{post}/comments', [ContentController::class, 'storeComment'])->whereNumber('post')->middleware('throttle:30,1');
         Route::delete('posts/{post}', [ContentController::class, 'destroy'])->whereNumber('post');

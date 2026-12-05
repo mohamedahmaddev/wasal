@@ -44,6 +44,7 @@ class ContentController extends Controller
             'repost_of_id' => $p->repost_of_id,
             'pinned' => (bool) $p->pinned_at,
             'edited' => (bool) $p->edited_at,
+            'reactions' => \App\Support\ReactionSummary::for($p, $me),
             'created_at' => $p->created_at?->toIso8601String(),
         ];
     }
@@ -59,6 +60,7 @@ class ContentController extends Controller
             'audio' => \App\Services\MediaService::signedUrlFor($c->audio),
             'author' => $c->user ? self::user($c->user) : null,
             'edited' => (bool) $c->edited_at,
+            'reactions' => \App\Support\ReactionSummary::for($c, auth()->user()),
             'created_at' => $c->created_at?->toIso8601String(),
         ];
     }
@@ -116,9 +118,113 @@ class ContentController extends Controller
 
     public function comments(Request $request, Post $post): JsonResponse
     {
-        $rows = $post->comments()->with(['user', 'parent.user'])->orderBy('id')->limit(500)->get();
+        $sort = (string) $request->query('sort', 'oldest');
 
-        return response()->json(['data' => $rows->map(fn ($c) => self::comment($c))->values()]);
+        $q = $post->comments()->with(['user', 'parent.user', 'reactions.user'])->withCount('replies');
+
+        match ($sort) {
+            'newest' => $q->orderByDesc('id'),
+            'relevant' => $q->orderByDesc('replies_count')->orderByDesc('id'),
+            'most_engagement' => $q->orderByDesc('replies_count')->orderByDesc('id'),
+            'least_engagement' => $q->orderBy('replies_count')->orderBy('id'),
+            default => $q->orderBy('id'),
+        };
+
+        $rows = $q->limit(500)->get();
+
+        return response()->json([
+            'data' => $rows->map(fn ($c) => self::comment($c))->values(),
+            'sort' => $sort,
+        ]);
+    }
+
+    public function react(Request $request, Post $post, InteractionService $interactions): JsonResponse
+    {
+        $emoji = (string) $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
+
+        return response()->json($interactions->toggleReaction($post, $request->user(), $emoji));
+    }
+
+    public function reactComment(Request $request, Post $post, Comment $comment, InteractionService $interactions): JsonResponse
+    {
+        abort_unless($comment->post_id === $post->id, 404);
+        $emoji = (string) $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
+
+        return response()->json($interactions->toggleReaction($comment, $request->user(), $emoji));
+    }
+
+    public function update(Request $request, Post $post): JsonResponse
+    {
+        abort_unless($post->user_id === $request->user()->id, 403);
+        $body = (string) $request->validate(['body' => ['required', 'string', 'max:2000']])['body'];
+
+        $post->update(['body' => $body, 'edited_at' => now()]);
+
+        return response()->json(['data' => self::post($post->load('user'), $request->user())]);
+    }
+
+    public function updateComment(Request $request, Post $post, Comment $comment): JsonResponse
+    {
+        abort_unless($comment->post_id === $post->id, 404);
+        abort_unless($comment->user_id === $request->user()->id, 403);
+        $body = (string) $request->validate(['body' => ['required', 'string', 'max:1000']])['body'];
+
+        $comment->update(['body' => $body, 'edited_at' => now()]);
+
+        return response()->json(['data' => self::comment($comment->load(['user', 'parent.user', 'reactions.user']))]);
+    }
+
+    public function hide(Request $request, Post $post): JsonResponse
+    {
+        $me = $request->user();
+        $row = \App\Models\HiddenPost::where('user_id', $me->id)->where('post_id', $post->id)->first();
+        if ($row !== null) {
+            $row->delete();
+
+            return response()->json(['hidden' => false]);
+        }
+        \App\Models\HiddenPost::create(['user_id' => $me->id, 'post_id' => $post->id]);
+
+        return response()->json(['hidden' => true]);
+    }
+
+    public function report(Request $request, Post $post): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+            'category' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        \App\Models\Report::create([
+            'reporter_id' => $request->user()->id,
+            'reported_id' => $post->user_id,
+            'post_id' => $post->id,
+            'category' => $data['category'] ?? 'other',
+            'target_type' => 'post',
+            'reason' => $data['reason'] ?? null,
+            'snapshot' => mb_substr((string) $post->body, 0, 500),
+        ]);
+
+        return response()->json(['reported' => true]);
+    }
+
+    /** People to suggest after the user types @. */
+    public function mentions(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $me = $request->user();
+
+        $rows = User::query()
+            ->where('id', '!=', $me->id)
+            ->when($q !== '', function ($query) use ($q) {
+                $like = '%'.$q.'%';
+                $query->where(fn ($w) => $w->where('username', 'ilike', $like)->orWhere('name', 'ilike', $like));
+            })
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+
+        return response()->json(['data' => $rows->map(fn (User $u) => self::user($u))->values()]);
     }
 
     public function storeComment(Request $request, Post $post): JsonResponse

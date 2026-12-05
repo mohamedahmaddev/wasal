@@ -32,6 +32,31 @@ class InteractionService
         return $liked;
     }
 
+    /**
+     * Adds, changes or removes one person's reaction to a post or a comment.
+     * Tapping the same emoji again removes it, like every other social app.
+     *
+     * @return array{counts: array<string,int>, total: int, mine: ?string, people: array<int, array<string, mixed>>}
+     */
+    public function toggleReaction(\Illuminate\Database\Eloquent\Model $target, User $user, string $emoji): array
+    {
+        $existing = $target->reactions()->where('user_id', $user->id)->first();
+
+        if ($existing !== null && $existing->emoji === $emoji) {
+            $existing->delete();
+        } elseif ($existing !== null) {
+            $existing->update(['emoji' => $emoji]);
+        } else {
+            $target->reactions()->create(['user_id' => $user->id, 'emoji' => $emoji]);
+        }
+
+        if ($target instanceof Post) {
+            PostEngagement::dispatch($target->id, $user->id);
+        }
+
+        return \App\Support\ReactionSummary::for($target->load('reactions.user'), $user);
+    }
+
     /** @return bool true when followed, false when unfollowed */
     public function toggleFollow(User $follower, User $target): bool
     {
