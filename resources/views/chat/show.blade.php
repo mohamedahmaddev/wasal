@@ -14,6 +14,11 @@
             <span class="text-xs hidden" id="typing" style="color:var(--acc)">{{ __('بيكتب...') }}</span>
             <span class="text-xs hidden" id="recording" style="color:var(--acc)">{{ __('بيسجل ريكورد الآن...') }}</span>
         </a>
+        {{-- Voice and video: one tap starts the call, the overlay takes over the screen. --}}
+        <div class="flex items-center gap-1 ms-auto">
+            <button type="button" class="ib" data-call="audio" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة صوتية') }}" aria-label="{{ __('مكالمة صوتية') }}"><x-icon name="phone" :size="20"/></button>
+            <button type="button" class="ib" data-call="video" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة فيديو') }}" aria-label="{{ __('مكالمة فيديو') }}"><x-icon name="video" :size="20"/></button>
+        </div>
     </div>
 
     <div id="sel-bar">

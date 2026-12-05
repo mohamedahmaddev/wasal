@@ -101,6 +101,42 @@
 </nav>
 <div id="toasts"></div>
 @include('partials.realtime')
+{{-- Calling: the page hands the browser the routes and its own id, and the
+     script does the rest. Guests get nothing to load. --}}
+@auth
+<script>
+window.wasalMeId = @json(auth()->id());
+window.wasalMeAvatar = @json(auth()->user()->avatarUrl());
+window.wasalCallRoutes = {
+    ice: @json(route('calls.ice')),
+    pending: @json(route('calls.pending')),
+    start: @json(route('calls.start')),
+    answer: @json(route('calls.answer', ['call' => '__ID__'])),
+    decline: @json(route('calls.decline', ['call' => '__ID__'])),
+    iceFor: @json(route('calls.ice.post', ['call' => '__ID__'])),
+    end: @json(route('calls.end', ['call' => '__ID__'])),
+};
+window.wasalCallText = {
+    incomingAudio: @json(__('مكالمة صوتية واردة')),
+    incomingVideo: @json(__('مكالمة فيديو واردة')),
+    calling: @json(__('بيتصل...')),
+    connecting: @json(__('بيوصل...')),
+    inCall: @json(__('المكالمة شغالة')),
+    ended: @json(__('المكالمة خلصت')),
+    declined: @json(__('رفض المكالمة')),
+    failed: @json(__('المكالمة اتعطلت')),
+    accept: @json(__('رد')),
+    decline: @json(__('ارفض')),
+    hangup: @json(__('اقفل')),
+    mute: @json(__('كتم الصوت')),
+    unmute: @json(__('شغّل الصوت')),
+    camOff: @json(__('اقفل الكاميرا')),
+    camOn: @json(__('شغّل الكاميرا')),
+    noMedia: @json(__('المتصفح مش قادر يوصل للمايك أو الكاميرا')),
+};
+</script>
+<script src="{{ asset('js/call.js') }}?v=1"></script>
+@endauth
 @else
     <div class="fixed top-4 {{ $isAr ? 'left-4' : 'right-4' }} z-50 glass pill" style="padding:5px">
         <button type="button" onclick="toggleTheme()"><x-icon name="moon" class="theme-moon"/><x-icon name="sun" class="theme-sun" style="display:none"/></button>
