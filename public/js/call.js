@@ -29,6 +29,11 @@
         unmute: 'شغّل الصوت',
         camOff: 'اقفل الكاميرا',
         camOn: 'شغّل الكاميرا',
+        denied: 'المتصفح منع المايك أو الكاميرا. دوس على القفل جنب الرابط وافتح الإذن وجرب تاني',
+        insecure: 'المكالمات محتاجة صفحة آمنة (https). افتح الموقع من متصفح عادي',
+        inApp: 'المتصفح اللي جوه فيسبوك أو انستجرام مبيسمحش بالمايك. افتح الرابط في كروم أو سفاري',
+        noDevice: 'مفيش مايك متوصل بالجهاز',
+        busy: 'المايك أو الكاميرا مستخدمين في برنامج تاني. اقفله وجرب تاني',
         noMedia: 'المتصفح مش قادر يوصل للمايك أو الكاميرا',
     }, window.wasalCallText || {});
 
@@ -217,11 +222,28 @@
         hide();
     }
 
-    function media(kind) {
-        const constraints = kind === 'video'
-            ? {audio: true, video: {width: {ideal: 1280}, facingMode: 'user'}}
-            : {audio: true, video: false};
-        return navigator.mediaDevices.getUserMedia(constraints);
+    function mediaError(e) {
+        const ua = navigator.userAgent || '';
+        if (/FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|Messenger/i.test(ua)) return T.inApp;
+        if (! window.isSecureContext || ! navigator.mediaDevices || ! navigator.mediaDevices.getUserMedia) return T.insecure;
+        const n = e && e.name;
+        if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') return T.denied;
+        if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError') return T.noDevice;
+        if (n === 'NotReadableError' || n === 'AbortError') return T.busy;
+        return T.noMedia;
+    }
+
+    async function media(kind) {
+        if (! navigator.mediaDevices || ! navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('no mediaDevices'), {name: 'InsecureError'});
+        if (kind !== 'video') return navigator.mediaDevices.getUserMedia({audio: true, video: false});
+        try {
+            return await navigator.mediaDevices.getUserMedia({audio: true, video: {width: {ideal: 1280}, facingMode: 'user'}});
+        } catch (e) {
+            if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) {
+                return navigator.mediaDevices.getUserMedia({audio: true, video: false});
+            }
+            throw e;
+        }
     }
 
     async function peer(kind) {
@@ -262,7 +284,7 @@
         try {
             s = await media(kind);
         } catch (e) {
-            toast(T.noMedia);
+            toast(mediaError(e));
             return;
         }
         stream = s;
@@ -303,7 +325,7 @@
         try {
             s = await media(call.kind);
         } catch (e) {
-            toast(T.noMedia);
+            toast(mediaError(e));
             decline(call);
             return;
         }
