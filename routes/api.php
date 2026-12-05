@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\SettingsController;
@@ -63,6 +64,15 @@ Route::prefix('v1')->group(function () {
         Route::get('stories/{story}/viewers', [StoryController::class, 'viewers'])->whereNumber('story');
         Route::post('stories/{story}/reply', [StoryController::class, 'reply'])->whereNumber('story')->middleware('throttle:30,1');
         Route::delete('stories/{story}', [StoryController::class, 'destroy'])->whereNumber('story');
+
+        Route::get('calls/ice', [CallController::class, 'iceServers']);
+        Route::get('calls/pending', [CallController::class, 'pending'])->middleware('throttle:60,1');
+        Route::post('calls', [CallController::class, 'start'])->middleware('throttle:30,1');
+        Route::get('calls/{call}', [CallController::class, 'show'])->whereNumber('call');
+        Route::post('calls/{call}/answer', [CallController::class, 'answer'])->whereNumber('call')->middleware('throttle:60,1');
+        Route::post('calls/{call}/decline', [CallController::class, 'decline'])->whereNumber('call')->middleware('throttle:60,1');
+        Route::post('calls/{call}/ice', [CallController::class, 'ice'])->whereNumber('call')->middleware('throttle:240,1');
+        Route::post('calls/{call}/end', [CallController::class, 'end'])->whereNumber('call')->middleware('throttle:60,1');
 
         Route::get('settings', [SettingsController::class, 'show']);
         Route::post('settings', [SettingsController::class, 'update'])->middleware('throttle:30,1');

@@ -1,0 +1,203 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Events\CallSignal;
+use App\Models\ApiToken;
+use App\Models\Call;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Tests\TestCase;
+
+class CallTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function bearer(User $user): array
+    {
+        [, $plain] = ApiToken::issue($user);
+
+        return ['Authorization' => 'Bearer '.$plain];
+    }
+
+    public function test_a_call_rings_the_other_person_and_is_kept_while_it_rings(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $res = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', [
+                'to' => $callee->username,
+                'kind' => 'audio',
+                'offer' => ['type' => 'offer', 'sdp' => 'v=0'],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('call.status', Call::STATUS_RINGING)
+            ->assertJsonPath('call.kind', 'audio');
+
+        $id = $res->json('call.id');
+        $this->assertSame('v=0', Call::find($id)->offer['sdp']);
+
+        Event::assertDispatched(CallSignal::class, fn (CallSignal $e) => $e->toUserId === $callee->id && $e->type === 'incoming');
+    }
+
+    public function test_the_callee_sees_a_ringing_call_after_reconnecting(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'video', 'offer' => ['type' => 'offer']])
+            ->assertCreated();
+
+        $this->withHeaders($this->bearer($callee))
+            ->getJson('/api/v1/calls/pending')
+            ->assertOk()
+            ->assertJsonCount(1, 'calls')
+            ->assertJsonPath('calls.0.kind', 'video');
+
+        $this->withHeaders($this->bearer($caller))
+            ->getJson('/api/v1/calls/pending')
+            ->assertOk()
+            ->assertJsonCount(0, 'calls');
+    }
+
+    public function test_answering_hands_the_answer_back_to_the_caller(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $id = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer']])
+            ->json('call.id');
+
+        $this->withHeaders($this->bearer($callee))
+            ->postJson("/api/v1/calls/{$id}/answer", ['answer' => ['type' => 'answer', 'sdp' => 'v=1']])
+            ->assertOk()
+            ->assertJsonPath('call.status', Call::STATUS_ACCEPTED);
+
+        $call = Call::find($id);
+        $this->assertSame('v=1', $call->answer['sdp']);
+        $this->assertNotNull($call->answered_at);
+
+        Event::assertDispatched(CallSignal::class, fn (CallSignal $e) => $e->toUserId === $caller->id && $e->type === 'answered');
+    }
+
+    public function test_ice_candidates_reach_the_other_side_only(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $id = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer']])
+            ->json('call.id');
+
+        $this->withHeaders($this->bearer($callee))->postJson("/api/v1/calls/{$id}/answer", ['answer' => ['type' => 'answer']])->assertOk();
+
+        $this->withHeaders($this->bearer($caller))
+            ->postJson("/api/v1/calls/{$id}/ice", ['candidate' => ['candidate' => 'candidate:1 1 udp 1 1.2.3.4 5000 typ host']])
+            ->assertOk();
+
+        Event::assertDispatched(CallSignal::class, fn (CallSignal $e) => $e->toUserId === $callee->id && $e->type === 'ice');
+    }
+
+    public function test_someone_else_cannot_touch_the_call(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+        $outsider = User::factory()->create();
+
+        $id = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer']])
+            ->json('call.id');
+
+        $this->withHeaders($this->bearer($outsider))->getJson("/api/v1/calls/{$id}")->assertForbidden();
+        $this->withHeaders($this->bearer($outsider))->postJson("/api/v1/calls/{$id}/answer", ['answer' => []])->assertForbidden();
+        $this->withHeaders($this->bearer($outsider))->postJson("/api/v1/calls/{$id}/end")->assertForbidden();
+    }
+
+    public function test_declining_and_hanging_up_while_ringing_are_recorded(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $declined = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer']])
+            ->json('call.id');
+
+        $this->withHeaders($this->bearer($callee))
+            ->postJson("/api/v1/calls/{$declined}/decline")
+            ->assertOk()
+            ->assertJsonPath('call.status', Call::STATUS_DECLINED);
+
+        $missed = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer']])
+            ->json('call.id');
+
+        $this->withHeaders($this->bearer($caller))
+            ->postJson("/api/v1/calls/{$missed}/end")
+            ->assertOk()
+            ->assertJsonPath('call.status', Call::STATUS_MISSED);
+
+        $this->assertNotNull(Call::find($missed)->ended_at);
+    }
+
+    public function test_a_blocked_person_cannot_call_and_nobody_calls_themselves(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+        $callee->blockedUsers()->attach($caller->id);
+
+        $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer']])
+            ->assertForbidden();
+
+        $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $caller->username, 'kind' => 'audio', 'offer' => ['type' => 'offer']])
+            ->assertStatus(422);
+    }
+
+    public function test_the_ice_server_list_carries_a_turn_relay(): void
+    {
+        $user = User::factory()->create();
+
+        $res = $this->withHeaders($this->bearer($user))->getJson('/api/v1/calls/ice')->assertOk();
+
+        $servers = $res->json('ice_servers');
+        $this->assertNotEmpty($servers);
+        $turn = collect($servers)->first(fn ($s) => str_starts_with((string) ($s['urls'][0] ?? ''), 'turn:'));
+        $this->assertNotNull($turn);
+        $this->assertNotEmpty($turn['credential']);
+    }
+
+    public function test_the_website_routes_work_with_a_session(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $id = $this->actingAs($caller)
+            ->postJson('/calls', ['to' => $callee->username, 'kind' => 'video', 'offer' => ['type' => 'offer']])
+            ->assertCreated()
+            ->json('call.id');
+
+        $this->actingAs($callee)->postJson("/calls/{$id}/answer", ['answer' => ['type' => 'answer']])->assertOk();
+        $this->actingAs($caller)->getJson('/calls/ice')->assertOk()->assertJsonStructure(['ice_servers']);
+    }
+}

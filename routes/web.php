@@ -11,6 +11,7 @@ use App\Http\Controllers\LikeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\BlockController;
+use App\Http\Controllers\CallController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\PageController;
@@ -113,6 +114,17 @@ Route::middleware('auth')->group(function () {
     Route::put('chat/@{user:username}/messages/{message}', [ChatController::class, 'update'])->whereNumber('message')->name('chat.update')->middleware('throttle:30,1');
     Route::post('chat/@{user:username}/messages/{message}/react', [ChatController::class, 'react'])->whereNumber('message')->name('chat.react')->middleware('throttle:60,1');
     Route::post('chat/@{user:username}', [ChatController::class, 'store'])->name('chat.store')->middleware('throttle:30,1');
+
+    // Voice and video calls: the page holds the WebRTC connection, these routes
+    // only carry the ring, the answer and the ICE candidates between two people.
+    Route::get('calls/ice', [CallController::class, 'iceServers'])->name('calls.ice');
+    Route::get('calls/pending', [CallController::class, 'pending'])->name('calls.pending')->middleware('throttle:60,1');
+    Route::post('calls', [CallController::class, 'start'])->name('calls.start')->middleware('throttle:30,1');
+    Route::get('calls/{call}', [CallController::class, 'show'])->whereNumber('call')->name('calls.show');
+    Route::post('calls/{call}/answer', [CallController::class, 'answer'])->whereNumber('call')->name('calls.answer')->middleware('throttle:60,1');
+    Route::post('calls/{call}/decline', [CallController::class, 'decline'])->whereNumber('call')->name('calls.decline')->middleware('throttle:60,1');
+    Route::post('calls/{call}/ice', [CallController::class, 'ice'])->whereNumber('call')->name('calls.ice.post')->middleware('throttle:240,1');
+    Route::post('calls/{call}/end', [CallController::class, 'end'])->whereNumber('call')->name('calls.end')->middleware('throttle:60,1');
 
     Route::post('posts/{post}/like', [LikeController::class, 'toggle'])->name('posts.like')->middleware('throttle:60,1');
     Route::post('posts/{post}/comments', [CommentController::class, 'store'])->name('posts.comments.store')->middleware('throttle:30,1');

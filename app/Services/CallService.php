@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Services;
+
+use App\Events\CallSignal;
+use App\Models\Call;
+use App\Models\User;
+
+/**
+ * Voice and video calls are peer to peer: the server never carries the media.
+ * All it does is hold the offer/answer, pass ICE candidates between the two
+ * people, and keep a row so a call that rang while the phone was asleep can be
+ * picked up when it wakes.
+ */
+class CallService
+{
+    public function start(User $caller, User $callee, string $kind, array $offer): Call
+    {
+        if ($caller->id === $callee->id) {
+            abort(422, __('مش ممكن تكلم نفسك.'));
+        }
+
+        if ($callee->blockedUserIds()->contains($caller->id)) {
+            abort(403, __('مش ممكن تكلم الشخص ده.'));
+        }
+
+        // One live call per pair: a second tap on the call button must not ring twice.
+        $existing = Call::where('caller_id', $caller->id)
+            ->where('callee_id', $callee->id)
+            ->where('status', Call::STATUS_RINGING)
+            ->latest('id')
+            ->first();
+
+        if ($existing && $existing->created_at?->gt(now()->subMinute())) {
+            $existing->update(['offer' => $offer, 'kind' => $kind]);
+
+            return $existing->fresh(['caller', 'callee']);
+        }
+
+        // A person can only be in one call at a time; an older unanswered ring is dead.
+        Call::where('callee_id', $callee->id)
+            ->where('status', Call::STATUS_RINGING)
+            ->update(['status' => Call::STATUS_MISSED, 'ended_at' => now()]);
+
+        $call = Call::create([
+            'caller_id' => $caller->id,
+            'callee_id' => $callee->id,
+            'kind' => $kind,
+            'status' => Call::STATUS_RINGING,
+            'offer' => $offer,
+        ]);
+
+        $this->signal($callee->id, 'incoming', $call->fresh(['caller', 'callee']));
+
+        return $call->fresh(['caller', 'callee']);
+    }
+
+    public function answer(Call $call, User $callee, array $answer): Call
+    {
+        $this->guard($call, $callee);
+
+        if ($call->callee_id !== $callee->id) {
+            abort(403, __('المكالمة دي مش ليك.'));
+        }
+
+        if ($call->status !== Call::STATUS_RINGING) {
+            abort(409, __('المكالمة خلصت.'));
+        }
+
+        $call->update([
+            'status' => Call::STATUS_ACCEPTED,
+            'answer' => $answer,
+            'answered_at' => now(),
+        ]);
+
+        $call = $call->fresh(['caller', 'callee']);
+        $this->signal($call->caller_id, 'answered', $call);
+
+        return $call;
+    }
+
+    public function decline(Call $call, User $callee): Call
+    {
+        $this->guard($call, $callee);
+
+        if ($call->callee_id !== $callee->id) {
+            abort(403, __('المكالمة دي مش ليك.'));
+        }
+
+        $call->update([
+            'status' => Call::STATUS_DECLINED,
+            'ended_at' => now(),
+            'ended_by' => $callee->id,
+        ]);
+
+        $call = $call->fresh(['caller', 'callee']);
+        $this->signal($call->caller_id, 'declined', $call);
+
+        return $call;
+    }
+
+    public function candidate(Call $call, User $user, array $candidate): void
+    {
+        $this->guard($call, $user);
+
+        if (! $call->isOpen()) {
+            return;         // late candidates from a call that already ended are noise
+        }
+
+        CallSignal::dispatch($call->otherSideId($user->id), 'ice', [
+            'call_id' => $call->id,
+            'from' => $user->id,
+            'candidate' => $candidate,
+        ]);
+    }
+
+    public function end(Call $call, User $user): Call
+    {
+        $this->guard($call, $user);
+
+        if ($call->isOpen()) {
+            $call->update([
+                'status' => $call->status === Call::STATUS_RINGING ? Call::STATUS_MISSED : Call::STATUS_ENDED,
+                'ended_at' => now(),
+                'ended_by' => $user->id,
+            ]);
+        }
+
+        $call = $call->fresh(['caller', 'callee']);
+        $this->signal($call->otherSideId($user->id), 'ended', $call);
+
+        return $call;
+    }
+
+    /** Calls still ringing for me: what a phone that just opened the app needs. */
+    public function pendingFor(User $user): array
+    {
+        return Call::with(['caller', 'callee'])
+            ->where('callee_id', $user->id)
+            ->where('status', Call::STATUS_RINGING)
+            ->where('created_at', '>=', now()->subMinute())
+            ->latest('id')
+            ->get()
+            ->map(fn (Call $call) => $call->toPayload())
+            ->all();
+    }
+
+    private function guard(Call $call, User $user): void
+    {
+        if (! $call->involves($user->id)) {
+            abort(403, __('المكالمة دي مش ليك.'));
+        }
+    }
+
+    private function signal(int $toUserId, string $type, Call $call): void
+    {
+        CallSignal::dispatch($toUserId, $type, ['call' => $call->toPayload()]);
+    }
+}

@@ -43,4 +43,14 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY') ?: '1x0000000000000000000000000000000AA',
     ],
 
+
+    // Calling: STUN finds a direct path, TURN relays when a direct one is
+    // impossible (mobile networks, strict routers). Open Relay is free and needs
+    // no card; set TURN_* in the environment to use another provider.
+    'ice' => [
+        'stun' => env('STUN_URLS', 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302'),
+        'turn_urls' => env('TURN_URLS', 'turn:openrelay.metered.ca:80,turn:openrelay.metered.ca:443,turn:openrelay.metered.ca:443?transport=tcp'),
+        'turn_username' => env('TURN_USERNAME', 'openrelayproject'),
+        'turn_credential' => env('TURN_CREDENTIAL', 'openrelayproject'),
+    ],
 ];
