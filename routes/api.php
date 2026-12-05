@@ -71,6 +71,7 @@ Route::prefix('v1')->group(function () {
         Route::get('calls/{call}', [CallController::class, 'show'])->whereNumber('call');
         Route::post('calls/{call}/answer', [CallController::class, 'answer'])->whereNumber('call')->middleware('throttle:60,1');
         Route::post('calls/{call}/decline', [CallController::class, 'decline'])->whereNumber('call')->middleware('throttle:60,1');
+        Route::get('calls/{call}/ice', [CallController::class, 'candidates'])->whereNumber('call')->middleware('throttle:240,1');
         Route::post('calls/{call}/ice', [CallController::class, 'ice'])->whereNumber('call')->middleware('throttle:240,1');
         Route::post('calls/{call}/end', [CallController::class, 'end'])->whereNumber('call')->middleware('throttle:60,1');
 

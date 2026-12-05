@@ -81,6 +81,15 @@ class CallController extends Controller
         return response()->json(['ice_servers' => IceServers::all()]);
     }
 
+    /** The other side's ICE candidates since `after`: the polling fallback. */
+    public function candidates(Request $request, Call $call): JsonResponse
+    {
+        $this->authorizeCall($call, $request);
+        $after = (int) $request->query('after', 0);
+
+        return response()->json(['candidates' => $this->calls->candidatesFor($call, $request->user(), $after)]);
+    }
+
     /** Only the two people on the call may see it or move it along. */
     private function authorizeCall(Call $call, Request $request): void
     {

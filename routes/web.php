@@ -123,6 +123,7 @@ Route::middleware('auth')->group(function () {
     Route::get('calls/{call}', [CallController::class, 'show'])->whereNumber('call')->name('calls.show');
     Route::post('calls/{call}/answer', [CallController::class, 'answer'])->whereNumber('call')->name('calls.answer')->middleware('throttle:60,1');
     Route::post('calls/{call}/decline', [CallController::class, 'decline'])->whereNumber('call')->name('calls.decline')->middleware('throttle:60,1');
+    Route::get('calls/{call}/ice', [CallController::class, 'candidates'])->whereNumber('call')->name('calls.ice.get')->middleware('throttle:240,1');
     Route::post('calls/{call}/ice', [CallController::class, 'ice'])->whereNumber('call')->name('calls.ice.post')->middleware('throttle:240,1');
     Route::post('calls/{call}/end', [CallController::class, 'end'])->whereNumber('call')->name('calls.end')->middleware('throttle:60,1');
 

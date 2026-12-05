@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Events\CallSignal;
 use App\Models\Call;
+use App\Models\CallCandidate;
 use App\Models\User;
 
 /**
@@ -107,6 +108,8 @@ class CallService
             return;         // late candidates from a call that already ended are noise
         }
 
+        CallCandidate::create(['call_id' => $call->id, 'from_user_id' => $user->id, 'candidate' => $candidate]);
+
         CallSignal::dispatch($call->otherSideId($user->id), 'ice', [
             'call_id' => $call->id,
             'from' => $user->id,
@@ -142,6 +145,26 @@ class CallService
             ->latest('id')
             ->get()
             ->map(fn (Call $call) => $call->toPayload())
+            ->all();
+    }
+
+    /**
+     * The other side's candidates the caller has not seen yet. The websocket is
+     * the fast path; this is what makes a call work when the socket was asleep.
+     *
+     * @return array<int, array{id:int, candidate:array<string, mixed>}>
+     */
+    public function candidatesFor(Call $call, User $user, int $after = 0): array
+    {
+        $this->guard($call, $user);
+
+        return CallCandidate::where('call_id', $call->id)
+            ->where('from_user_id', '!=', $user->id)
+            ->where('id', '>', $after)
+            ->orderBy('id')
+            ->limit(200)
+            ->get()
+            ->map(fn (CallCandidate $c) => ['id' => $c->id, 'candidate' => $c->candidate])
             ->all();
     }
 

@@ -200,4 +200,33 @@ class CallTest extends TestCase
         $this->actingAs($callee)->postJson("/calls/{$id}/answer", ['answer' => ['type' => 'answer']])->assertOk();
         $this->actingAs($caller)->getJson('/calls/ice')->assertOk()->assertJsonStructure(['ice_servers']);
     }
+
+    public function test_a_client_that_missed_the_socket_can_still_collect_candidates(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $id = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer']])
+            ->json('call.id');
+
+        $this->withHeaders($this->bearer($callee))->postJson("/api/v1/calls/{$id}/answer", ['answer' => ['type' => 'answer']])->assertOk();
+
+        $this->withHeaders($this->bearer($caller))
+            ->postJson("/api/v1/calls/{$id}/ice", ['candidate' => ['candidate' => 'candidate:1 1 udp 1 192.0.2.1 5000 typ host']])
+            ->assertOk();
+
+        $mine = $this->withHeaders($this->bearer($caller))->getJson("/api/v1/calls/{$id}/ice")->assertOk();
+        $mine->assertJsonCount(0, 'candidates');          // never my own
+
+        $theirs = $this->withHeaders($this->bearer($callee))->getJson("/api/v1/calls/{$id}/ice")->assertOk();
+        $theirs->assertJsonCount(1, 'candidates');
+        $this->assertStringContainsString('192.0.2.1', $theirs->json('candidates.0.candidate.candidate'));
+
+        $last = $theirs->json('candidates.0.id');
+        $this->withHeaders($this->bearer($callee))->getJson("/api/v1/calls/{$id}/ice?after={$last}")
+            ->assertOk()->assertJsonCount(0, 'candidates');
+    }
 }
