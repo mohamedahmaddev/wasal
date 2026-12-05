@@ -59,6 +59,9 @@ Route::prefix('v1')->group(function () {
         Route::get('stories', [StoryController::class, 'index']);
         Route::get('users/{user:username}/stories', [StoryController::class, 'byUser']);
         Route::post('stories', [StoryController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('stories/{story}/view', [StoryController::class, 'view'])->whereNumber('story')->middleware('throttle:120,1');
+        Route::get('stories/{story}/viewers', [StoryController::class, 'viewers'])->whereNumber('story');
+        Route::post('stories/{story}/reply', [StoryController::class, 'reply'])->whereNumber('story')->middleware('throttle:30,1');
         Route::delete('stories/{story}', [StoryController::class, 'destroy'])->whereNumber('story');
 
         Route::get('settings', [SettingsController::class, 'show']);

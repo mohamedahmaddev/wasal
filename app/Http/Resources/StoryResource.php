@@ -18,6 +18,7 @@ class StoryResource extends JsonResource
             'body' => $this->body,
             'audience' => $this->audience,
             'author' => new UserResource($this->whenLoaded('user')),
+            'views' => $this->whenCounted('views'),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
