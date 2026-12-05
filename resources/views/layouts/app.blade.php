@@ -135,7 +135,7 @@ window.wasalCallText = {
     noMedia: @json(__('المتصفح مش قادر يوصل للمايك أو الكاميرا')),
 };
 </script>
-<script src="{{ asset('js/call.js') }}?v=1"></script>
+<script src="{{ asset('js/call.js') }}?v={{ @filemtime(public_path('js/call.js')) }}"></script>
 @endauth
 @else
     <div class="fixed top-4 {{ $isAr ? 'left-4' : 'right-4' }} z-50 glass pill" style="padding:5px">
