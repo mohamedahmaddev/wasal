@@ -120,13 +120,17 @@ class ContentController extends Controller
     {
         $sort = (string) $request->query('sort', 'oldest');
 
-        $q = $post->comments()->with(['user', 'parent.user', 'reactions.user'])->withCount('replies');
+        $q = $post->comments()
+            ->with(['user', 'parent.user', 'reactions.user'])
+            ->withCount(['replies', 'reactions']);
 
+        // Relevance and engagement read the real reaction counts now that
+        // comments carry reactions, with replies as the tie-breaker.
         match ($sort) {
             'newest' => $q->orderByDesc('id'),
-            'relevant' => $q->orderByDesc('replies_count')->orderByDesc('id'),
-            'most_engagement' => $q->orderByDesc('replies_count')->orderByDesc('id'),
-            'least_engagement' => $q->orderBy('replies_count')->orderBy('id'),
+            'relevant' => $q->orderByDesc('reactions_count')->orderByDesc('replies_count')->orderByDesc('id'),
+            'most_engagement' => $q->orderByRaw('(reactions_count + replies_count) DESC')->orderByDesc('id'),
+            'least_engagement' => $q->orderByRaw('(reactions_count + replies_count) ASC')->orderBy('id'),
             default => $q->orderBy('id'),
         };
 
