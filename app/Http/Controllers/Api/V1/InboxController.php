@@ -104,7 +104,13 @@ class InboxController extends Controller
         abort_if($me->id === $user->id, 404);
         abort_if(! $me->canMessage($user) && ! $this->messages->hasConversation($me, $user), 403);
 
-        if ($this->messages->markRead($user, $me) > 0) {
+        $after = (int) $request->query('after', 0);
+        $before = (int) $request->query('before', 0);
+
+        // Opening the chat or polling for new messages clears the unread flag.
+        // Scrolling back for older pages is just reading history, so it must
+        // not run an UPDATE on every scroll on a slow free database.
+        if ($before === 0 && $this->messages->markRead($user, $me) > 0) {
             try {
                 MessagesRead::dispatch($user->id, $me->id);
             } catch (\Throwable $e) {
@@ -112,8 +118,6 @@ class InboxController extends Controller
             }
         }
 
-        $after = (int) $request->query('after', 0);
-        $before = (int) $request->query('before', 0);
         $limit = min(60, max(10, (int) $request->query('limit', 30)));
 
         $hasMore = false;
