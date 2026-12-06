@@ -794,6 +794,31 @@ class ApiClient {
     await _delete('/groups/$slug');
   }
 
+  /// Who is in the group, with the role each one holds and whether I can manage them.
+  Future<({List<Map<String, dynamic>> members, bool canManage, bool isOwner})> groupMembers(String slug) async {
+    final body = Map<String, dynamic>.from(await _get('/groups/$slug/members') as Map);
+    return (
+      members: ((body['members'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      canManage: body['can_manage'] == true,
+      isOwner: body['is_owner'] == true,
+    );
+  }
+
+  Future<String> inviteToGroup(String slug, String username) async {
+    final body = Map<String, dynamic>.from(await _post('/groups/$slug/invite', body: {'username': username}) as Map);
+    return '${body['message'] ?? ''}';
+  }
+
+  Future<String> setGroupRole(String slug, String username, String role) async {
+    final body = Map<String, dynamic>.from(await _post('/groups/$slug/members/$username/role', body: {'role': role}) as Map);
+    return '${body['message'] ?? ''}';
+  }
+
+  Future<String> removeGroupMember(String slug, String username) async {
+    final body = Map<String, dynamic>.from(await _delete('/groups/$slug/members/$username') as Map);
+    return '${body['message'] ?? ''}';
+  }
+
   Future<({Map<String, dynamic> group, String message})> joinGroup(String slug) async {
     final body = Map<String, dynamic>.from(await _post('/groups/$slug/join') as Map);
     return (group: Map<String, dynamic>.from(body['group'] as Map), message: (body['message'] as String?) ?? '');

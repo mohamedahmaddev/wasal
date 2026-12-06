@@ -5,6 +5,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'group_members_screen.dart';
 import '../widgets/post_card.dart';
 
 /// One group: who runs it, who is in it, and its wall. A public group's wall
@@ -229,6 +230,13 @@ class _GroupScreenState extends State<GroupScreen> {
       appBar: AppBar(
         title: Text(name.isEmpty ? t('groups') : name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.people_alt_rounded),
+            tooltip: t('members'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => GroupMembersScreen(slug: widget.slug, name: name)),
+            ),
+          ),
           if (_group?['my_role'] == 'owner')
             PopupMenuButton<String>(
               onSelected: (v) => v == 'edit' ? _editGroup() : _deleteGroup(),

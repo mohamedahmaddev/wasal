@@ -157,6 +157,108 @@ class GroupController extends Controller
         return response()->json(['deleted' => true]);
     }
 
+    /** Everyone in the group, owners first, with the role each one holds. */
+    public function members(Request $request, Group $group): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($group->isMember($me), 403, __('الجروب ده مش بتاعك.'));
+
+        $rows = $group->members()
+            ->orderByRaw("case group_members.role when 'owner' then 0 when 'admin' then 1 else 2 end")
+            ->orderBy('users.name')
+            ->get()
+            ->map(fn (User $user) => [
+                'user' => ContentController::user($user),
+                'role' => $user->pivot?->role ?? 'member',
+                'me' => $user->id === $me->id,
+            ])->values();
+
+        return response()->json([
+            'members' => $rows,
+            'can_manage' => $group->isAdmin($me),
+            'is_owner' => $group->isOwner($me),
+        ]);
+    }
+
+    /** A member adds somebody by username, and they hear about it once. */
+    public function invite(Request $request, Group $group): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($group->isMember($me), 403, __('الجروب ده مش بتاعك.'));
+
+        $data = $request->validate(['username' => ['required', 'string', 'max:30']], [], ['username' => __('اسم المستخدم')]);
+        $handle = ltrim(trim($data['username']), '@');
+        $invitee = User::where('username', $handle)->first();
+
+        if (! $invitee) {
+            return response()->json(['message' => __('مفيش حساب بالاسم ده.')], 404);
+        }
+
+        if ($group->isMember($invitee)) {
+            return response()->json(['message' => __(':name عضو في الجروب خلاص.', ['name' => $invitee->name])], 409);
+        }
+
+        $group->members()->attach($invitee->id, ['role' => 'member']);
+        $group->joinRequests()->where('user_id', $invitee->id)->where('status', 'pending')->delete();
+
+        $invitee->notify(new \App\Notifications\SocialActivity(
+            message: __(':name ضافك لجروب :group', ['name' => $me->name, 'group' => $group->name]),
+            url: route('groups.show', $group, false),
+        ));
+
+        return response()->json([
+            'message' => __(':name بقى عضو في الجروب ✅', ['name' => $invitee->name]),
+            'members' => $group->members()->count(),
+        ], 201);
+    }
+
+    /** Owner promotes and demotes; an admin can only hand their own badge back. */
+    public function setRole(Request $request, Group $group, string $username): JsonResponse
+    {
+        $me = $request->user();
+        $user = User::where('username', ltrim($username, '@'))->firstOrFail();
+
+        abort_unless($group->isAdmin($me), 403, __('الجروب ده مش بتاعك.'));
+        abort_if($group->isOwner($user), 403, __('مالك الجروب مبيتغيرش.'));
+
+        $data = $request->validate(['role' => ['required', 'in:admin,member']]);
+
+        if (! $group->isOwner($me)) {
+            abort_unless($group->roleOf($user) === 'admin' && $data['role'] === 'member', 403, __('الأدمن مبيقدرش يغير أدوار.'));
+        }
+
+        $group->members()->updateExistingPivot($user->id, ['role' => $data['role']]);
+
+        return response()->json([
+            'role' => $data['role'],
+            'message' => $data['role'] === 'admin'
+                ? __(':name بقى أدمن.', ['name' => $user->name])
+                : __(':name بقى عضو عادي.', ['name' => $user->name]),
+        ]);
+    }
+
+    /** The owner removes anyone but themselves; an admin removes plain members. */
+    public function removeMember(Request $request, Group $group, string $username): JsonResponse
+    {
+        $me = $request->user();
+        $user = User::where('username', ltrim($username, '@'))->firstOrFail();
+
+        abort_unless($group->isAdmin($me), 403, __('الجروب ده مش بتاعك.'));
+        abort_if($group->isOwner($user), 403, __('مالك الجروب مبيتشالش.'));
+        abort_if($user->is($me), 403, __('مش ممكن تشيل نفسك.'));
+
+        if (! $group->isOwner($me)) {
+            abort_unless($group->roleOf($user) === 'member', 403, __('الأدمن مبيقدرش يشيل أدمن.'));
+        }
+
+        $group->members()->detach($user->id);
+
+        return response()->json([
+            'removed' => true,
+            'message' => __(':name اتشال من الجروب.', ['name' => $user->name]),
+        ]);
+    }
+
     /** The owner's queue of people waiting to get into a private group. */
     public function requests(Request $request, Group $group): JsonResponse
     {

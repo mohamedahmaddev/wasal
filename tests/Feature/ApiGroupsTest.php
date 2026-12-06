@@ -298,4 +298,103 @@ class ApiGroupsTest extends TestCase
         $this->assertDatabaseMissing('posts', ['group_id' => $group->id]);
         $this->assertDatabaseMissing('group_members', ['group_id' => $group->id]);
     }
+
+    public function test_members_are_listed_with_their_roles_for_members_only(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $stranger = User::factory()->create();
+        $group = $this->group($owner, 'shut', 'public', 'جروب');
+        $group->members()->attach($admin->id, ['role' => 'admin']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $res = $this->withHeaders($this->bearer($member))->getJson('/api/v1/groups/shut/members')->assertOk();
+        $roles = collect($res->json('members'))->pluck('role', 'user.username');
+
+        $this->assertSame('owner', $roles[$owner->username]);
+        $this->assertSame('admin', $roles[$admin->username]);
+        $this->assertSame('member', $roles[$member->username]);
+        $this->assertFalse($res->json('can_manage'));
+        $this->assertFalse($res->json('is_owner'));
+
+        $this->withHeaders($this->bearer($stranger))->getJson('/api/v1/groups/shut/members')->assertForbidden();
+    }
+
+    public function test_inviting_adds_the_person_and_tells_them_once(): void
+    {
+        $owner = User::factory()->create();
+        $invitee = User::factory()->create(['name' => 'Invited Person']);
+        $group = $this->group($owner, 'shut', 'public', 'جروب');
+        $h = $this->bearer($owner);
+
+        $this->withHeaders($h)->postJson('/api/v1/groups/shut/invite', ['username' => '@'.$invitee->username])
+            ->assertCreated()->assertJsonPath('members', 2);
+
+        $this->assertTrue($group->fresh()->isMember($invitee));
+        $this->assertSame(1, $invitee->unreadNotifications()->count());
+
+        // Inviting again says they are in already, and never doubles the membership.
+        $this->withHeaders($h)->postJson('/api/v1/groups/shut/invite', ['username' => $invitee->username])
+            ->assertStatus(409);
+        $this->assertSame(2, $group->fresh()->members()->count());
+    }
+
+    public function test_inviting_an_unknown_username_is_a_404(): void
+    {
+        $owner = User::factory()->create();
+        $this->group($owner, 'shut');
+
+        $this->withHeaders($this->bearer($owner))->postJson('/api/v1/groups/shut/invite', ['username' => 'no_such_person'])
+            ->assertNotFound();
+    }
+
+    public function test_the_owner_promotes_and_demotes_but_an_admin_cannot(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->group($owner, 'shut');
+        $group->members()->attach($admin->id, ['role' => 'admin']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $this->withHeaders($this->bearer($owner))
+            ->postJson('/api/v1/groups/shut/members/'.$member->username.'/role', ['role' => 'admin'])
+            ->assertOk()->assertJsonPath('role', 'admin');
+        $this->assertSame('admin', $group->fresh()->roleOf($member));
+
+        // An admin can hand their own badge back...
+        $this->withHeaders($this->bearer($admin))
+            ->postJson('/api/v1/groups/shut/members/'.$admin->username.'/role', ['role' => 'member'])
+            ->assertOk();
+        $this->assertSame('member', $group->fresh()->roleOf($admin));
+
+        // ...but cannot promote anybody.
+        $this->withHeaders($this->bearer($admin))
+            ->postJson('/api/v1/groups/shut/members/'.$owner->username.'/role', ['role' => 'member'])
+            ->assertForbidden();
+    }
+
+    public function test_removing_members_follows_the_website_rules(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->group($owner, 'shut');
+        $group->members()->attach($admin->id, ['role' => 'admin']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        // The owner removes a plain member.
+        $this->withHeaders($this->bearer($owner))
+            ->deleteJson('/api/v1/groups/shut/members/'.$member->username)
+            ->assertOk()->assertJsonPath('removed', true);
+        $this->assertFalse($group->fresh()->isMember($member));
+
+        // Nobody removes the owner, and nobody removes themselves.
+        $this->withHeaders($this->bearer($admin))
+            ->deleteJson('/api/v1/groups/shut/members/'.$owner->username)->assertForbidden();
+        $this->withHeaders($this->bearer($owner))
+            ->deleteJson('/api/v1/groups/shut/members/'.$owner->username)->assertForbidden();
+        $this->assertTrue($group->fresh()->isMember($owner));
+    }
 }
