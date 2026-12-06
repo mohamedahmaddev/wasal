@@ -105,6 +105,14 @@ class CallController extends Controller
         return response()->json(['call' => $call->load(['caller', 'callee'])->toPayload()]);
     }
 
+    /** The app's calls tab was opened: clear the missed-call badge. */
+    public function seen(Request $request): JsonResponse
+    {
+        $this->calls->markSeen($request->user());
+
+        return response()->json(['ok' => true]);
+    }
+
     public function pending(Request $request): JsonResponse
     {
         return response()->json(['calls' => $this->calls->pendingFor($request->user())]);

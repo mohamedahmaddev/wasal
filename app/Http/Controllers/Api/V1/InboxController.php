@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\SocialActivity;
 use App\Repositories\Contracts\MessageRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\CallService;
 use App\Services\ChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
 /** Notifications and direct messages for the mobile app. */
 class InboxController extends Controller
 {
-    public function __construct(private MessageRepositoryInterface $messages, private UserRepositoryInterface $users) {}
+    public function __construct(private MessageRepositoryInterface $messages, private UserRepositoryInterface $users, private CallService $calls) {}
 
     public static function message(Message $m, User $me): array
     {
@@ -52,7 +53,11 @@ class InboxController extends Controller
     {
         $me = $request->user();
 
-        return response()->json(['messages' => $this->messages->unreadCountFor($me), 'notifications' => $me->unreadNotifications()->count()]);
+        return response()->json([
+            'messages' => $this->messages->unreadCountFor($me),
+            'notifications' => $me->unreadNotifications()->count(),
+            'missed_calls' => $this->calls->unseenMissedFor($me),
+        ]);
     }
 
     public function notifications(Request $request): JsonResponse

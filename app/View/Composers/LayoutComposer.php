@@ -5,6 +5,7 @@ namespace App\View\Composers;
 use App\Repositories\Contracts\HashtagRepositoryInterface;
 use App\Repositories\Contracts\MessageRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\CallService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
@@ -18,6 +19,7 @@ class LayoutComposer
         private MessageRepositoryInterface $messages,
         private HashtagRepositoryInterface $hashtags,
         private UserRepositoryInterface $users,
+        private CallService $calls,
     ) {}
 
     public function compose(View $view): void
@@ -33,16 +35,18 @@ class LayoutComposer
         $cur = request()->route()?->getName() ?? '';
         $unreadMessages = $this->messages->unreadCountFor($user);
         $unreadNotes = $user->unreadNotifications()->count();
+        $missedCalls = $this->calls->unseenMissedFor($user);
 
         $view->with([
             'cur' => $cur,
             'unreadMessages' => $unreadMessages,
             'unreadNotes' => $unreadNotes,
+            'missedCalls' => $missedCalls,
             'nav' => [
                 ['feed', 'home', $cur === 'feed', 0],
                 ['explore', 'compass', $cur === 'explore' || $cur === 'search' || str_starts_with($cur, 'hashtags'), 0],
                 ['chat.index', 'chat', str_starts_with($cur, 'chat'), $unreadMessages],
-                ['calls.index', 'phone', str_starts_with($cur, 'calls'), 0],
+                ['calls.index', 'phone', str_starts_with($cur, 'calls'), $missedCalls > 9 ? '9+' : $missedCalls],
                 ['groups.index', 'users', str_starts_with($cur, 'groups'), 0],
                 ['pages.index', 'flag', str_starts_with($cur, 'pages'), 0],
                 ['notifications', 'bell', $cur === 'notifications', $unreadNotes],

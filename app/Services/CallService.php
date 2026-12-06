@@ -203,6 +203,25 @@ class CallService
             ->all();
     }
 
+    /**
+     * Missed calls the person has not looked at yet: the number on the calls
+     * tab. Anything from before their last visit to the calls page is old news.
+     */
+    public function unseenMissedFor(User $user): int
+    {
+        return Call::where('callee_id', $user->id)
+            ->where('status', Call::STATUS_MISSED)
+            // Never opened the calls page: everything missed counts.
+            ->when($user->calls_seen_at, fn ($q, $since) => $q->where('created_at', '>', $since))
+            ->count();
+    }
+
+    /** Opening the calls page (or the app's calls tab) clears the badge. */
+    public function markSeen(User $user): void
+    {
+        $user->forceFill(['calls_seen_at' => now()])->save();
+    }
+
     private function guard(Call $call, User $user): void
     {
         if (! $call->involves($user->id)) {

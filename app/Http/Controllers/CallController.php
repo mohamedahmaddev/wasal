@@ -32,6 +32,9 @@ class CallController extends Controller
             ->paginate(30)
             ->withQueryString();
 
+        // They are looking at their calls now: the badge goes away.
+        $this->calls->markSeen($user);
+
         return view('calls.index', ['calls' => $calls, 'filter' => $filter]);
     }
 
@@ -85,6 +88,14 @@ class CallController extends Controller
         $this->authorizeCall($call, $request);
 
         return response()->json(['call' => $call->load(['caller', 'callee'])->toPayload()]);
+    }
+
+    /** The app's calls tab was opened: clear the missed-call badge. */
+    public function seen(Request $request): JsonResponse
+    {
+        $this->calls->markSeen($request->user());
+
+        return response()->json(['ok' => true]);
     }
 
     public function pending(Request $request): JsonResponse

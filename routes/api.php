@@ -69,6 +69,7 @@ Route::prefix('v1')->group(function () {
         Route::get('calls/ice', [CallController::class, 'iceServers']);
         Route::get('calls', [CallController::class, 'index'])->middleware('throttle:60,1');
         Route::get('calls/pending', [CallController::class, 'pending'])->middleware('throttle:60,1');
+        Route::post('calls/seen', [CallController::class, 'seen'])->middleware('throttle:60,1');
         Route::post('calls', [CallController::class, 'start'])->middleware('throttle:30,1');
         Route::get('calls/{call}', [CallController::class, 'show'])->whereNumber('call');
         Route::post('calls/{call}/answer', [CallController::class, 'answer'])->whereNumber('call')->middleware('throttle:60,1');
