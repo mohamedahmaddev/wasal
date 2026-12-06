@@ -781,6 +781,19 @@ class ApiClient {
   }
 
   /// Joining returns the group as it now stands, plus what to tell the person.
+  /// The owner renames or re-scopes the group from the phone. The slug stays put.
+  Future<Map<String, dynamic>> updateGroup(String slug, {required String name, required String privacy, String description = ''}) async {
+    final payload = <String, dynamic>{'name': name, 'privacy': privacy};
+    final trimmed = description.trim();
+    if (trimmed.isNotEmpty) payload['description'] = trimmed;
+    final res = Map<String, dynamic>.from(await _put('/groups/$slug', body: payload) as Map);
+    return Map<String, dynamic>.from(res['group'] as Map);
+  }
+
+  Future<void> deleteGroup(String slug) async {
+    await _delete('/groups/$slug');
+  }
+
   Future<({Map<String, dynamic> group, String message})> joinGroup(String slug) async {
     final body = Map<String, dynamic>.from(await _post('/groups/$slug/join') as Map);
     return (group: Map<String, dynamic>.from(body['group'] as Map), message: (body['message'] as String?) ?? '');

@@ -63,6 +63,106 @@ class _GroupScreenState extends State<GroupScreen> {
     }
   }
 
+  /// The owner edits the group from the phone: name, description, privacy.
+  Future<void> _editGroup() async {
+    final t = T(AppScope.of(context).lang);
+    final api = AppScope.of(context).api;
+    final group = _group ?? const <String, dynamic>{};
+    final name = TextEditingController(text: '${group['name'] ?? ''}');
+    final description = TextEditingController(text: '${group['description'] ?? ''}');
+    var isPrivate = group['privacy'] == 'private';
+    var busy = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t('edit'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+              const SizedBox(height: 14),
+              TextField(
+                controller: name,
+                decoration: InputDecoration(labelText: t('groupName'), border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: description,
+                maxLines: 3,
+                decoration: InputDecoration(labelText: t('groupDesc'), border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: isPrivate,
+                onChanged: (v) => setSheet(() => isPrivate = v),
+                title: Text(isPrivate ? t('privacyPrivate') : t('privacyPublic')),
+                secondary: Icon(isPrivate ? Icons.lock_rounded : Icons.public_rounded),
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final newName = name.text.trim();
+                          if (newName.length < 3) return;
+                          setSheet(() => busy = true);
+                          try {
+                            final updated = await api.updateGroup(widget.slug,
+                                name: newName,
+                                privacy: isPrivate ? 'private' : 'public',
+                                description: description.text);
+                            if (!ctx.mounted) return;
+                            Navigator.of(ctx).pop();
+                            setState(() => _group = updated);
+                          } catch (e) {
+                            if (!ctx.mounted) return;
+                            setSheet(() => busy = false);
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                          }
+                        },
+                  child: Text(t('save')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Deleting takes the group, its posts and its member list, so it asks first.
+  Future<void> _deleteGroup() async {
+    final t = T(AppScope.of(context).lang);
+    final api = AppScope.of(context).api;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('delete')),
+        content: Text(t('deleteGroupSure')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('delete'))),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await api.deleteGroup(widget.slug);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _toggleMembership() async {
     final t = T(AppScope.of(context).lang);
     final api = AppScope.of(context).api;
@@ -126,7 +226,19 @@ class _GroupScreenState extends State<GroupScreen> {
     final name = (_group?['name'] as String?) ?? widget.name;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(name.isEmpty ? t('groups') : name)),
+      appBar: AppBar(
+        title: Text(name.isEmpty ? t('groups') : name),
+        actions: [
+          if (_group?['my_role'] == 'owner')
+            PopupMenuButton<String>(
+              onSelected: (v) => v == 'edit' ? _editGroup() : _deleteGroup(),
+              itemBuilder: (ctx) => [
+                PopupMenuItem(value: 'edit', child: Row(children: [const Icon(Icons.edit_rounded, size: 18), const SizedBox(width: 8), Text(t('edit'))])),
+                PopupMenuItem(value: 'delete', child: Row(children: [const Icon(Icons.delete_outline_rounded, size: 18), const SizedBox(width: 8), Text(t('delete'))])),
+              ],
+            ),
+        ],
+      ),
       body: _error != null
           ? ErrorState(message: _error!, onRetry: _load)
           : _group == null
