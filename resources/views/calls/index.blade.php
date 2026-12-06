@@ -15,6 +15,26 @@
         <a href="{{ route('calls.index', ['filter' => 'missed']) }}" class="ab" style="{{ $filter === 'missed' ? 'background:var(--acc);color:#fff' : '' }}">{{ __('فايتة') }}</a>
     </div>
 
+    {{-- A ring only helps if the tab is open. This asks for the browser's
+         notification permission so a call still reaches him on another tab. --}}
+    <button type="button" id="enable-call-alerts" class="glass p-3 text-xs w-full" style="display:none;align-items:center;gap:8px;justify-content:center">
+        <x-icon name="bell" :size="15"/>
+        <span>{{ __('فعّل تنبيهات المكالمات عشان المكالمة توصلك وانت في تاب تاني') }}</span>
+    </button>
+    <script>
+        (function () {
+            var b = document.getElementById('enable-call-alerts');
+            if (! b || typeof Notification === 'undefined') return;
+            if (Notification.permission !== 'default') return;
+            b.style.display = '';
+            b.addEventListener('click', function () {
+                Notification.requestPermission().then(function (state) {
+                    if (state !== 'default') b.style.display = 'none';
+                });
+            });
+        })();
+    </script>
+
     @forelse($calls as $call)
         @php
             $mine = $call->caller_id === auth()->id();

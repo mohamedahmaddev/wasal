@@ -136,6 +136,51 @@
         videoOff: '<rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 11 7-4v10l-7-4z"/><path d="m3 3 18 18"/>',
     };
 
+    /* ------------------------------------------------- a tab nobody sees --- */
+    // The ringtone is only half the job: if the person is on another tab or the
+    // phone is in their pocket, the tab title has to shout, the phone has to
+    // buzz, and a real notification should pop up when they allowed them.
+    let titleTimer = null, baseTitle = null;
+
+    function flashTitle(on) {
+        if (typeof document === 'undefined') return;
+        if (on) {
+            if (titleTimer) return;
+            baseTitle = baseTitle || document.title;
+            let flip = false;
+            titleTimer = setInterval(function () {
+                document.title = (flip = ! flip) ? '📞 ' + T.incomingAudio : baseTitle;
+            }, 1200);
+            document.title = '📞 ' + T.incomingAudio;
+        } else {
+            if (titleTimer) clearInterval(titleTimer);
+            titleTimer = null;
+            if (baseTitle !== null) { document.title = baseTitle; baseTitle = null; }
+        }
+    }
+
+    function shoutIncoming(call) {
+        const who = (call.caller && (call.caller.name || call.caller.username)) || '';
+        const word = call.kind === 'video' ? T.incomingVideo : T.incomingAudio;
+        try { if (navigator.vibrate) navigator.vibrate([500, 250, 500, 250, 500]); } catch (e) {}
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        try {
+            const n = new Notification('📞 ' + word, {
+                body: who,
+                tag: 'wasal-call-' + call.id,
+                requireInteraction: true,
+            });
+            n.onclick = function () { try { window.focus(); } catch (e) {} n.close(); };
+        } catch (e) {}
+    }
+
+    /** Browsers only ask for notification permission on a tap, so ask when somebody calls. */
+    function askNotifyPermission() {
+        if (typeof Notification === 'undefined') return;
+        if (Notification.permission !== 'default') return;
+        try { Notification.requestPermission(); } catch (e) {}
+    }
+
     function paintIncoming(call) {
         const el = overlay();
         el.remote.style.display = 'none';
@@ -149,6 +194,8 @@
         el.buttons.appendChild(button(ICON.phone, T.accept, '#16a34a', () => accept(call)));
         el.root.style.display = 'flex';
         ring('ring');
+        flashTitle(true);
+        shoutIncoming(call);
         clearTimeout(incomingTimer);
         const id = call.id;
         incomingTimer = setTimeout(function () { if (current && current.id === id && current.status === 'ringing') hangup(); }, RING_MS + 2000);
@@ -191,6 +238,7 @@
 
     function hide() {
         ring(false);
+        flashTitle(false);
         if (! ui) return;
         ui.root.remove();
         ui = null;
@@ -326,6 +374,7 @@
     }
 
     async function start(username, kind) {
+        askNotifyPermission();
         if (current) return;
         let s;
         try {
@@ -370,6 +419,7 @@
 
     async function accept(call) {
         ring(false);
+        flashTitle(false);
         clearTimeout(incomingTimer);
         let s;
         try {
