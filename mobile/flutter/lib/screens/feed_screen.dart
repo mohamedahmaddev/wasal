@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -187,6 +188,23 @@ class _FeedScreenState extends State<FeedScreen> {
     final controller = TextEditingController();
     final finder = MentionFinder(state.api);
     String? imagePath;
+
+    // The unsent post follows him between the website and the app.
+    try {
+      final saved = await state.api.postDraft().timeout(const Duration(seconds: 4));
+      if (saved != null && saved.isNotEmpty) controller.text = saved;
+    } catch (_) {}
+    if (!mounted) return;
+
+    var published = false;
+    Timer? saveTimer;
+    controller.addListener(() {
+      saveTimer?.cancel();
+      saveTimer = Timer(const Duration(milliseconds: 1200), () {
+        if (!published) state.api.savePostDraft(controller.text).catchError((_) {});
+      });
+    });
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -199,6 +217,8 @@ class _FeedScreenState extends State<FeedScreen> {
               if (body.isEmpty && path == null) return;
               // Publishing runs in the background: he keeps scrolling and the
               // post appears when the upload lands.
+              published = true;
+              saveTimer?.cancel();
               Navigator.of(sheetContext).pop();
               UploadQueue.instance.add(
                 label: '${t('newPost')} · ${t('uploading')}',

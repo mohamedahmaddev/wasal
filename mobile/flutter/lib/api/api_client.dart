@@ -603,6 +603,18 @@ class ApiClient {
     await _put('/highlights/$id/cover', body: {'story_id': storyId});
   }
 
+  /// The unsent post, shared with the website. Null when there is none.
+  Future<String?> postDraft() async {
+    final body = Map<String, dynamic>.from(await _get('/drafts/post') as Map);
+    final draft = body['draft'];
+    if (draft is! Map) return null;
+    return draft['body'] as String?;
+  }
+
+  Future<void> savePostDraft(String text) async {
+    await _put('/drafts/post', body: {'body': text});
+  }
+
   Future<void> deleteHighlight(int id) async {
     await _delete('/highlights/$id');
   }
