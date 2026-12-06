@@ -1,6 +1,6 @@
 # سجل شيب منصة وصال (Wasal ship log)
 
-آخر تحديث: 2026-12-06 16:52 القاهرة. كل بند بيقول اشتغل على الويب ولا التطبيق ولا الاتنين.
+آخر تحديث: 2026-12-06 17:02 القاهرة. كل بند بيقول اشتغل على الويب ولا التطبيق ولا الاتنين.
 
 ## الحالة الحالية
 
@@ -33,7 +33,10 @@
 - `c186254`: الـ SDP كان بيتقص من آخره لأن `TrimStrings` بيشيل المسافات من كل حقل؛ اتصلح بـ `trimStrings(except: ['offer.sdp','answer.sdp'])` في `bootstrap/app.php`. اختبارات `CallSdpTest` بتثبتها (وفشلت فعليًا قبل الإصلاح).
 - `c186254`: البث كان بيبعت المكالمة كاملة (offer + answer ≈ 10.2KB) وده فوق حد الـ socket فمكالمة الفيديو كانت بترجع 500 في answer/end. بقى البث يبعت الـ offer وقت الرنين، والمكالمة من غير offer وقت الرد، و{id,status,kind,تواريخ} وقت الإنهاء.
 - `4021383`: صلاحيات `FOREGROUND_SERVICE` و`FOREGROUND_SERVICE_MICROPHONE` و`FOREGROUND_SERVICE_CAMERA` في المانيفست (متأكدين منها بـ aapt2 على الـ APK المنشور). لسه محتاج foreground service فعلي عشان المكالمة تفضل شغالة والشاشة مقفولة.
-- TURN: الحساب على Metered جاهز (خطة مجانية 500MB/شهر) والاعتماد محفوظ في الـ vault، بس لسه محتاج `TURN_URLS/TURN_USERNAME/TURN_CREDENTIAL` في بيئة Render.
+- TURN شغال في الإنتاج: الحساب على Metered (خطة مجانية 500MB/شهر، من غير كارت، منطقة Global)، والاعتماد محفوظ في الـ vault باسم "Metered TURN credential (wasal)". المتغيرات `TURN_URLS/TURN_USERNAME/TURN_CREDENTIAL` مضبوطة في بيئة Render للخدمة srv-dc8hav2jnfac73dt5v80.
+  - `GET /api/v1/calls/ice` بقى بيرجّع `turn:global.relay.metered.ca:443` و`:80` و`:80?transport=tcp` مع الـ username، وكل الـ STUN القديم.
+  - التحقق: المنفذ 3478 و443 و80 مفتوحين على `global.relay.metered.ca`، وChrome حقيقي بـ RTCPeerConnection جمّع 6 مرشحين منهم 3 من نوع `typ relay` عن طريق 172.238.47.216.
+  - ملاحظة: 500MB شهريًا بتتخصم من كل مكالمة معتمدة على الـ relay، فلو الاستخدام زاد لازم نتابعها.
 
 ### طريقة البناء اللي بتنجح (وصفة خطوتين)
 البناء على الصندوق ده بيفشل في خطوة الـ AOT kernel لما الذاكرة تكون مشدودة (رسالة فاضية).
