@@ -707,6 +707,12 @@ class ApiClient {
   }
 
   /// Follow and unfollow are one button in the app, like the website's toggle.
+  /// The owner writes on their page from the phone.
+  Future<Post> postToPage(String slug, String body) async {
+    final res = Map<String, dynamic>.from(await _post('/pages/$slug/posts', body: {'body': body}) as Map);
+    return Post.fromJson(Map<String, dynamic>.from(res['post'] as Map));
+  }
+
   Future<bool> togglePageFollow(String slug) async {
     final body = Map<String, dynamic>.from(await _post('/pages/$slug/follow') as Map);
     return body['following'] == true;

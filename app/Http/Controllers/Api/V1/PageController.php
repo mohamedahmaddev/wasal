@@ -73,6 +73,37 @@ class PageController extends Controller
         return response()->json(['page' => self::page($page->fresh()->loadCount('followers'), $request->user())], 201);
     }
 
+    /** The owner writes on the page from the phone, and its followers hear about it. */
+    public function storePost(Request $request, string $slug): JsonResponse
+    {
+        $me = $request->user();
+        $page = Page::where('slug', $slug)->firstOrFail();
+
+        abort_unless($page->isOwner($me), 403, __('البوستات دي بتاعة صاحب الصفحة بس.'));
+
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $post = \App\Models\Post::create([
+            'user_id' => $me->id,
+            'page_id' => $page->id,
+            'body' => $data['body'],
+        ]);
+
+        // People follow a page to hear from it: one bell each, never the owner.
+        foreach ($page->followers()->where('users.id', '!=', $me->getKey())->pluck('users.id') as $followerId) {
+            \App\Models\User::find($followerId)?->notify(new \App\Notifications\SocialActivity(
+                message: __('صفحة :page نزلت بوست جديد 📣', ['page' => $page->name]),
+                url: route('posts.show', $post, false),
+            ));
+        }
+
+        return response()->json([
+            'post' => ContentController::post($post->fresh()->load('user')->loadCount(['likes', 'comments']), $me),
+        ], 201);
+    }
+
     /** Follow and unfollow in one call: the app has a single button. */
     public function follow(Request $request, string $slug): JsonResponse
     {

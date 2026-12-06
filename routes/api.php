@@ -46,6 +46,7 @@ Route::prefix('v1')->group(function () {
         Route::post('pages', [PageController::class, 'store'])->middleware('throttle:20,1');
         Route::get('pages/{slug}', [PageController::class, 'show']);
         Route::post('pages/{slug}/follow', [PageController::class, 'follow'])->middleware('throttle:60,1');
+        Route::post('pages/{slug}/posts', [PageController::class, 'storePost'])->middleware('throttle:20,1');
         Route::get('search', [ContentController::class, 'search']);
         Route::post('me/update', [ContentController::class, 'updateMe'])->middleware('throttle:20,1');
         Route::put('posts/{post}', [ContentController::class, 'update'])->whereNumber('post')->middleware('throttle:20,1');

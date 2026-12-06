@@ -125,4 +125,30 @@ class ApiPagesTest extends TestCase
 
         $this->getJson('/api/v1/pages/no-such-page', $this->headers($me))->assertNotFound();
     }
+
+    public function test_the_owner_posts_on_the_page_and_followers_are_told(): void
+    {
+        $owner = User::factory()->create();
+        $follower = User::factory()->create();
+        $page = $this->makePage($owner);
+        $page->followers()->attach([$owner->id, $follower->id]);
+
+        $this->postJson('/api/v1/pages/'.$page->slug.'/posts', ['body' => 'خصم 20% النهاردة'], $this->headers($owner))
+            ->assertCreated()
+            ->assertJsonPath('post.body', 'خصم 20% النهاردة');
+
+        $this->assertDatabaseHas('posts', ['page_id' => $page->id, 'body' => 'خصم 20% النهاردة']);
+        $this->assertSame(1, $follower->unreadNotifications()->count());
+        $this->assertSame(0, $owner->unreadNotifications()->count());
+    }
+
+    public function test_someone_who_does_not_own_the_page_cannot_post_on_it(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+        $page = $this->makePage($owner);
+
+        $this->postJson('/api/v1/pages/'.$page->slug.'/posts', ['body' => 'مش بتاعي'], $this->headers($stranger))
+            ->assertForbidden();
+    }
 }

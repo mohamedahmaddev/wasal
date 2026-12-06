@@ -22,6 +22,8 @@ class _PageScreenState extends State<PageScreen> {
   bool _busy = false;
   bool _started = false;
   final _listKey = GlobalKey<PostListViewState>();
+  final _composer = TextEditingController();
+  bool _posting = false;
 
   @override
   void didChangeDependencies() {
@@ -43,6 +45,32 @@ class _PageScreenState extends State<PageScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = '$e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
+  /// The page's owner writes a post from the phone; it shows up at the top.
+  Future<void> _post() async {
+    final body = _composer.text.trim();
+    if (body.isEmpty) return;
+    final api = AppScope.of(context).api;
+    setState(() => _posting = true);
+    try {
+      await api.postToPage(widget.slug, body);
+      if (!mounted) return;
+      _composer.clear();
+      _listKey.currentState?.reload();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النشر ✅')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _posting = false);
     }
   }
 
@@ -134,6 +162,29 @@ class _PageScreenState extends State<PageScreen> {
                     label: Text(t('follow')),
                   ),
           ),
+        if (mine) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _composer,
+                  minLines: 1,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    hintText: 'اكتب بوست للصفحة...',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                onPressed: _posting ? null : _post,
+                icon: const Icon(Icons.send_rounded),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         Divider(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12)),
         const SizedBox(height: 6),
