@@ -172,8 +172,17 @@ class CallTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_the_ice_server_list_carries_a_turn_relay(): void
+    public function test_the_ice_server_list_carries_the_configured_turn_relay(): void
     {
+        // The relay is configuration, not a hardcoded provider: the old default
+        // pointed at a service that no longer exists, so the test now supplies
+        // one and checks it comes through with its credentials.
+        config([
+            'services.ice.turn_urls' => 'turn:relay.example:3478',
+            'services.ice.turn_username' => 'relay-user',
+            'services.ice.turn_credential' => 'relay-pass',
+        ]);
+
         $user = User::factory()->create();
 
         $res = $this->withHeaders($this->bearer($user))->getJson('/api/v1/calls/ice')->assertOk();
