@@ -1,0 +1,162 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ApiToken;
+use App\Models\Group;
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Groups in the app: the same rules the website enforces, served as JSON. */
+class ApiGroupsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function bearer(User $user): array
+    {
+        [, $plain] = ApiToken::issue($user);
+
+        return ['Authorization' => 'Bearer '.$plain];
+    }
+
+    private function group(User $owner, string $slug = 'shut', string $privacy = 'public', string $name = 'جروب'): Group
+    {
+        $group = Group::create(['name' => $name, 'slug' => $slug, 'privacy' => $privacy, 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        return $group;
+    }
+
+    public function test_index_lists_my_groups_and_public_groups_only(): void
+    {
+        $me = User::factory()->create();
+        $other = User::factory()->create();
+
+        $mine = $this->group($other, 'mine', 'public', 'جروب أنا فيه');
+        $mine->members()->attach($me->id, ['role' => 'member']);
+        $this->group($other, 'open', 'public', 'جروب مفتوح');
+        $this->group($other, 'shut', 'private', 'جروب مقفول');
+
+        $res = $this->withHeaders($this->bearer($me))->getJson('/api/v1/groups')->assertOk();
+
+        $slugs = collect($res->json('groups'))->pluck('slug');
+        $this->assertTrue($slugs->contains('open'));
+        $this->assertFalse($slugs->contains('shut'), 'a private group is not advertised');
+        $this->assertSame(['mine'], collect($res->json('mine'))->pluck('slug')->all());
+        $this->assertTrue($res->json('mine.0.is_member'));
+        $this->assertSame('member', $res->json('mine.0.my_role'));
+    }
+
+    public function test_search_narrows_the_open_groups(): void
+    {
+        $me = User::factory()->create();
+        $owner = User::factory()->create();
+        $this->group($owner, 'books', 'public', 'نادي الكتاب');
+        $this->group($owner, 'cars', 'public', 'عشاق العربيات');
+
+        $res = $this->withHeaders($this->bearer($me))->getJson('/api/v1/groups?q=الكتاب')->assertOk();
+
+        $this->assertSame(['books'], collect($res->json('groups'))->pluck('slug')->all());
+    }
+
+    public function test_a_public_group_shows_its_wall_to_anyone(): void
+    {
+        $me = User::factory()->create();
+        $owner = User::factory()->create();
+        $group = $this->group($owner);
+        Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'كلام الجروب']);
+
+        $res = $this->withHeaders($this->bearer($me))->getJson('/api/v1/groups/shut')->assertOk();
+
+        $this->assertTrue($res->json('can_see'));
+        $this->assertSame('كلام الجروب', $res->json('posts.0.body'));
+        $this->assertFalse($res->json('group.is_member'));
+        $this->assertSame('shut', $res->json('group.slug'));
+    }
+
+    public function test_a_private_group_hides_its_wall_until_you_are_in(): void
+    {
+        $me = User::factory()->create();
+        $owner = User::factory()->create();
+        $group = $this->group($owner, 'shut', 'private');
+        Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'سري']);
+
+        $res = $this->withHeaders($this->bearer($me))->getJson('/api/v1/groups/shut')->assertOk();
+        $this->assertFalse($res->json('can_see'));
+        $this->assertSame([], $res->json('posts'));
+        $this->assertSame('جروب', $res->json('group.name'));
+
+        $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups/shut/join')->assertOk();
+        $this->assertFalse($group->fresh()->isMember($me), 'a private group still asks first');
+
+        $group->members()->attach($me->id, ['role' => 'member']);
+        $res = $this->withHeaders($this->bearer($me))->getJson('/api/v1/groups/shut')->assertOk();
+        $this->assertTrue($res->json('can_see'));
+        $this->assertSame('سري', $res->json('posts.0.body'));
+    }
+
+    public function test_joining_a_public_group_adds_you_and_notifies_nobody(): void
+    {
+        $me = User::factory()->create();
+        $owner = User::factory()->create();
+        $group = $this->group($owner);
+
+        $res = $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups/shut/join')->assertOk();
+
+        $this->assertTrue($group->fresh()->isMember($me));
+        $this->assertTrue($res->json('group.is_member'));
+        $this->assertSame(0, $owner->fresh()->notifications()->count());
+    }
+
+    public function test_joining_a_private_group_tells_the_owner_once(): void
+    {
+        $me = User::factory()->create();
+        $owner = User::factory()->create();
+        $this->group($owner, 'shut', 'private');
+
+        $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups/shut/join')->assertOk();
+        $res = $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups/shut/join')->assertOk();
+
+        $this->assertTrue($res->json('group.requested'));
+        $this->assertDatabaseHas('group_join_requests', ['user_id' => $me->id, 'status' => 'pending']);
+        $this->assertSame(1, $owner->fresh()->notifications()->count());
+    }
+
+    public function test_leaving_works_but_the_owner_cannot_leave(): void
+    {
+        $me = User::factory()->create();
+        $owner = User::factory()->create();
+        $group = $this->group($owner);
+        $group->members()->attach($me->id, ['role' => 'member']);
+
+        $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups/shut/leave')->assertOk();
+        $this->assertFalse($group->fresh()->isMember($me));
+
+        $this->withHeaders($this->bearer($owner))->postJson('/api/v1/groups/shut/leave')->assertStatus(422);
+        $this->assertTrue($group->fresh()->isMember($owner));
+    }
+
+    public function test_only_members_can_post_on_the_wall(): void
+    {
+        $me = User::factory()->create();
+        $owner = User::factory()->create();
+        $group = $this->group($owner);
+
+        $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups/shut/posts', ['body' => 'أول بوست'])
+            ->assertStatus(403);
+
+        $group->members()->attach($me->id, ['role' => 'member']);
+        $res = $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups/shut/posts', ['body' => 'أول بوست'])
+            ->assertStatus(201);
+
+        $this->assertSame('أول بوست', $res->json('post.body'));
+        $this->assertDatabaseHas('posts', ['group_id' => $group->id, 'user_id' => $me->id, 'body' => 'أول بوست']);
+    }
+
+    public function test_the_group_api_needs_a_token(): void
+    {
+        $this->getJson('/api/v1/groups')->assertStatus(401);
+    }
+}

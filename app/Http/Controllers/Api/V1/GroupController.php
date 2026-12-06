@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Group;
+use App\Models\GroupJoinRequest;
+use App\Models\Post;
+use App\Models\User;
+use App\Notifications\SocialActivity;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Groups for the app: the groups a person is in, discovery, one group's wall,
+ * and joining or leaving. The website's rules decide everything; this only
+ * shapes them into JSON.
+ */
+class GroupController extends Controller
+{
+    public static function group(Group $g, ?User $me): array
+    {
+        return [
+            'id' => $g->id,
+            'name' => $g->name,
+            'slug' => $g->slug,
+            'description' => $g->description,
+            'privacy' => $g->privacy,
+            'cover' => $g->coverUrl(),
+            'owner' => $g->owner ? ContentController::user($g->owner) : null,
+            'members' => $g->members_count ?? $g->members()->count(),
+            'is_member' => $me ? $g->isMember($me) : false,
+            'my_role' => $me ? $g->roleOf($me) : null,
+            'requested' => $me ? $g->requestFrom($me) !== null : false,
+            'created_at' => $g->created_at?->toIso8601String(),
+        ];
+    }
+
+    /** My groups first, then open groups to discover. */
+    public function index(Request $request): JsonResponse
+    {
+        $me = $request->user();
+        $q = trim((string) $request->query('q', ''));
+        $sort = $request->query('sort') === 'members' ? 'members' : 'new';
+
+        $mine = $me->groups()->with('owner')->withCount('members')
+            ->orderByDesc('group_members.created_at')->get();
+
+        $groups = Group::with('owner')->withCount('members')
+            ->where('privacy', 'public')
+            ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {
+                $like = '%'.$q.'%';
+                $inner->where('name', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhereHas('owner', fn ($owner) => $owner->where('name', 'like', $like)->orWhere('username', 'like', $like));
+            }))
+            ->when($sort === 'members', fn ($query) => $query->orderByDesc('members_count'), fn ($query) => $query->latest())
+            ->limit(30)
+            ->get();
+
+        return response()->json([
+            'mine' => $mine->map(fn (Group $g) => self::group($g, $me))->values(),
+            'groups' => $groups->map(fn (Group $g) => self::group($g, $me))->values(),
+            'q' => $q,
+            'sort' => $sort,
+        ]);
+    }
+
+    /** One group: its wall when the person may see it, plus who runs it. */
+    public function show(Request $request, Group $group): JsonResponse
+    {
+        $me = $request->user();
+        $group->load('owner');
+        $isMember = $group->isMember($me);
+        $canSee = $group->privacy === 'public' || $isMember;
+
+        $posts = $canSee
+            ? $group->posts()->with('user')->withCount(['likes', 'comments'])->limit(20)->get()
+                ->map(fn (Post $p) => ContentController::post($p, $me))->values()
+            : collect();
+
+        $members = $canSee
+            ? $group->members()->limit(12)->get()->map(fn (User $u) => ContentController::user($u))->values()
+            : collect();
+
+        return response()->json([
+            'group' => self::group($group, $me),
+            'can_see' => $canSee,
+            'posts' => $posts,
+            'members' => $members,
+        ]);
+    }
+
+    /** A public group takes you in; a private one asks the owner first. */
+    public function join(Request $request, Group $group): JsonResponse
+    {
+        $me = $request->user();
+
+        if ($group->isMember($me)) {
+            return response()->json(['group' => self::group($group, $me), 'message' => __('انت عضو بالفعل.')]);
+        }
+
+        if ($group->privacy === 'private') {
+            $joinRequest = GroupJoinRequest::updateOrCreate(
+                ['group_id' => $group->id, 'user_id' => $me->id],
+                ['status' => 'pending'],
+            );
+
+            if ($joinRequest->wasRecentlyCreated) {
+                $group->owner->notify(new SocialActivity(
+                    message: __(':name طلب ينضم لجروب :group', ['name' => $me->name, 'group' => $group->name]),
+                    url: route('groups.show', $group, false),
+                ));
+            }
+
+            return response()->json([
+                'group' => self::group($group->fresh('owner'), $me),
+                'message' => __('طلبك اتبعت. مستني موافقة صاحب الجروب.'),
+            ]);
+        }
+
+        $group->members()->syncWithoutDetaching([$me->id => ['role' => 'member']]);
+
+        return response()->json([
+            'group' => self::group($group->fresh('owner'), $me),
+            'message' => __('بقيت عضو في :name', ['name' => $group->name]),
+        ]);
+    }
+
+    public function leave(Request $request, Group $group): JsonResponse
+    {
+        $me = $request->user();
+
+        if ($group->isOwner($me)) {
+            return response()->json(['message' => __('صاحب الجروب مينفعش يسيب جروبه.')], 422);
+        }
+
+        $group->members()->detach($me->id);
+
+        return response()->json([
+            'group' => self::group($group->fresh('owner'), $me),
+            'message' => __('خرجت من الجروب.'),
+        ]);
+    }
+
+    /** Posting on the wall: members only, same rule as the website. */
+    public function post(Request $request, Group $group): JsonResponse
+    {
+        abort_unless($group->isMember($request->user()), 403, __('لازم تكون عضو في الجروب عشان تنشر.'));
+
+        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+
+        $post = Post::create([
+            'user_id' => $request->user()->id,
+            'group_id' => $group->id,
+            'body' => $data['body'],
+        ]);
+
+        return response()->json(['post' => ContentController::post($post->load('user'), $request->user())], 201);
+    }
+}

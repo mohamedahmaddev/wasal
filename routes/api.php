@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\ContentController;
+use App\Http\Controllers\Api\V1\GroupController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\StoryController;
@@ -93,5 +94,11 @@ Route::prefix('v1')->group(function () {
         Route::post('chats/{user:username}/messages/{message}/react', [InboxController::class, 'react'])->whereNumber('message')->middleware('throttle:60,1');
         Route::post('chats/{user:username}/typing', [InboxController::class, 'typing'])->middleware('throttle:120,1');
         Route::get('chats/{user:username}/typing', [InboxController::class, 'typingState'])->middleware('throttle:120,1');
+
+        Route::get('groups', [GroupController::class, 'index'])->middleware('throttle:60,1');
+        Route::get('groups/{group:slug}', [GroupController::class, 'show'])->middleware('throttle:60,1');
+        Route::post('groups/{group:slug}/join', [GroupController::class, 'join'])->middleware('throttle:20,1');
+        Route::post('groups/{group:slug}/leave', [GroupController::class, 'leave'])->middleware('throttle:20,1');
+        Route::post('groups/{group:slug}/posts', [GroupController::class, 'post'])->middleware('throttle:20,1');
     });
 });
