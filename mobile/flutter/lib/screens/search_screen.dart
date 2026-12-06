@@ -7,6 +7,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'hashtag_screen.dart';
 import '../widgets/post_card.dart';
 import 'profile_screen.dart';
 
@@ -124,7 +125,13 @@ class _SearchScreenState extends State<SearchScreen> {
                             child: Wrap(
                               spacing: 8,
                               children: _hashtags
-                                  .map((h) => Chip(label: Text('#${h.name} · ${h.count}')))
+                                  .map((h) => InkWell(
+                                        borderRadius: BorderRadius.circular(999),
+                                        onTap: () => Navigator.of(context).push(
+                                          MaterialPageRoute(builder: (_) => HashtagScreen(name: h.name)),
+                                        ),
+                                        child: Chip(label: Text('#${h.name} · ${h.count}')),
+                                      ))
                                   .toList(),
                             ),
                           ),

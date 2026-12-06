@@ -93,6 +93,8 @@ Route::prefix('v1')->group(function () {
         Route::post('settings/hidden/{user:username}', [SettingsController::class, 'toggleHidden'])->middleware('throttle:60,1');
         Route::post('users/{user:username}/block', [SettingsController::class, 'toggleBlock'])->middleware('throttle:30,1');
 
+        Route::get('hashtags', [ContentController::class, 'hashtags'])->middleware('throttle:60,1');
+        Route::get('hashtags/{name}', [ContentController::class, 'hashtag'])->middleware('throttle:60,1');
         Route::get('counts', [InboxController::class, 'counts']);
         Route::get('notifications', [InboxController::class, 'notifications']);
         Route::post('notifications/read', [InboxController::class, 'readAllNotifications']);

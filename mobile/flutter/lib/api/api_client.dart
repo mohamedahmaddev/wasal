@@ -376,6 +376,18 @@ class ApiClient {
 
   Future<PostPage> saved({int page = 1}) => _get('/saved', query: {'page': '$page'}).then(_posts);
 
+  /// One hashtag's posts, paged like the feed.
+  Future<PostPage> hashtagPosts(String name, {int page = 1}) =>
+      _get('/hashtags/${Uri.encodeComponent(name)}', query: {'page': '$page'}).then(_posts);
+
+  /// The tags people are using most, for the Explore row.
+  Future<List<({String name, int count})>> trendingHashtags() async {
+    final body = Map<String, dynamic>.from(await _get('/hashtags') as Map);
+    return ((body['hashtags'] as List?) ?? const [])
+        .map((e) => (name: '${(e as Map)['name']}', count: (e['posts'] as num?)?.toInt() ?? 0))
+        .toList();
+  }
+
   Future<bool> toggleSave(int id) async {
     final body = Map<String, dynamic>.from(await _post('/posts/$id/save') as Map);
     return body['saved'] == true;

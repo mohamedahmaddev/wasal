@@ -351,6 +351,38 @@ class ContentController extends Controller
         return response()->json(['users' => $users->values(), 'posts' => $posts->values(), 'hashtags' => $hashtags->values()]);
     }
 
+    /** One hashtag's posts, the same list the website shows at /hashtags/{name}. */
+    public function hashtag(Request $request, string $name): JsonResponse
+    {
+        $me = $request->user();
+        $tag = Hashtag::where('name', ltrim(mb_strtolower($name), '#'))->firstOrFail();
+
+        $posts = $tag->posts()
+            ->with('user')
+            ->whereNotIn('user_id', $me->blockedUserIds())
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return $this->page($posts, $request);
+    }
+
+    /** The tags people are using most, for the app's Explore row. */
+    public function hashtags(Request $request): JsonResponse
+    {
+        $rows = Hashtag::query()
+            ->whereHas('posts')
+            ->withCount('posts')
+            ->orderByDesc('posts_count')
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get()
+            ->map(fn ($h) => ['name' => $h->name, 'posts' => $h->posts_count])
+            ->values();
+
+        return response()->json(['hashtags' => $rows]);
+    }
+
     public function saved(Request $request): JsonResponse
     {
         $rows = $request->user()->savedPosts()
