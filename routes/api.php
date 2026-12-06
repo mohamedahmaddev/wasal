@@ -74,6 +74,7 @@ Route::prefix('v1')->group(function () {
         Route::get('users/{user:username}/highlights', [HighlightController::class, 'byUser']);
         Route::post('highlights', [HighlightController::class, 'store']);
         Route::get('highlights/{highlight}', [HighlightController::class, 'show']);
+        Route::put('highlights/{highlight}/cover', [HighlightController::class, 'cover']);
         Route::delete('highlights/{highlight}', [HighlightController::class, 'destroy']);
         Route::post('stories', [StoryController::class, 'store'])->middleware('throttle:20,1');
         Route::post('stories/{story}/view', [StoryController::class, 'view'])->whereNumber('story')->middleware('throttle:120,1');

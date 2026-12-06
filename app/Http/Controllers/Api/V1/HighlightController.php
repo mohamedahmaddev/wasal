@@ -61,6 +61,20 @@ class HighlightController extends Controller
         return response()->json(['highlight' => $highlight->toPayload()], 201);
     }
 
+    public function cover(Request $request, StoryHighlight $highlight): JsonResponse
+    {
+        abort_unless($highlight->user_id === $request->user()->id, 403);
+
+        $data = $request->validate(['story_id' => ['required', 'integer']]);
+
+        abort_unless($highlight->stories()->where('stories.id', $data['story_id'])->exists(), 422);
+
+        $highlight->update(['cover_story_id' => $data['story_id']]);
+        $highlight->load('stories');
+
+        return response()->json(['highlight' => $highlight->toPayload()]);
+    }
+
     public function destroy(Request $request, StoryHighlight $highlight): JsonResponse
     {
         abort_unless($highlight->user_id === $request->user()->id, 403);

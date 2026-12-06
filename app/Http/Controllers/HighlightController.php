@@ -47,6 +47,20 @@ class HighlightController extends Controller
         return back()->with('status', __('الهايلايت اتشال.'));
     }
 
+    /** The owner picks which story of the highlight is its profile cover. */
+    public function cover(Request $request, StoryHighlight $highlight): RedirectResponse
+    {
+        abort_unless($highlight->user_id === $request->user()->id, 403);
+
+        $data = $request->validate(['story_id' => ['required', 'integer']]);
+
+        abort_unless($highlight->stories()->where('stories.id', $data['story_id'])->exists(), 422);
+
+        $highlight->update(['cover_story_id' => $data['story_id']]);
+
+        return back()->with('status', __('الغلاف اتغيّر.'));
+    }
+
     /** Anyone who may see the stories may open the highlight. */
     public function show(Request $request, StoryHighlight $highlight): View
     {

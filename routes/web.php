@@ -73,6 +73,7 @@ Route::middleware('auth')->group(function () {
     Route::get('stories/archive', [StoryController::class, 'archive'])->name('stories.archive');
     Route::post('highlights', [HighlightController::class, 'store'])->name('highlights.store');
     Route::get('highlights/{highlight}', [HighlightController::class, 'show'])->name('highlights.show');
+    Route::post('highlights/{highlight}/cover', [HighlightController::class, 'cover'])->name('highlights.cover');
     Route::delete('highlights/{highlight}', [HighlightController::class, 'destroy'])->name('highlights.destroy');
     Route::get('stories/@{user:username}', [StoryController::class, 'show'])->name('stories.show');
     Route::post('stories/{story}/view', [StoryController::class, 'view'])->name('stories.view')->whereNumber('story')->middleware('throttle:120,1');

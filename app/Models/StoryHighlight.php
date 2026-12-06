@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * their archive. Unlike a story it never expires, so it is what people browse
  * after the ring has gone.
  */
-#[Fillable(['user_id', 'title'])]
+#[Fillable(['user_id', 'title', 'cover_story_id'])]
 class StoryHighlight extends Model
 {
     /** A highlight is meant to be scanned in one tap, not scrolled. */
@@ -31,10 +31,23 @@ class StoryHighlight extends Model
             ->orderBy('stories.created_at');
     }
 
-    /** The newest story in the highlight is the cover the ring shows. */
+    /**
+     * The cover the profile ring shows: the story the owner picked, or the
+     * newest one when they never picked (or their pick left the highlight).
+     */
     public function cover(): ?Story
     {
-        return $this->stories->last();
+        $stories = $this->relationLoaded('stories') ? $this->stories : $this->stories()->get();
+
+        if ($this->cover_story_id) {
+            $chosen = $stories->firstWhere('id', $this->cover_story_id);
+
+            if ($chosen) {
+                return $chosen;
+            }
+        }
+
+        return $stories->last();
     }
 
     public function coverUrl(): ?string
@@ -49,6 +62,7 @@ class StoryHighlight extends Model
             'title' => $this->title,
             'count' => $this->stories_count ?? $this->stories->count(),
             'cover' => $this->coverUrl(),
+            'cover_story_id' => $this->cover()?->id,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

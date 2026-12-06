@@ -34,6 +34,13 @@
                         <p class="text-sm" style="color:#fff!important;word-break:break-word;text-shadow:0 1px 2px rgba(0,0,0,.6)">{{ \Illuminate\Support\Str::limit($story->body, 70) }}</p>
                     </div>
                 @endif
+                @if(auth()->id() === $profileUser->id)
+                    <form method="POST" action="{{ route('highlights.cover', $highlight) }}" style="position:absolute;top:6px;inset-inline-start:6px">
+                        @csrf
+                        <input type="hidden" name="story_id" value="{{ $story->id }}">
+                        <button class="ib" style="width:30px;height:30px" title="{{ __('خليها الغلاف') }}" @if($highlight->cover()?->id === $story->id) disabled @endif><x-icon name="check" :size="16"/></button>
+                    </form>
+                @endif
             </article>
         @endforeach
     </div>
