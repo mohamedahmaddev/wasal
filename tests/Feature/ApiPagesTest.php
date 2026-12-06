@@ -151,4 +151,51 @@ class ApiPagesTest extends TestCase
         $this->postJson('/api/v1/pages/'.$page->slug.'/posts', ['body' => 'مش بتاعي'], $this->headers($stranger))
             ->assertForbidden();
     }
+
+    public function test_the_owner_can_edit_a_page_and_the_slug_stays(): void
+    {
+        $owner = User::factory()->create();
+        $page = $this->makePage($owner);
+        $slug = $page->slug;
+
+        $this->putJson('/api/v1/pages/'.$slug, [
+            'name' => 'مطعم النيل الجديد',
+            'category' => 'brand',
+            'about' => 'فرع جديد',
+        ], $this->headers($owner))
+            ->assertOk()
+            ->assertJsonPath('page.name', 'مطعم النيل الجديد')
+            ->assertJsonPath('page.slug', $slug)
+            ->assertJsonPath('page.category', 'brand');
+
+        $this->assertDatabaseHas('pages', ['id' => $page->id, 'name' => 'مطعم النيل الجديد', 'slug' => $slug]);
+    }
+
+    public function test_a_stranger_cannot_edit_or_delete_the_page(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+        $page = $this->makePage($owner);
+        $h = $this->headers($stranger);
+
+        $this->putJson('/api/v1/pages/'.$page->slug, ['name' => 'اسم تاني', 'category' => 'business'], $h)->assertForbidden();
+        $this->deleteJson('/api/v1/pages/'.$page->slug, [], $h)->assertForbidden();
+        $this->assertDatabaseHas('pages', ['id' => $page->id]);
+    }
+
+    public function test_deleting_a_page_takes_its_posts_and_followers(): void
+    {
+        $owner = User::factory()->create();
+        $follower = User::factory()->create();
+        $page = $this->makePage($owner);
+        $page->followers()->attach([$owner->id, $follower->id]);
+        Post::create(['user_id' => $owner->id, 'page_id' => $page->id, 'body' => 'بوست هيتمسح']);
+
+        $this->deleteJson('/api/v1/pages/'.$page->slug, [], $this->headers($owner))
+            ->assertOk()->assertJsonPath('deleted', true);
+
+        $this->assertDatabaseMissing('pages', ['id' => $page->id]);
+        $this->assertDatabaseMissing('posts', ['page_id' => $page->id]);
+        $this->assertDatabaseMissing('page_followers', ['page_id' => $page->id]);
+    }
 }

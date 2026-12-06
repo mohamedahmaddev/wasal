@@ -74,6 +74,104 @@ class _PageScreenState extends State<PageScreen> {
     }
   }
 
+  /// The owner edits the page from the phone: name, category, about.
+  Future<void> _editPage() async {
+    final t = T(AppScope.of(context).lang);
+    final api = AppScope.of(context).api;
+    final page = _page ?? const <String, dynamic>{};
+    final name = TextEditingController(text: '${page['name'] ?? ''}');
+    final about = TextEditingController(text: '${page['about'] ?? ''}');
+    var category = '${page['category'] ?? 'business'}';
+    var busy = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t('edit'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+              const SizedBox(height: 14),
+              TextField(
+                controller: name,
+                decoration: InputDecoration(labelText: t('pageName'), border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: category,
+                decoration: InputDecoration(labelText: t('pageCategory'), border: const OutlineInputBorder()),
+                items: const ['business', 'brand', 'public_figure', 'community', 'education', 'general']
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .toList(),
+                onChanged: (v) => setSheet(() => category = v ?? 'business'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: about,
+                maxLines: 3,
+                decoration: InputDecoration(labelText: t('pageAbout'), border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final newName = name.text.trim();
+                          if (newName.length < 3) return;
+                          setSheet(() => busy = true);
+                          try {
+                            final updated = await api.updatePage(widget.slug, name: newName, category: category, about: about.text);
+                            if (!ctx.mounted) return;
+                            Navigator.of(ctx).pop();
+                            setState(() => _page = updated);
+                          } catch (e) {
+                            if (!ctx.mounted) return;
+                            setSheet(() => busy = false);
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                          }
+                        },
+                  child: Text(t('save')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Deleting takes the page and its posts with it, so it asks first.
+  Future<void> _deletePage() async {
+    final t = T(AppScope.of(context).lang);
+    final api = AppScope.of(context).api;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('delete')),
+        content: Text(t('deletePageSure')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('delete'))),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await api.deletePage(widget.slug);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _toggleFollow() async {
     final api = AppScope.of(context).api;
     setState(() => _busy = true);
@@ -101,7 +199,19 @@ class _PageScreenState extends State<PageScreen> {
     final name = (_page?['name'] as String?) ?? widget.name;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: Text(name.isEmpty ? t('pages') : name)),
+      appBar: AppBar(
+        title: Text(name.isEmpty ? t('pages') : name),
+        actions: [
+          if (_page?['mine'] == true)
+            PopupMenuButton<String>(
+              onSelected: (v) => v == 'edit' ? _editPage() : _deletePage(),
+              itemBuilder: (ctx) => [
+                PopupMenuItem(value: 'edit', child: Row(children: [const Icon(Icons.edit_rounded, size: 18), const SizedBox(width: 8), Text(t('edit'))])),
+                PopupMenuItem(value: 'delete', child: Row(children: [const Icon(Icons.delete_outline_rounded, size: 18), const SizedBox(width: 8), Text(t('delete'))])),
+              ],
+            ),
+        ],
+      ),
       body: _error != null
           ? ErrorState(message: _error!, onRetry: _load)
           : _page == null

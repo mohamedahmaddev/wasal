@@ -73,6 +73,45 @@ class PageController extends Controller
         return response()->json(['page' => self::page($page->fresh()->loadCount('followers'), $request->user())], 201);
     }
 
+    /** Editing a page from the phone. The slug stays put, like the website: links keep working. */
+    public function update(Request $request, string $slug): JsonResponse
+    {
+        $me = $request->user();
+        $page = Page::where('slug', $slug)->firstOrFail();
+
+        abort_unless($page->isOwner($me), 403, __('الصفحة دي مش بتاعتك.'));
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:60'],
+            'category' => ['required', 'in:'.implode(',', Page::CATEGORIES)],
+            'about' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        $page->update($data);
+
+        return response()->json(['page' => self::page($page->fresh()->loadCount('followers'), $me)]);
+    }
+
+    /** Deleting a page takes its posts with it, exactly like the website. */
+    public function destroy(Request $request, string $slug): JsonResponse
+    {
+        $me = $request->user();
+        $page = Page::where('slug', $slug)->firstOrFail();
+
+        abort_unless($page->isOwner($me), 403, __('الصفحة دي مش بتاعتك.'));
+
+        $media = app(\App\Services\MediaService::class);
+        foreach ($page->posts()->get() as $post) {
+            $media->delete($post->image);
+            $post->delete();
+        }
+
+        $page->followers()->detach();
+        $page->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
     /** The owner writes on the page from the phone, and its followers hear about it. */
     public function storePost(Request $request, string $slug): JsonResponse
     {
