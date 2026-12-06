@@ -402,12 +402,18 @@ class ApiClient {
     return body['following'] == true;
   }
 
-  Future<({int messages, int notifications})> counts() async {
+  Future<({int messages, int notifications, int missedCalls})> counts() async {
     final body = Map<String, dynamic>.from(await _get('/counts') as Map);
     return (
       messages: (body['messages'] as num?)?.toInt() ?? 0,
       notifications: (body['notifications'] as num?)?.toInt() ?? 0,
+      missedCalls: (body['missed_calls'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  /// The calls tab was opened: the server forgets the missed calls it was counting.
+  Future<void> markCallsSeen() async {
+    await _post('/calls/seen');
   }
 
   Future<List<AppAlert>> alerts() async {

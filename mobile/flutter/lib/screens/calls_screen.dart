@@ -31,9 +31,15 @@ class _CallsScreenState extends State<CallsScreen> {
   }
 
   Future<void> _load() async {
-    final api = AppScope.of(context).api;
+    final scope = AppScope.of(context);
+    final api = scope.api;
     try {
       final rows = await api.callHistory(missedOnly: _missedOnly);
+      // Looking at the list clears the tab's badge, here and on the server.
+      try {
+        await api.markCallsSeen();
+        await scope.refreshCounts();
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _items = rows;

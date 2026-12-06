@@ -59,7 +59,7 @@ class _HomeShellState extends State<HomeShell> {
       (icon: Icons.home_outlined, active: Icons.home_rounded, label: t('feed'), badge: 0),
       (icon: Icons.explore_outlined, active: Icons.explore_rounded, label: t('explore'), badge: 0),
       (icon: Icons.forum_outlined, active: Icons.forum_rounded, label: t('chats'), badge: state.unreadMessages),
-      (icon: Icons.call_outlined, active: Icons.call_rounded, label: t('calls'), badge: 0),
+      (icon: Icons.call_outlined, active: Icons.call_rounded, label: t('calls'), badge: state.missedCalls),
       (icon: Icons.notifications_none_rounded, active: Icons.notifications_rounded, label: t('alerts'), badge: state.unreadAlerts),
       (icon: Icons.person_outline_rounded, active: Icons.person_rounded, label: t('profile'), badge: 0),
     ];

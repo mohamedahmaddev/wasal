@@ -328,7 +328,10 @@ class _DemoApi extends ApiClient {
       );
 
   @override
-  Future<({int messages, int notifications})> counts() async => (messages: 2, notifications: 1);
+  Future<({int messages, int notifications, int missedCalls})> counts() async => (messages: 2, notifications: 1, missedCalls: 3);
+
+  @override
+  Future<void> markCallsSeen() async {}
 }
 
 Future<void> _pumpApp(WidgetTester tester, AppState state) async {

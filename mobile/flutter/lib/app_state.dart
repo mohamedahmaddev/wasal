@@ -24,6 +24,7 @@ class AppState extends ChangeNotifier {
   Author? me;
   int unreadMessages = 0;
   int unreadAlerts = 0;
+  int missedCalls = 0;
   SharedPreferences? _prefs;
 
   bool get signedIn => api.token != null && me != null;
@@ -86,6 +87,7 @@ class AppState extends ChangeNotifier {
     me = null;
     unreadMessages = 0;
     unreadAlerts = 0;
+    missedCalls = 0;
     await _prefs?.remove(_kToken);
     notifyListeners();
   }
@@ -94,9 +96,10 @@ class AppState extends ChangeNotifier {
     if (!signedIn) return;
     try {
       final c = await api.counts();
-      if (c.messages != unreadMessages || c.notifications != unreadAlerts) {
+      if (c.messages != unreadMessages || c.notifications != unreadAlerts || c.missedCalls != missedCalls) {
         unreadMessages = c.messages;
         unreadAlerts = c.notifications;
+        missedCalls = c.missedCalls;
         notifyListeners();
       }
     } catch (_) {
