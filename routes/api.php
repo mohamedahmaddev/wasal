@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\GroupController;
+use App\Http\Controllers\Api\V1\DraftController;
 use App\Http\Controllers\Api\V1\HighlightController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\PageController;
@@ -67,6 +68,10 @@ Route::prefix('v1')->group(function () {
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);
+
+        Route::get('drafts/post', [DraftController::class, 'show']);
+        Route::put('drafts/post', [DraftController::class, 'save'])->middleware('throttle:60,1');
+        Route::delete('drafts/post', [DraftController::class, 'destroy']);
 
         Route::get('stories', [StoryController::class, 'index']);
         Route::get('users/{user:username}/stories', [StoryController::class, 'byUser']);

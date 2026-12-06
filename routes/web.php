@@ -19,6 +19,7 @@ use App\Http\Controllers\HashtagController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\HighlightController;
+use App\Http\Controllers\Api\V1\DraftController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
@@ -63,6 +64,9 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/story-hidden/{user}', [SettingsController::class, 'toggleStoryHidden'])->name('settings.hidden')->middleware('throttle:60,1');
     Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
 
+    Route::get('draft/post', [DraftController::class, 'show'])->name('draft.show');
+    Route::put('draft/post', [DraftController::class, 'save'])->name('draft.save')->middleware('throttle:60,1');
+    Route::delete('draft/post', [DraftController::class, 'destroy'])->name('draft.destroy');
     Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');
     Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
     Route::get('posts/{post}/edit', [PostController::class, 'edit'])->name('posts.edit');
