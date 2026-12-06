@@ -30,6 +30,10 @@
                         </form>
                         @if(auth()->user()->canMessage($profileUser))
                             <a href="{{ route('chat.show', $profileUser) }}" class="ib" title="{{ __('رسالة') }}"><x-icon name="chat" :size="20"/></a>
+                            <button type="button" class="ib" data-call="audio" data-call-to="{{ $profileUser->username }}"
+                                    title="{{ __('مكالمة صوتية') }}" aria-label="{{ __('مكالمة صوتية') }}"><x-icon name="phone" :size="20"/></button>
+                            <button type="button" class="ib" data-call="video" data-call-to="{{ $profileUser->username }}"
+                                    title="{{ __('مكالمة فيديو') }}" aria-label="{{ __('مكالمة فيديو') }}"><x-icon name="video" :size="20"/></button>
                         @endif
                         @php($isBlocked = auth()->user()->hasBlocked($profileUser))
                         <form method="POST" action="{{ route('users.block', $profileUser) }}" data-block
