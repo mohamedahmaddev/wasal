@@ -19,29 +19,44 @@
             <a href="{{ route('feed') }}" class="btn"><x-icon name="home" :size="18"/>{{ __('رجوع للرئيسية') }}</a>
         </div>
     @else
-        <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
-            @foreach($stories as $story)
-                <article class="glass overflow-hidden" style="position:relative;aspect-ratio:9/14">
-                    @if($story->image)
-                        <img src="{{ $story->imageThumbUrl() }}" data-full="{{ $story->imageUrl() }}" class="w-full h-full object-cover" alt="" loading="lazy" data-lightbox>
-                    @else
-                        <div class="w-full h-full" style="background-image:linear-gradient(160deg,var(--ga),var(--gb))"></div>
-                    @endif
+        {{-- One form for the whole page: tick a few stories, name the highlight,
+             and it lands on the profile. The per-story delete uses formaction so
+             no form ends up nested inside another. --}}
+        <form method="POST" action="{{ route('highlights.store') }}" class="glass p-4 space-y-3" id="highlight-form">
+            @csrf
+            <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
+                <input name="title" maxlength="40" required class="input flex-1" placeholder="{{ __('اسم الهايلايت (مثلاً: رحلات)') }}" aria-label="{{ __('اسم الهايلايت') }}">
+                <button class="btn" type="submit"><x-icon name="plus" :size="18"/>{{ __('اعمل هايلايت') }}</button>
+            </div>
+            <p class="text-xs muted">{{ __('علّم على الستوريات اللي عايزها، والهايلايت هيفضل على بروفايلك مش بيختفي.') }}</p>
 
-                    <div style="position:absolute;inset-inline:0;bottom:0;padding:12px 10px 10px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.35) 60%,transparent)">
-                        @if($story->body)
-                            <p class="text-sm" style="color:#fff!important;word-break:break-word;text-shadow:0 1px 2px rgba(0,0,0,.6)">{{ \Illuminate\Support\Str::limit($story->body, 70) }}</p>
+            <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
+                @foreach($stories as $story)
+                    <article class="glass overflow-hidden" style="position:relative;aspect-ratio:9/14">
+                        @if($story->image)
+                            <img src="{{ $story->imageThumbUrl() }}" data-full="{{ $story->imageUrl() }}" class="w-full h-full object-cover" alt="" loading="lazy" data-lightbox>
+                        @else
+                            <div class="w-full h-full" style="background-image:linear-gradient(160deg,var(--ga),var(--gb))"></div>
                         @endif
-                        <span class="text-[10px]" style="color:rgba(255,255,255,.9)!important">{{ $story->created_at->diffForHumans() }}</span>
-                    </div>
 
-                    <form method="POST" action="{{ route('stories.destroy', $story) }}" data-story-delete data-confirm="{{ __('تمسح الستوري؟') }}" style="position:absolute;top:8px;inset-inline-end:8px">
-                        @csrf @method('DELETE')
-                        <button class="ib" style="width:36px;height:36px;background:rgba(0,0,0,.45);color:#fff" title="{{ __('مسح') }}"><x-icon name="trash" :size="15"/></button>
-                    </form>
-                </article>
-            @endforeach
-        </div>
+                        <div style="position:absolute;inset-inline:0;bottom:0;padding:12px 10px 10px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.35) 60%,transparent)">
+                            @if($story->body)
+                                <p class="text-sm" style="color:#fff!important;word-break:break-word;text-shadow:0 1px 2px rgba(0,0,0,.6)">{{ \Illuminate\Support\Str::limit($story->body, 70) }}</p>
+                            @endif
+                            <span class="text-[10px]" style="color:rgba(255,255,255,.9)!important">{{ $story->created_at->diffForHumans() }}</span>
+                        </div>
+
+                        <label class="ib" style="position:absolute;top:8px;inset-inline-start:8px;width:34px;height:34px;background:rgba(0,0,0,.45);color:#fff;cursor:pointer" title="{{ __('اختار للهايلايت') }}">
+                            <input type="checkbox" name="stories[]" value="{{ $story->id }}" style="width:18px;height:18px;accent-color:var(--ga)">
+                        </label>
+
+                        <button class="ib" formaction="{{ route('stories.destroy', $story) }}" formmethod="post" name="_method" value="DELETE"
+                                style="position:absolute;top:8px;inset-inline-end:8px;width:34px;height:34px;background:rgba(0,0,0,.45);color:#fff"
+                                title="{{ __('مسح') }}" onclick="return confirm('{{ __('تمسح الستوري؟') }}')"><x-icon name="trash" :size="15"/></button>
+                    </article>
+                @endforeach
+            </div>
+        </form>
     @endif
 </div>
 @endsection

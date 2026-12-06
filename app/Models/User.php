@@ -46,6 +46,12 @@ class User extends Authenticatable
         return $this->hasMany(Story::class);
     }
 
+    /** Pinned stories on the profile, newest first. */
+    public function highlights(): HasMany
+    {
+        return $this->hasMany(StoryHighlight::class)->latest();
+    }
+
     public function likes(): HasMany
     {
         return $this->hasMany(Like::class);

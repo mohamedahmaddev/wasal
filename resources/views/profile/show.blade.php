@@ -61,6 +61,40 @@
         </div>
     </div>
 
+    @if($highlights->isNotEmpty())
+        <div class="glass p-4">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="ib" style="width:34px;height:34px"><x-icon name="archive" :size="18"/></span>
+                <h2 class="font-bold">{{ __('الهايلايتس') }}</h2>
+                @if(auth()->id() === $profileUser->id)
+                    <a href="{{ route('stories.archive') }}" class="text-xs muted" style="margin-inline-start:auto">{{ __('أضف من الأرشيف') }}</a>
+                @endif
+            </div>
+            <div class="flex gap-4 overflow-x-auto pb-1">
+                @foreach($highlights as $highlight)
+                    <div class="text-center shrink-0" style="width:78px">
+                        <a href="{{ route('highlights.show', $highlight) }}" class="block">
+                            <span class="block rounded-full overflow-hidden" style="width:72px;height:72px;margin:0 auto;border:2px solid var(--ga);background:var(--soft)">
+                                @if($highlight->coverUrl())
+                                    <img src="{{ $highlight->coverUrl() }}" class="w-full h-full object-cover" alt="">
+                                @else
+                                    <span class="w-full h-full block" style="background:linear-gradient(160deg,var(--ga),var(--gb))"></span>
+                                @endif
+                            </span>
+                            <span class="block text-xs mt-1 truncate">{{ $highlight->title }}</span>
+                        </a>
+                        @if(auth()->id() === $profileUser->id)
+                            <form method="POST" action="{{ route('highlights.destroy', $highlight) }}" data-confirm="{{ __('تشيل الهايلايت؟') }}">
+                                @csrf @method('DELETE')
+                                <button class="text-[10px] muted" style="margin-top:2px">{{ __('مسح') }}</button>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @forelse($posts as $post)
         @include('partials.post', ['post' => $post])
     @empty

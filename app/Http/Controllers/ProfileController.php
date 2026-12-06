@@ -27,6 +27,7 @@ class ProfileController extends Controller
         return view('profile.show', [
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),
             'posts' => $posts,
+            'highlights' => $user->highlights()->with('stories')->get(),
         ]);
     }
 

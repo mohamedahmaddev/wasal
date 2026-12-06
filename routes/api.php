@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\GroupController;
+use App\Http\Controllers\Api\V1\HighlightController;
 use App\Http\Controllers\Api\V1\InboxController;
 use App\Http\Controllers\Api\V1\PageController;
 use App\Http\Controllers\Api\V1\SettingsController;
@@ -69,6 +70,10 @@ Route::prefix('v1')->group(function () {
 
         Route::get('stories', [StoryController::class, 'index']);
         Route::get('users/{user:username}/stories', [StoryController::class, 'byUser']);
+        Route::get('users/{user:username}/highlights', [HighlightController::class, 'byUser']);
+        Route::post('highlights', [HighlightController::class, 'store']);
+        Route::get('highlights/{highlight}', [HighlightController::class, 'show']);
+        Route::delete('highlights/{highlight}', [HighlightController::class, 'destroy']);
         Route::post('stories', [StoryController::class, 'store'])->middleware('throttle:20,1');
         Route::post('stories/{story}/view', [StoryController::class, 'view'])->whereNumber('story')->middleware('throttle:120,1');
         Route::get('stories/{story}/viewers', [StoryController::class, 'viewers'])->whereNumber('story');

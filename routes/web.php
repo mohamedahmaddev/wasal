@@ -18,6 +18,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\HashtagController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
@@ -70,6 +71,9 @@ Route::middleware('auth')->group(function () {
 
     Route::post('stories', [StoryController::class, 'store'])->name('stories.store')->middleware('throttle:20,1');
     Route::get('stories/archive', [StoryController::class, 'archive'])->name('stories.archive');
+    Route::post('highlights', [HighlightController::class, 'store'])->name('highlights.store');
+    Route::get('highlights/{highlight}', [HighlightController::class, 'show'])->name('highlights.show');
+    Route::delete('highlights/{highlight}', [HighlightController::class, 'destroy'])->name('highlights.destroy');
     Route::get('stories/@{user:username}', [StoryController::class, 'show'])->name('stories.show');
     Route::post('stories/{story}/view', [StoryController::class, 'view'])->name('stories.view')->whereNumber('story')->middleware('throttle:120,1');
     Route::get('stories/{story}/viewers', [StoryController::class, 'viewers'])->name('stories.viewers')->whereNumber('story');
