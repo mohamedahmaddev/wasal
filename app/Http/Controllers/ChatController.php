@@ -37,7 +37,7 @@ class ChatController extends Controller
             ])
             ->sortByDesc(fn (array $c) => $c['last']?->created_at);
 
-        return view('chat.index', ['conversations' => $conversations]);
+        return view('chat.index', ['conversations' => $conversations, 'mutedIds' => \App\Models\ChatMute::idsFor($me)]);
     }
 
     public function show(Request $request, User $user): View
@@ -258,7 +258,7 @@ class ChatController extends Controller
         // A message nobody hears about is a message nobody answers. One bell
         // entry per conversation while the earlier one is still unread, so a
         // burst of messages does not bury everything else.
-        if ($message->wasRecentlyCreated) {
+        if ($message->wasRecentlyCreated && ! \App\Models\ChatMute::has($user, $me)) {
             $url = route('chat.show', $me, false);
             $alreadyUnread = $user->unreadNotifications()->get()
                 ->contains(fn ($notification) => ($notification->data['url'] ?? null) === $url);

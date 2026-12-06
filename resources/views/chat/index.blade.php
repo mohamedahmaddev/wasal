@@ -24,6 +24,7 @@
                     @endif
                 </div>
             </div>
+            @if(in_array($conversation['partner']->id, $mutedIds ?? [], true))<x-icon name="bell" :size="14" class="muted" title="{{ __('مكتومة') }}"/>@endif
             @if($conversation['unread'])<span class="grad rounded-full text-xs font-bold px-2 py-0.5">{{ $conversation['unread'] }}</span>@endif
         </a>
     @empty

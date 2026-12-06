@@ -98,7 +98,10 @@ class MessageRepository implements MessageRepositoryInterface
 
     public function unreadCountFor(User $user): int
     {
-        return Message::where('receiver_id', $user->id)->whereNull('read_at')->count();
+        // Muted conversations stay out of the badge; they are still in the list.
+        return Message::where('receiver_id', $user->id)->whereNull('read_at')
+            ->whereNotIn('sender_id', \App\Models\ChatMute::idsFor($user))
+            ->count();
     }
 
     public function unreadFrom(User $from, User $to): int

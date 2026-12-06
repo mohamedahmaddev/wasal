@@ -88,6 +88,8 @@ class InboxController extends Controller
     {
         $me = $request->user();
 
+        $muted = \App\Models\ChatMute::idsFor($me);
+
         $rows = $this->users->byIds($this->messages->partnerIds($me)->all())
             ->map(fn (User $u) => ['partner' => $u, 'last' => $this->messages->lastBetween($me, $u), 'unread' => $this->messages->unreadFrom($u, $me)])
             ->sortByDesc(fn ($c) => $c['last']?->created_at)
@@ -100,6 +102,7 @@ class InboxController extends Controller
             ],
             'last' => $c['last'] ? ['snippet' => $c['last']->snippet(), 'mine' => $c['last']->sender_id === $me->id, 'at' => $c['last']->created_at?->toIso8601String()] : null,
             'unread' => $c['unread'],
+            'muted' => in_array($c['partner']->id, $muted, true),
         ])->values()]);
     }
 
@@ -198,7 +201,7 @@ class InboxController extends Controller
             ? ($chat->byClientId($me, $data->clientId) ?? $chat->send($me, $user, $data))
             : $chat->send($me, $user, $data);
 
-        if ($message->wasRecentlyCreated) {
+        if ($message->wasRecentlyCreated && ! \App\Models\ChatMute::has($user, $me)) {
             $url = route('chat.show', $me, false);
             $already = $user->unreadNotifications()->get()->contains(fn ($n) => ($n->data['url'] ?? null) === $url);
             if (! $already) {
