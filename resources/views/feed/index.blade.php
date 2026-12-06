@@ -9,7 +9,8 @@
             @csrf
             <img src="{{ auth()->user()->avatarUrl() }}" class="w-11 h-11 rounded-full object-cover mt-1" alt="">
             <div class="flex-1 min-w-0">
-                <textarea data-mentions name="body" rows="2" required placeholder="{{ __('بتفكر في إيه يا :name؟', ['name' => auth()->user()->name]) }}" class="w-full resize-none" style="border-radius:20px"></textarea>
+                <textarea data-mentions name="body" rows="2" required placeholder="{{ __('بتفكر في إيه يا :name؟', ['name' => auth()->user()->name]) }}" class="w-full resize-none" style="border-radius:20px">{{ old('body', \App\Models\PostDraft::where('user_id', auth()->id())->value('body')) }}</textarea>
+                <p class="text-xs muted" id="draft-note" style="margin:0 0 4px;display:none"><x-icon name="check" :size="12"/> {{ __('المسودة اتحفظت') }}</p>
                 <p class="text-xs muted" style="margin:0 0 6px">{{ __('اكتب @اسم_المستخدم عشان تذكر حد') }}</p>
                 <div class="flex items-center justify-between mt-2">
                     <label class="ib cursor-pointer" title="{{ __('صورة') }}" id="imglabel"><x-icon name="image" :size="20"/>
@@ -42,4 +43,24 @@
 
     {{ $posts->withQueryString()->links() }}
 </div>
+<script>
+(function () {
+    var box = document.querySelector('#compose textarea[name=body]');
+    if (!box) return;
+    var token = document.querySelector('#compose input[name=_token]').value;
+    var note = document.getElementById('draft-note');
+    var timer = null;
+    box.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            fetch(@json(route('draft.save')), {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token},
+                body: JSON.stringify({body: box.value})
+            }).then(function (r) { if (r.ok && note) note.style.display = box.value.trim() ? '' : 'none'; });
+        }, 1200);
+    });
+})();
+</script>
 @endsection

@@ -16,6 +16,7 @@ class PostController extends Controller
     public function store(StorePostRequest $request, PostService $posts): RedirectResponse
     {
         $posts->create($request->user(), CreatePostData::fromRequest($request));
+        \App\Models\PostDraft::where('user_id', $request->user()->id)->delete();
 
         return back()->with('status', __('البوست اتنشر ✅'));
     }

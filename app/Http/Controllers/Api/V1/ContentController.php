@@ -105,6 +105,7 @@ class ContentController extends Controller
         ]);
 
         $post = $service->create($request->user(), new CreatePostData($data['body'], $request->file('image')));
+        \App\Models\PostDraft::where('user_id', $request->user()->id)->delete();
 
         return response()->json(['data' => self::post($post->load('user'), $request->user())], 201);
     }
