@@ -20,6 +20,7 @@
                     @if(auth()->id() === $profileUser->id)
                         <a href="{{ route('profile.edit') }}" class="btn"><x-icon name="edit" :size="18"/>{{ __('تعديل البروفايل') }}</a>
                         <a href="{{ route('stories.archive') }}" class="ib" title="{{ __('أرشيف الستوريات') }}"><x-icon name="archive" :size="20"/></a>
+                        <button type="button" class="ib" title="{{ __('كود البروفايل') }}" onclick="var p=document.getElementById('qr-panel');p.style.display=p.style.display==='none'?'':'none'"><x-icon name="link" :size="20"/></button>
                     @else
                         <form method="POST" data-follow action="{{ route('users.follow', $profileUser) }}">
                             @csrf
@@ -60,6 +61,13 @@
             </div>
         </div>
     </div>
+
+    @if(auth()->id() === $profileUser->id)
+        <div class="glass p-4 text-center" id="qr-panel" style="display:none">
+            <img src="{{ route('profile.qr', $profileUser) }}" alt="{{ __('كود البروفايل') }}" style="width:200px;height:200px;margin:0 auto;border-radius:12px">
+            <p class="text-xs muted mt-2" dir="ltr">{{ route('profile.show', $profileUser) }}</p>
+        </div>
+    @endif
 
     @if($highlights->isNotEmpty())
         <div class="glass p-4">

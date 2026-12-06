@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -77,6 +78,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// My profile link as a code someone can scan.
+  void _showCode(AppState state, T t, String username) {
+    final site = state.api.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+    final link = '$site/@$username';
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(t('profileCode'), style: Theme.of(ctx).textTheme.titleMedium),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                child: QrImageView(data: link, size: 200, backgroundColor: Colors.white),
+              ),
+              const SizedBox(height: 10),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: SelectableText(link, style: Theme.of(ctx).textTheme.bodySmall),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -103,6 +135,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: Text(profile.isMe ? t('profile') : profile.author.name),
         actions: [
+          if (profile.isMe)
+            IconButton(
+              onPressed: () => _showCode(state, t, profile.author.username),
+              icon: const Icon(Icons.qr_code_2_rounded),
+              tooltip: t('profileCode'),
+            ),
           if (profile.isMe)
             IconButton(
               onPressed: () async {
