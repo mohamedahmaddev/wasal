@@ -155,6 +155,46 @@ class ApiGroupsTest extends TestCase
         $this->assertDatabaseHas('posts', ['group_id' => $group->id, 'user_id' => $me->id, 'body' => 'أول بوست']);
     }
 
+    public function test_a_person_can_start_a_group_from_the_app(): void
+    {
+        $me = User::factory()->create();
+
+        $res = $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups', [
+            'name' => 'نادي القراية',
+            'description' => 'كل واحد يقرا ويحكي',
+            'privacy' => 'private',
+        ])->assertStatus(201);
+
+        $group = Group::firstOrFail();
+        $this->assertSame($me->id, $group->owner_id);
+        $this->assertSame('private', $group->privacy);
+        $this->assertTrue($group->isMember($me));
+        $this->assertSame('owner', $group->members()->whereKey($me->id)->first()->pivot->role);
+        $this->assertNotEmpty($group->slug);
+        $this->assertTrue($res->json('group.is_member'));
+        $this->assertSame('owner', $res->json('group.my_role'));
+    }
+
+    public function test_two_groups_with_the_same_name_get_different_slugs(): void
+    {
+        $me = User::factory()->create();
+
+        $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups', ['name' => 'Readers', 'privacy' => 'public'])->assertStatus(201);
+        $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups', ['name' => 'Readers', 'privacy' => 'public'])->assertStatus(201);
+
+        $this->assertSame(2, Group::count());
+        $this->assertSame(2, Group::distinct()->count('slug'));
+    }
+
+    public function test_a_group_needs_a_name_and_a_privacy(): void
+    {
+        $me = User::factory()->create();
+
+        $this->withHeaders($this->bearer($me))->postJson('/api/v1/groups', ['name' => 'x'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['name', 'privacy']);
+    }
+
     public function test_the_group_api_needs_a_token(): void
     {
         $this->getJson('/api/v1/groups')->assertStatus(401);

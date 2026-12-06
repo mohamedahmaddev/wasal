@@ -91,6 +91,28 @@ class GroupController extends Controller
         ]);
     }
 
+    /** Anyone can start a group from the phone, the same as on the website. */
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:60'],
+            'description' => ['nullable', 'string', 'max:300'],
+            'privacy' => ['required', 'in:public,private'],
+        ], [], ['name' => __('اسم الجروب')]);
+
+        $group = Group::create([
+            'name' => $data['name'],
+            'slug' => Group::uniqueSlug($data['name']),
+            'description' => $data['description'] ?? null,
+            'privacy' => $data['privacy'],
+            'owner_id' => $request->user()->id,
+        ]);
+
+        $group->members()->attach($request->user()->id, ['role' => 'owner']);
+
+        return response()->json(['group' => self::group($group->fresh('owner'), $request->user())], 201);
+    }
+
     /** A public group takes you in; a private one asks the owner first. */
     public function join(Request $request, Group $group): JsonResponse
     {

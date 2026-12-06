@@ -59,7 +59,7 @@ class GroupController extends Controller
 
         $group = Group::create([
             'name' => $data['name'],
-            'slug' => $this->slugFor($data['name']),
+            'slug' => Group::uniqueSlug($data['name']),
             'description' => $data['description'] ?? null,
             'privacy' => $data['privacy'],
             'owner_id' => $request->user()->id,
@@ -343,20 +343,4 @@ class GroupController extends Controller
         return back()->with('status', __(':name اتشال من الجروب.', ['name' => $user->name]));
     }
 
-    private function slugFor(string $name): string
-    {
-        $base = Str::slug($name);
-
-        if ($base === '') {
-            $base = 'group-'.Str::lower(Str::random(6));
-        }
-
-        $slug = $base;
-        $i = 2;
-        while (Group::where('slug', $slug)->exists()) {
-            $slug = $base.'-'.$i++;
-        }
-
-        return $slug;
-    }
 }

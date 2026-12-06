@@ -44,6 +44,24 @@ class Group extends Model
         return $this->hasMany(Post::class)->latest();
     }
 
+    /** A slug nobody else has: the name when it can be spelled, a random one otherwise. */
+    public static function uniqueSlug(string $name): string
+    {
+        $base = \Illuminate\Support\Str::slug($name);
+
+        if ($base === '') {
+            $base = 'group-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(6));
+        }
+
+        $slug = $base;
+        $i = 2;
+        while (self::where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$i++;
+        }
+
+        return $slug;
+    }
+
     public function coverUrl(): ?string
     {
         return $this->cover ? \App\Services\MediaService::urlFor($this->cover) : null;
