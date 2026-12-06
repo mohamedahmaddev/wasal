@@ -83,3 +83,11 @@
 - مفتاح Render API (مش ضروري دلوقتي: النشر شغال من git hook).
 - إشعارات Firebase: مستنية service-account key.
 - تحقق مكالمة حقيقية بين جهازين: محتاج المستخدم.
+
+## `5b64828` — بحث في رسايل الشات (ويب + تطبيق)
+
+- ويب: زر بحث في هيدر الشات + بانل نتايج، `GET /chat/@{user}/search?q=`. الضغط على نتيجة بيقفل البانل ويروح للرسالة نفسها في المحادثة.
+- تطبيق: شاشة `ChatSearchScreen` + `ApiClient.searchChat`، `GET /api/v1/chats/{user}/search?q=`.
+- البحث محصور في محادثة واحدة، حرفين على الأقل، والـ `%` و `_` بتتحول لمسافات قبل الـ LIKE.
+- 6 اختبارات في `tests/Feature/ChatSearchTest.php`.
+- APK: `public/download/wasal-flutter.apk`، 99,098,359 بايت، sha256 `da21eccdef7c95c1`.
