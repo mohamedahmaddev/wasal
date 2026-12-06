@@ -250,4 +250,52 @@ class ApiGroupsTest extends TestCase
     {
         $this->getJson('/api/v1/groups')->assertStatus(401);
     }
+
+    public function test_the_owner_edits_the_group_and_the_slug_stays(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner, 'shut', 'public', 'جروب الكتاب');
+
+        $this->withHeaders($this->bearer($owner))
+            ->putJson('/api/v1/groups/shut', [
+                'name' => 'جروب الكتاب الجديد',
+                'description' => 'بنقرا كل أسبوع',
+                'privacy' => 'private',
+            ])
+            ->assertOk()
+            ->assertJsonPath('group.name', 'جروب الكتاب الجديد')
+            ->assertJsonPath('group.slug', 'shut')
+            ->assertJsonPath('group.privacy', 'private');
+
+        $this->assertDatabaseHas('groups', ['id' => $group->id, 'slug' => 'shut', 'name' => 'جروب الكتاب الجديد', 'privacy' => 'private']);
+    }
+
+    public function test_a_member_who_is_not_the_owner_cannot_edit_or_delete(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->group($owner, 'shut', 'public', 'جروب');
+        $group->members()->attach($member->id, ['role' => 'admin']);
+
+        $h = $this->bearer($member);
+        $this->withHeaders($h)->putJson('/api/v1/groups/shut', ['name' => 'اسم جديد', 'privacy' => 'public'])->assertForbidden();
+        $this->withHeaders($h)->deleteJson('/api/v1/groups/shut')->assertForbidden();
+        $this->assertDatabaseHas('groups', ['id' => $group->id, 'name' => 'جروب']);
+    }
+
+    public function test_deleting_a_group_takes_its_posts_and_members(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->group($owner, 'shut', 'public', 'جروب');
+        $group->members()->attach($member->id, ['role' => 'member']);
+        Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'بوست جوه الجروب']);
+
+        $this->withHeaders($this->bearer($owner))->deleteJson('/api/v1/groups/shut')
+            ->assertOk()->assertJsonPath('deleted', true);
+
+        $this->assertDatabaseMissing('groups', ['id' => $group->id]);
+        $this->assertDatabaseMissing('posts', ['group_id' => $group->id]);
+        $this->assertDatabaseMissing('group_members', ['group_id' => $group->id]);
+    }
 }

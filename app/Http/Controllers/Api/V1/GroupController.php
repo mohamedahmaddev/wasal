@@ -123,6 +123,40 @@ class GroupController extends Controller
         return response()->json(['group' => self::group($group->fresh('owner'), $request->user())], 201);
     }
 
+    /** The owner renames or re-scopes the group. The slug stays put so old links keep working. */
+    public function update(Request $request, Group $group): JsonResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403, __('الجروب ده مش بتاعك.'));
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:60'],
+            'description' => ['nullable', 'string', 'max:300'],
+            'privacy' => ['required', 'in:public,private'],
+        ], [], ['name' => __('اسم الجروب')]);
+
+        $group->update($data);
+
+        return response()->json(['group' => self::group($group->fresh('owner'), $request->user())]);
+    }
+
+    /** Deleting a group takes its posts and its member list with it, exactly like the website. */
+    public function destroy(Request $request, Group $group): JsonResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403, __('الجروب ده مش بتاعك.'));
+
+        $media = app(\App\Services\MediaService::class);
+        foreach ($group->posts()->get() as $post) {
+            $media->delete($post->image);
+            $post->delete();
+        }
+
+        $group->members()->detach();
+        $group->joinRequests()->delete();
+        $group->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
     /** The owner's queue of people waiting to get into a private group. */
     public function requests(Request $request, Group $group): JsonResponse
     {

@@ -107,6 +107,8 @@ Route::prefix('v1')->group(function () {
         Route::get('groups', [GroupController::class, 'index'])->middleware('throttle:60,1');
         Route::post('groups', [GroupController::class, 'store'])->middleware('throttle:10,1');
         Route::get('groups/{group:slug}', [GroupController::class, 'show'])->middleware('throttle:60,1');
+        Route::put('groups/{group:slug}', [GroupController::class, 'update'])->middleware('throttle:20,1');
+        Route::delete('groups/{group:slug}', [GroupController::class, 'destroy'])->middleware('throttle:20,1');
         Route::post('groups/{group:slug}/join', [GroupController::class, 'join'])->middleware('throttle:20,1');
         Route::post('groups/{group:slug}/leave', [GroupController::class, 'leave'])->middleware('throttle:20,1');
         Route::post('groups/{group:slug}/posts', [GroupController::class, 'post'])->middleware('throttle:20,1');
