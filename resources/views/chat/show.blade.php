@@ -859,7 +859,8 @@
     box.addEventListener('click', function (e) {
         if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
 
-        if (e.target.closest('.msg-edit')) return;      // typing in or saving the inline editor
+        if (e.target.closest('.msg-edit')) return; // typing in or saving the inline editor
+        if (e.target.closest('[data-call]')) return; // call controls handle their own tap
 
         const quote = e.target.closest('[data-goto]');
         if (quote) { e.preventDefault(); goTo(quote.dataset.goto); return; }

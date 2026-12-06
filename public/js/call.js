@@ -652,8 +652,12 @@
             btn.className = 'ab';
             btn.style.cssText = 'margin-top:6px;font-size:11px;padding:3px 10px';
             btn.textContent = kind === 'video' ? 'اتصل تاني · فيديو' : 'اتصل تاني';
-            // The bubble itself opens reactions when tapped; the button must not.
-            btn.addEventListener('click', function (e) { e.stopPropagation(); });
+            // Handle here: stopping bubbling also bypasses the site's delegated handler.
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                start(partner, kind);
+            });
             b.appendChild(btn);
         });
     }
