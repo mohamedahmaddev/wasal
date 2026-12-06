@@ -42,6 +42,7 @@ class LayoutComposer
                 ['feed', 'home', $cur === 'feed', 0],
                 ['explore', 'compass', $cur === 'explore' || $cur === 'search' || str_starts_with($cur, 'hashtags'), 0],
                 ['chat.index', 'chat', str_starts_with($cur, 'chat'), $unreadMessages],
+                ['calls.index', 'phone', str_starts_with($cur, 'calls'), 0],
                 ['groups.index', 'users', str_starts_with($cur, 'groups'), 0],
                 ['pages.index', 'flag', str_starts_with($cur, 'pages'), 0],
                 ['notifications', 'bell', $cur === 'notifications', $unreadNotes],

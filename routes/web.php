@@ -118,6 +118,7 @@ Route::middleware('auth')->group(function () {
     // Voice and video calls: the page holds the WebRTC connection, these routes
     // only carry the ring, the answer and the ICE candidates between two people.
     Route::get('calls/ice', [CallController::class, 'iceServers'])->name('calls.ice');
+    Route::get('calls', [CallController::class, 'index'])->name('calls.index');
     Route::get('calls/pending', [CallController::class, 'pending'])->name('calls.pending')->middleware('throttle:60,1');
     Route::post('calls', [CallController::class, 'start'])->name('calls.start')->middleware('throttle:30,1');
     Route::get('calls/{call}', [CallController::class, 'show'])->whereNumber('call')->name('calls.show');

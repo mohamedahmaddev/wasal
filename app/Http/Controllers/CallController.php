@@ -8,6 +8,7 @@ use App\Services\CallService;
 use App\Support\IceServers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 /**
  * The website's half of calling. Everything returns JSON: the page keeps a
@@ -17,6 +18,22 @@ use Illuminate\Http\Request;
 class CallController extends Controller
 {
     public function __construct(private readonly CallService $calls) {}
+
+    /** Call history: everyone the signed-in person rang or was rung by. */
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $filter = $request->query('filter') === 'missed' ? 'missed' : 'all';
+
+        $calls = Call::with(['caller', 'callee'])
+            ->where(fn ($q) => $q->where('caller_id', $user->id)->orWhere('callee_id', $user->id))
+            ->when($filter === 'missed', fn ($q) => $q->where('callee_id', $user->id)->where('status', Call::STATUS_MISSED))
+            ->latest('id')
+            ->paginate(30)
+            ->withQueryString();
+
+        return view('calls.index', ['calls' => $calls, 'filter' => $filter]);
+    }
 
     public function start(Request $request): JsonResponse
     {
