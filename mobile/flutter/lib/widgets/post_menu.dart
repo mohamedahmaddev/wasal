@@ -1,0 +1,245 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'share_sheet.dart';
+
+import '../app_state.dart';
+import '../models.dart';
+import '../strings.dart';
+import '../theme.dart';
+
+const wasalWebBase = 'https://wasal-45zl.onrender.com';
+
+/// The three-dot menu on a post: every action that applies to it, and the
+/// destructive one only after a confirmation.
+Future<void> showPostMenu(
+  BuildContext context,
+  Post post, {
+  VoidCallback? onChanged,
+  VoidCallback? onDeleted,
+}) async {
+  final state = AppScope.of(context);
+  final t = T(state.lang);
+  final mine = post.author?.username == state.me?.username;
+  final link = '$wasalWebBase/posts/${post.id}';
+
+  final action = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: GlassCard(
+          radius: 26,
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (mine)
+                _MenuTile(icon: Icons.edit_outlined, label: t('edit'), value: 'edit', onPick: (v) => Navigator.of(ctx).pop(v)),
+              _MenuTile(
+                icon: Icons.link_rounded,
+                label: t('copyLink'),
+                value: 'copy',
+                onPick: (v) => Navigator.of(ctx).pop(v),
+              ),
+              _MenuTile(
+                icon: Icons.share_outlined,
+                label: t('share'),
+                value: 'share',
+                onPick: (v) => Navigator.of(ctx).pop(v),
+              ),
+              _MenuTile(
+                icon: Icons.bookmark_add_outlined,
+                label: t('savePost'),
+                value: 'save',
+                onPick: (v) => Navigator.of(ctx).pop(v),
+              ),
+              if (!mine) ...[
+                _MenuTile(
+                  icon: Icons.visibility_off_outlined,
+                  label: t('hidePost'),
+                  value: 'hide',
+                  onPick: (v) => Navigator.of(ctx).pop(v),
+                ),
+                _MenuTile(
+                  icon: Icons.flag_outlined,
+                  label: t('report'),
+                  value: 'report',
+                  onPick: (v) => Navigator.of(ctx).pop(v),
+                ),
+              ],
+              if (mine)
+                _MenuTile(
+                  icon: Icons.delete_outline_rounded,
+                  label: t('delete'),
+                  value: 'delete',
+                  danger: true,
+                  onPick: (v) => Navigator.of(ctx).pop(v),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  if (action == null || !context.mounted) return;
+
+  void toast(String message) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  switch (action) {
+    case 'copy':
+      await Clipboard.setData(ClipboardData(text: link));
+      toast(t('linkCopied'));
+      break;
+
+    case 'share':
+      await showWasalShareSheet(
+        context,
+        link: link,
+        text: post.body,
+        onToast: toast,
+      );
+      break;
+
+    case 'save':
+      try {
+        await state.api.toggleSave(post.id);
+        toast(t('savePost'));
+        onChanged?.call();
+      } catch (e) {
+        toast('$e');
+      }
+      break;
+
+    case 'hide':
+      try {
+        await state.api.hidePost(post.id);
+        toast(t('postHidden'));
+        onDeleted?.call();
+      } catch (e) {
+        toast('$e');
+      }
+      break;
+
+    case 'report':
+      final category = await showModalBottomSheet<String>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: GlassCard(
+              radius: 26,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final entry in const {
+                    'spam': 'سبام أو إعلانات',
+                    'harassment': 'تنمّر أو إساءة',
+                    'hate': 'كراهية أو تحريض',
+                    'nudity': 'محتوى غير لائق',
+                    'violence': 'عنف أو تهديد',
+                    'fake': 'حساب أو محتوى مزيف',
+                    'other': 'سبب تاني',
+                  }.entries)
+                    ListTile(
+                      dense: true,
+                      title: Text(entry.value),
+                      onTap: () => Navigator.of(ctx).pop(entry.key),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      if (category == null) return;
+      try {
+        await state.api.reportPost(post.id, category: category);
+        toast(t('reportSent'));
+      } catch (e) {
+        toast('$e');
+      }
+      break;
+
+    case 'edit':
+      final controller = TextEditingController(text: post.body);
+      final newBody = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t('edit')),
+          content: TextField(controller: controller, minLines: 3, maxLines: 8, autofocus: true),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t('cancel'))),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(controller.text.trim()), child: Text(t('save'))),
+          ],
+        ),
+      );
+      if (newBody == null || newBody.isEmpty) return;
+      try {
+        final updated = await state.api.updatePost(post.id, newBody);
+        post.body = updated.body;
+        toast(t('saved'));
+        onChanged?.call();
+      } catch (e) {
+        toast('$e');
+      }
+      break;
+
+    case 'delete':
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t('deletePost')),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('no'))),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('yes'))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      try {
+        await state.api.deletePost(post.id);
+        onDeleted?.call();
+        toast(t('deleted'));
+      } catch (e) {
+        toast('$e');
+      }
+      break;
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onPick,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final void Function(String) onPick;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = danger ? scheme.error : null;
+    return ListTile(
+      dense: true,
+      leading: Icon(icon, color: color),
+      title: Text(label, style: TextStyle(color: color)),
+      onTap: () => onPick(value),
+    );
+  }
+}

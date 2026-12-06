@@ -5,6 +5,11 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/mentions.dart';
+import '../widgets/post_menu.dart';
+import '../widgets/reactions.dart';
+import 'image_viewer_screen.dart';
+import 'profile_screen.dart';
 
 class PostScreen extends StatefulWidget {
   const PostScreen({super.key, required this.postId, this.initial});
@@ -20,7 +25,10 @@ class _PostScreenState extends State<PostScreen> {
   final _input = TextEditingController();
   Post? _post;
   List<Comment> _comments = const [];
+  String _sort = 'oldest';
+  MentionFinder? _mentionFinder;
   bool _loading = true;
+  bool _commentsLoading = true;
   bool _sending = false;
   String? _error;
   Comment? _replyTo;
@@ -38,31 +46,58 @@ class _PostScreenState extends State<PostScreen> {
 
   @override
   void dispose() {
+    _mentionFinder?.dispose();
     _input.dispose();
     super.dispose();
+  }
+
+  /// The post is already on screen when the feed hands it over, so only the
+  /// comments need to load; without it both requests go out together.
+  void _watchMentions(String value) {
+    _mentionFinder ??= MentionFinder(AppScope.of(context).api)..onChanged = () {
+      if (mounted) setState(() {});
+    };
+    _mentionFinder!.query(mentionPrefix(value, _input.selection.baseOffset));
   }
 
   Future<void> _load() async {
     final api = AppScope.of(context).api;
     setState(() {
-      _loading = true;
+      _loading = _post == null;
+      _commentsLoading = true;
       _error = null;
     });
+
+    final postFuture = _post == null ? api.post(widget.postId) : Future.value(_post!);
+    final commentsFuture = api.comments(widget.postId, sort: _sort);
+
     try {
-      final post = await api.post(widget.postId);
-      final comments = await api.comments(widget.postId);
+      final comments = await commentsFuture;
       if (!mounted) return;
       setState(() {
-        _post = post;
         _comments = comments;
-        _loading = false;
+        _commentsLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _commentsLoading = false;
         _loading = false;
         _error = '$e';
       });
+      return;
+    }
+
+    try {
+      final post = await postFuture;
+      if (!mounted) return;
+      setState(() {
+        _post = post;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
     }
   }
 
@@ -136,6 +171,49 @@ class _PostScreenState extends State<PostScreen> {
     }
   }
 
+  Future<void> _reactComment(Comment comment, String emoji) async {
+    final api = AppScope.of(context).api;
+    try {
+      final updated = await api.reactComment(widget.postId, comment.id, emoji);
+      if (!mounted) return;
+      setState(() => comment.reactions = updated);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Future<void> _editComment(Comment comment) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final controller = TextEditingController(text: comment.body);
+    final body = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('editComment')),
+        content: TextField(controller: controller, minLines: 2, maxLines: 6, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(controller.text.trim()), child: Text(t('save'))),
+        ],
+      ),
+    );
+    if (body == null || body.isEmpty) return;
+    try {
+      final updated = await state.api.updateComment(widget.postId, comment.id, body);
+      if (!mounted) return;
+      setState(() => comment.body = updated.body);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  void _openProfile(String? username) {
+    if (username == null || username.isEmpty) return;
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(username: username)));
+  }
+
   Future<void> _deleteComment(Comment comment) async {
     final state = AppScope.of(context);
     final t = T(state.lang);
@@ -190,10 +268,30 @@ class _PostScreenState extends State<PostScreen> {
       appBar: AppBar(
         title: Text(t('comments')),
         actions: [
-          if (mine)
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.sort_rounded),
+            tooltip: t('sortComments'),
+            onSelected: (value) {
+              setState(() => _sort = value);
+              _load();
+            },
+            itemBuilder: (ctx) => [
+              PopupMenuItem(value: 'newest', child: Text(t('sortNewest'))),
+              PopupMenuItem(value: 'oldest', child: Text(t('sortOldest'))),
+              PopupMenuItem(value: 'relevant', child: Text(t('sortRelevant'))),
+              PopupMenuItem(value: 'most_engagement', child: Text(t('sortMost'))),
+              PopupMenuItem(value: 'least_engagement', child: Text(t('sortLeast'))),
+            ],
+          ),
+          if (post != null)
             IconButton(
-              onPressed: _deletePost,
-              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: () => showPostMenu(
+                context,
+                post,
+                onChanged: () => setState(() {}),
+                onDeleted: () => Navigator.of(context).maybePop(),
+              ),
+              icon: const Icon(Icons.more_horiz_rounded),
               tooltip: t('delete'),
             ),
         ],
@@ -201,7 +299,7 @@ class _PostScreenState extends State<PostScreen> {
       body: Column(
           children: [
             Expanded(
-              child: _loading
+              child: (_loading && post == null)
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
                       ? ErrorState(message: _error!, onRetry: _load)
@@ -235,15 +333,22 @@ class _PostScreenState extends State<PostScreen> {
                                       ),
                                       if (post.body.trim().isNotEmpty) ...[
                                         const SizedBox(height: 12),
-                                        Text(post.body, style: Theme.of(context).textTheme.bodyLarge),
+                                        MentionText(
+                                          post.body,
+                                          style: Theme.of(context).textTheme.bodyLarge,
+                                          onTapUser: _openProfile,
+                                        ),
                                       ],
                                       if (post.image != null && post.image!.isNotEmpty) ...[
                                         const SizedBox(height: 12),
                                         ClipRRect(
                                           borderRadius: BorderRadius.circular(14),
-                                          child: Image.network(post.image!,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                                          child: InkWell(
+                                            onTap: () => openImage(context, post.image!, caption: post.body),
+                                            child: Image.network(post.image!,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                                          ),
                                         ),
                                       ],
                                       const SizedBox(height: 8),
@@ -268,7 +373,22 @@ class _PostScreenState extends State<PostScreen> {
                                   ),
                                 ),
                               ),
-                            if (roots.isEmpty)
+                            if (_commentsLoading)
+                              // The post is readable at once; the replies fill
+                              // in underneath while they load.
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(18, 8, 18, 0),
+                                child: Column(
+                                  children: [
+                                    ShimmerBox(height: 54, radius: 16),
+                                    SizedBox(height: 10),
+                                    ShimmerBox(height: 54, radius: 16),
+                                    SizedBox(height: 10),
+                                    ShimmerBox(height: 54, radius: 16),
+                                  ],
+                                ),
+                              )
+                            else if (roots.isEmpty)
                               Padding(
                                 padding: const EdgeInsets.all(24),
                                 child: Center(child: Text(t('noPosts'))),
@@ -280,6 +400,9 @@ class _PostScreenState extends State<PostScreen> {
                                     depth: 0,
                                     me: me?.username,
                                     onDelete: _deleteComment,
+                                    onEdit: _editComment,
+                                    onReact: _reactComment,
+                                    onOpenProfile: _openProfile,
                                     onReply: (target) => setState(() => _replyTo = target),
                                   )),
                           ],
@@ -320,6 +443,16 @@ class _PostScreenState extends State<PostScreen> {
                           ],
                         ),
                       ),
+                    if (_mentionFinder != null && _mentionFinder!.people.isNotEmpty)
+                      MentionBar(
+                        people: _mentionFinder!.people,
+                        t: t,
+                        onPick: (author) {
+                          insertMention(_input, author.username);
+                          _mentionFinder!.query(null);
+                          setState(() {});
+                        },
+                      ),
                     Row(
                   children: [
                     Expanded(
@@ -329,6 +462,7 @@ class _PostScreenState extends State<PostScreen> {
                         maxLines: 4,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(),
+                        onChanged: _watchMentions,
                         decoration: InputDecoration(hintText: t('writeComment')),
                       ),
                     ),
@@ -358,6 +492,9 @@ class _CommentNode extends StatelessWidget {
     required this.depth,
     required this.me,
     required this.onDelete,
+    required this.onEdit,
+    required this.onReact,
+    required this.onOpenProfile,
     required this.onReply,
   });
 
@@ -366,6 +503,9 @@ class _CommentNode extends StatelessWidget {
   final int depth;
   final String? me;
   final Future<void> Function(Comment) onDelete;
+  final Future<void> Function(Comment) onEdit;
+  final Future<void> Function(Comment, String) onReact;
+  final void Function(String?) onOpenProfile;
   final void Function(Comment) onReply;
 
   @override
@@ -386,7 +526,10 @@ class _CommentNode extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Avatar(author: comment.author, size: avatarSize),
+              InkWell(
+                onTap: () => onOpenProfile(comment.author?.username),
+                child: Avatar(author: comment.author, size: avatarSize),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Container(
@@ -401,10 +544,13 @@ class _CommentNode extends StatelessWidget {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(comment.author?.name ?? '—',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                            child: InkWell(
+                              onTap: () => onOpenProfile(comment.author?.username),
+                              child: Text(comment.author?.name ?? '—',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Text(timeAgo(t, comment.createdAt), style: Theme.of(context).textTheme.bodySmall),
@@ -413,7 +559,14 @@ class _CommentNode extends StatelessWidget {
                             Text(t('edited'), style: Theme.of(context).textTheme.bodySmall),
                           ],
                           const Spacer(),
-                          if (isMine)
+                          if (isMine) ...[
+                            InkWell(
+                              onTap: () => onEdit(comment),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(Icons.edit_outlined, size: 16, color: scheme.onSurfaceVariant),
+                              ),
+                            ),
                             InkWell(
                               onTap: () => onDelete(comment),
                               child: Padding(
@@ -421,6 +574,7 @@ class _CommentNode extends StatelessWidget {
                                 child: Icon(Icons.delete_outline_rounded, size: 16, color: scheme.error),
                               ),
                             ),
+                          ],
                         ],
                       ),
                       if (comment.replyTo != null && comment.replyTo!.isNotEmpty)
@@ -437,8 +591,18 @@ class _CommentNode extends StatelessWidget {
                           ),
                         ),
                       const SizedBox(height: 2),
-                      Text(comment.body, style: const TextStyle(fontSize: 14, height: 1.45)),
+                      MentionText(
+                        comment.body,
+                        style: const TextStyle(fontSize: 14, height: 1.45),
+                        onTapUser: onOpenProfile,
+                      ),
                       const SizedBox(height: 2),
+                      ReactionStrip(
+                        reactions: comment.reactions,
+                        t: t,
+                        compact: true,
+                        onPick: (emoji) => onReact(comment, emoji),
+                      ),
                       InkWell(
                         onTap: () => onReply(comment),
                         borderRadius: BorderRadius.circular(8),
@@ -467,6 +631,9 @@ class _CommentNode extends StatelessWidget {
                 depth: depth + 1,
                 me: me,
                 onDelete: onDelete,
+                onEdit: onEdit,
+                onReact: onReact,
+                onOpenProfile: onOpenProfile,
                 onReply: onReply,
               )),
         ],

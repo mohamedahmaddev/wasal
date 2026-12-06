@@ -3,14 +3,22 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
 import 'package:record/record.dart';
 
 import '../app_state.dart';
+import '../calls/call_manager.dart';
+import '../local_cache.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../upload_queue.dart';
+import 'image_viewer_screen.dart';
 import '../widgets/common.dart';
+import '../widgets/mentions.dart';
+import '../widgets/upload_banner.dart';
 
 const _reactionEmojis = ['❤️', '👍', '😂', '😮', '😢'];
 
@@ -32,7 +40,18 @@ class _ChatScreenState extends State<ChatScreen> {
   DateTime _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
   AudioRecorder? _recorder;
   AudioPlayer? _player;
+  AudioPlayer? _draftPlayer;
+  final Map<String, String> _audioCache = {};
+  String? _audioLoading;
+  Timer? _recTimer;
+  int _recSecs = 0;
+  bool _recPaused = false;
+  String? _draftPath;
+  int _draftSecs = 0;
+  bool _draftPlaying = false;
   bool _recording = false;
+  bool _hasText = false;
+  bool _showActions = false;
   String? _playingUrl;
   bool _partnerTyping = false;
   bool _partnerOnline = false;
@@ -41,6 +60,9 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _sending = false;
   String? _error;
   int _lastId = 0;
+  bool _hasMore = false;
+  MentionFinder? _mentionFinder;
+  bool _loadingOlder = false;
   ChatMessage? _replyTo;
   bool _started = false;
 
@@ -51,6 +73,10 @@ class _ChatScreenState extends State<ChatScreen> {
     _started = true;
     _load();
     _loadPresence();
+    _scroll.addListener(_maybeLoadOlder);
+    _mentionFinder = MentionFinder(AppScope.of(context).api)..onChanged = () {
+      if (mounted) setState(() {});
+    };
     _poll = Timer.periodic(const Duration(seconds: 5), (_) => _pollNew());
     _presenceTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadPresence());
   }
@@ -59,7 +85,10 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     _poll?.cancel();
     _presenceTimer?.cancel();
+    _recTimer?.cancel();
+    _mentionFinder?.dispose();
     _recorder?.dispose();
+    _draftPlayer?.dispose();
     _player?.dispose();
     _input.dispose();
     _scroll.dispose();
@@ -91,17 +120,34 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _load() async {
     final api = AppScope.of(context).api;
+
+    // Cached messages paint at once; the network refresh follows.
+    final cached = await LocalCache.loadMessages(widget.partner.username);
+    if (!mounted) return;
+    if (cached.isNotEmpty) {
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(cached);
+        _lastId = cached.map((m) => m.id).fold<int>(0, (a, b) => a > b ? a : b);
+        _loading = false;
+      });
+    }
+
     try {
-      final rows = await api.messages(widget.partner.username);
+      final page = await api.messagesPage(widget.partner.username);
+      final rows = page.rows;
       if (!mounted) return;
       setState(() {
         _messages
           ..clear()
           ..addAll(rows);
         _lastId = rows.isEmpty ? 0 : rows.last.id;
+        _hasMore = page.hasMore;
         _loading = false;
         _error = null;
       });
+      LocalCache.saveMessages(widget.partner.username, rows);
       _stickToBottom();
     } catch (e) {
       if (!mounted) return;
@@ -112,13 +158,45 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  void _maybeLoadOlder() {
+    if (!_scroll.hasClients) return;
+    if (_scroll.position.pixels <= 90) _loadOlder();
+  }
+
+  /// Older history is fetched only when the reader reaches the top.
+  Future<void> _loadOlder() async {
+    if (!_hasMore || _loadingOlder || _messages.isEmpty) return;
+    _loadingOlder = true;
+    try {
+      final page = await AppScope.of(context)
+          .api
+          .messagesPage(widget.partner.username, before: _messages.first.id);
+      if (!mounted) return;
+      setState(() {
+        _messages.insertAll(
+          0,
+          page.rows.where((m) => !_messages.any((e) => e.id == m.id)),
+        );
+        _hasMore = page.hasMore;
+        _loadingOlder = false;
+      });
+    } catch (_) {
+      _loadingOlder = false;
+    }
+  }
+
   Future<void> _pollNew() async {
     if (!mounted || _lastId == 0) return;
-    final api = AppScope.of(context).api;
+    final state = AppScope.of(context);
+    final api = state.api;
     try {
       final rows = await api.messages(widget.partner.username, after: _lastId);
       final typing = await api.isTyping(widget.partner.username);
       if (!mounted) return;
+      // The sound setting in Settings decides whether an incoming message rings.
+      if (state.soundOn && rows.any((m) => !m.mine)) {
+        SystemSound.play(SystemSoundType.click);
+      }
       setState(() {
         if (rows.isNotEmpty) {
           _messages.addAll(rows.where((m) => !_messages.any((e) => e.id == m.id)));
@@ -126,13 +204,19 @@ class _ChatScreenState extends State<ChatScreen> {
         }
         _partnerTyping = typing;
       });
-      if (rows.isNotEmpty) _stickToBottom();
+      if (rows.isNotEmpty) {
+        _stickToBottom();
+        LocalCache.saveMessages(widget.partner.username, _messages);
+      }
     } catch (_) {
       // keep polling quietly
     }
   }
 
   void _onInputChanged(String value) {
+    final hasText = value.trim().isNotEmpty;
+    if (hasText != _hasText) setState(() => _hasText = hasText);
+    _mentionFinder?.query(mentionPrefix(value, _input.selection.baseOffset));
     final now = DateTime.now();
     if (value.trim().isEmpty || now.difference(_lastTypingSent).inSeconds < 4) return;
     _lastTypingSent = now;
@@ -250,16 +334,180 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  /// Voice notes: record with echo cancellation and a stable input, allow
+  /// pause/resume while recording, let the user cancel, then preview the take
+  /// before it is uploaded.
+  static const _recConfig = RecordConfig(
+    encoder: AudioEncoder.aacLc,
+    bitRate: 64000,
+    sampleRate: 44100,
+    numChannels: 1,
+    echoCancel: true,
+    noiseSuppress: true,
+    autoGain: false,
+    audioInterruption: AudioInterruptionMode.none,
+    audioRouteChange: AudioRouteChangeMode.follow,
+    androidConfig: AndroidRecordConfig(
+      audioSource: AndroidAudioSource.voiceCommunication,
+      audioManagerMode: AudioManagerMode.modeInCommunication,
+      muteAudio: true,
+      manageBluetooth: true,
+    ),
+  );
+
+  static const _maxRecSecs = 300;
+
   Future<void> _toggleRecord() async {
+    if (_recording) {
+      await _stopRecord();
+    } else {
+      await _startRecord();
+    }
+  }
+
+  Future<void> _startRecord() async {
     final state = AppScope.of(context);
     final t = T(state.lang);
     final recorder = _recorder ??= AudioRecorder();
-    if (_recording) {
-      final path = await recorder.stop();
-      setState(() => _recording = false);
-      if (path == null) return;
-      final clientId = 'voice${DateTime.now().microsecondsSinceEpoch}';
+    if (_draftPath != null) _discardDraft();
+    if (!await recorder.hasPermission()) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('micDenied'))));
+      return;
+    }
+    // A voice note never plays while the mic is open: that was the feedback.
+    await _player?.stop();
+    await _draftPlayer?.stop();
+    final dir = Directory.systemTemp.createTempSync('wasal_voice');
+    try {
+      await recorder.start(_recConfig, path: '${dir.path}/note.m4a');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      return;
+    }
+    _recTimer?.cancel();
+    setState(() {
+      _recording = true;
+      _recPaused = false;
+      _recSecs = 0;
+      _playingUrl = null;
+    });
+    _recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_recording) return;
+      if (_recPaused) return;
+      setState(() => _recSecs++);
+      if (_recSecs >= _maxRecSecs) _stopRecord();
+    });
+  }
+
+  Future<void> _pauseRecord() async {
+    final recorder = _recorder;
+    if (recorder == null || !_recording || _recPaused) return;
+    await recorder.pause();
+    if (!mounted) return;
+    setState(() => _recPaused = true);
+  }
+
+  Future<void> _resumeRecord() async {
+    final recorder = _recorder;
+    if (recorder == null || !_recording || !_recPaused) return;
+    await recorder.resume();
+    if (!mounted) return;
+    setState(() => _recPaused = false);
+  }
+
+  Future<void> _cancelRecord() async {
+    _recTimer?.cancel();
+    try {
+      await _recorder?.cancel();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      _recPaused = false;
+      _recSecs = 0;
+    });
+  }
+
+  Future<void> _stopRecord() async {
+    _recTimer?.cancel();
+    String? path;
+    try {
+      path = await _recorder?.stop();
+    } catch (_) {}
+    final secs = _recSecs;
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      _recPaused = false;
+      _recSecs = 0;
+    });
+    if (path == null || secs < 1) {
+      // Nothing worth sending.
+      if (path != null) {
+        try {
+          File(path).deleteSync();
+        } catch (_) {}
+      }
+      return;
+    }
+    setState(() {
+      _draftPath = path;
+      _draftSecs = secs;
+    });
+  }
+
+  void _discardDraft() {
+    _draftPlayer?.stop();
+    final path = _draftPath;
+    if (path != null) {
       try {
+        File(path).deleteSync();
+      } catch (_) {}
+    }
+    if (mounted) {
+      setState(() {
+        _draftPath = null;
+        _draftSecs = 0;
+        _draftPlaying = false;
+      });
+    }
+  }
+
+  Future<void> _previewDraft() async {
+    final path = _draftPath;
+    if (path == null) return;
+    final player = _draftPlayer ??= AudioPlayer();
+    if (_draftPlaying) {
+      await player.stop();
+      if (mounted) setState(() => _draftPlaying = false);
+      return;
+    }
+    player.onPlayerComplete.first.then((_) {
+      if (mounted) setState(() => _draftPlaying = false);
+    });
+    await player.stop();
+    await player.play(DeviceFileSource(path));
+    if (mounted) setState(() => _draftPlaying = true);
+  }
+
+  Future<void> _sendDraft() async {
+    final path = _draftPath;
+    if (path == null) return;
+    final state = AppScope.of(context);
+    await _draftPlayer?.stop();
+    setState(() {
+      _draftPath = null;
+      _draftPlaying = false;
+    });
+    final clientId = 'voice${DateTime.now().microsecondsSinceEpoch}';
+    final t = T(state.lang);
+    setState(() => _draftSecs = 0);
+    // The upload runs in the background: the screen stays usable.
+    UploadQueue.instance.add(
+      label: '${t('voice')} · ${t('uploading')}',
+      run: () async {
         final saved = await state.api.sendAudio(widget.partner.username, path, clientId: clientId);
         if (!mounted) return;
         setState(() {
@@ -267,33 +515,132 @@ class _ChatScreenState extends State<ChatScreen> {
           _lastId = saved.id > _lastId ? saved.id : _lastId;
         });
         _stickToBottom();
-      } catch (e) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-      }
-      return;
-    }
-
-    if (!await recorder.hasPermission()) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('micDenied'))));
-      return;
-    }
-    final dir = Directory.systemTemp.createTempSync('wasal_voice');
-    await recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: '${dir.path}/note.m4a');
-    setState(() => _recording = true);
+      },
+    );
   }
 
+  /// Voice notes are downloaded once and played from disk, so the second tap
+  /// is instant even on the free host.
   Future<void> _playVoice(String url) async {
     final player = _player ??= AudioPlayer();
-    if (_playingUrl == url) {
+    if (_playingUrl == url && _audioLoading == null) {
       await player.stop();
-      setState(() => _playingUrl = null);
+      if (mounted) setState(() => _playingUrl = null);
       return;
     }
-    await player.stop();
-    await player.play(UrlSource(url));
-    setState(() => _playingUrl = url);
+    if (_playingUrl == url) {
+      await player.stop();
+      if (mounted) setState(() { _playingUrl = null; _audioLoading = null; });
+      return;
+    }
+    final cached = _audioCache[url];
+    final ready = cached != null && File(cached).existsSync();
+    setState(() {
+      _playingUrl = url;
+      _audioLoading = ready ? null : url;
+    });
+    try {
+      var path = ready ? cached! : await _downloadAudio(url);
+      await player.stop();
+      await player.play(DeviceFileSource(path));
+      if (mounted) setState(() => _audioLoading = null);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _playingUrl = null;
+        _audioLoading = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Future<String> _downloadAudio(String url) async {
+    final req = await HttpClient().getUrl(Uri.parse(url));
+    final res = await req.close();
+    final dir = Directory.systemTemp.createTempSync('wasal_audio');
+    final file = File('${dir.path}/note.m4a');
+    await res.pipe(file.openWrite());
+    _audioCache[url] = file.path;
+    return file.path;
+  }
+
+  /// Everything that is not typing lives behind one "+" so the input keeps
+  /// the width of the screen.
+  Future<void> _openAttach() async {
+    final t = T(AppScope.of(context).lang);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: GlassCard(
+            radius: 26,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _AttachTile(
+                  icon: Icons.image_outlined,
+                  label: t('addPhoto'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _sendImage();
+                  },
+                ),
+                _AttachTile(
+                  icon: Icons.videocam_outlined,
+                  label: t('addVideo'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _sendVideo();
+                  },
+                ),
+                _AttachTile(
+                  icon: Icons.mic_none_rounded,
+                  label: t('voice'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _toggleRecord();
+                  },
+                ),
+                _AttachTile(
+                  icon: Icons.emoji_emotions_outlined,
+                  label: t('emoji'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _openEmoji();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sendVideo() async {
+    final picked = await ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 30));
+    if (picked == null || !mounted) return;
+    final state = AppScope.of(context);
+    final clientId = 'vid${DateTime.now().microsecondsSinceEpoch}';
+    final caption = _input.text.trim();
+    final t = T(state.lang);
+    _input.clear();
+    UploadQueue.instance.add(
+      label: '${t('addVideo')} · ${t('uploading')}',
+      run: () async {
+        final saved = await state.api.sendVideo(widget.partner.username, picked.path,
+            clientId: clientId, caption: caption);
+        if (!mounted) return;
+        setState(() {
+          _messages.add(saved);
+          _lastId = saved.id > _lastId ? saved.id : _lastId;
+        });
+        _stickToBottom();
+      },
+    );
   }
 
   Future<void> _sendImage() async {
@@ -317,18 +664,19 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (caption == null || !mounted) return;
     final clientId = 'img${DateTime.now().microsecondsSinceEpoch}';
-    try {
-      final saved = await state.api.sendImage(widget.partner.username, picked.path, clientId: clientId, caption: caption);
-      if (!mounted) return;
-      setState(() {
-        _messages.add(saved);
-        _lastId = saved.id > _lastId ? saved.id : _lastId;
-      });
-      _stickToBottom();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-    }
+    UploadQueue.instance.add(
+      label: '${t('addPhoto')} · ${t('uploading')}',
+      run: () async {
+        final saved = await state.api.sendImage(widget.partner.username, picked.path,
+            clientId: clientId, caption: caption);
+        if (!mounted) return;
+        setState(() {
+          _messages.add(saved);
+          _lastId = saved.id > _lastId ? saved.id : _lastId;
+        });
+        _stickToBottom();
+      },
+    );
   }
 
   Future<void> _deleteMessage(ChatMessage message) async {
@@ -420,6 +768,27 @@ class _ChatScreenState extends State<ChatScreen> {
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         titleSpacing: 0,
+        actions: [
+          IconButton(
+            tooltip: 'مكالمة صوتية',
+            icon: const Icon(Icons.call_rounded),
+            onPressed: () => CallManager.of(AppScope.of(context).api).dial(
+              widget.partner.username,
+              name: widget.partner.name,
+              avatar: widget.partner.avatar,
+            ),
+          ),
+          IconButton(
+            tooltip: 'مكالمة فيديو',
+            icon: const Icon(Icons.videocam_rounded),
+            onPressed: () => CallManager.of(AppScope.of(context).api).dial(
+              widget.partner.username,
+              kind: 'video',
+              name: widget.partner.name,
+              avatar: widget.partner.avatar,
+            ),
+          ),
+        ],
         title: Row(
           children: [
             Avatar(author: widget.partner, size: 34),
@@ -443,6 +812,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
+          UploadBanner(t: t),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -457,6 +827,36 @@ class _ChatScreenState extends State<ChatScreen> {
                             itemBuilder: (context, i) => _bubble(_messages[i], t, scheme),
                           ),
           ),
+          if (_hasText && _showActions)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    onPressed: _sendImage,
+                    icon: const Icon(Icons.image_outlined),
+                    tooltip: t('addPhoto'),
+                  ),
+                  IconButton(
+                    onPressed: _sendVideo,
+                    icon: const Icon(Icons.videocam_outlined),
+                    tooltip: t('addVideo'),
+                  ),
+                  IconButton(
+                    onPressed: _openEmoji,
+                    icon: const Icon(Icons.emoji_emotions_outlined),
+                    tooltip: t('emoji'),
+                  ),
+                  IconButton(
+                    onPressed: _toggleRecord,
+                    icon: Icon(_recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
+                        color: _recording ? scheme.error : null),
+                    tooltip: t('voice'),
+                  ),
+                ],
+              ),
+            ),
           if (_replyTo != null)
             Container(
               width: double.infinity,
@@ -480,49 +880,185 @@ class _ChatScreenState extends State<ChatScreen> {
                 ],
               ),
             ),
+          if (_mentionFinder != null && _mentionFinder!.people.isNotEmpty)
+            MentionBar(
+              people: _mentionFinder!.people,
+              t: t,
+              onPick: (author) {
+                insertMention(_input, author.username);
+                _mentionFinder!.query(null);
+                setState(() => _hasText = _input.text.trim().isNotEmpty);
+              },
+            ),
+          if (_recording || _draftPath != null) _voiceBar(t, scheme),
           SafeArea(
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              // One attach button keeps the field wide; while you type the
+              // attachments fold away and send takes the mic's place.
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _input,
                       minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
+                      maxLines: 6,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
                       onChanged: _onInputChanged,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(hintText: t('messageHint')),
+                      decoration: InputDecoration(
+                        hintText: t('messageHint'),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                      ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: _sendImage,
-                    icon: const Icon(Icons.image_outlined),
-                    tooltip: t('addPhoto'),
-                  ),
-                  IconButton(
-                    onPressed: _openEmoji,
-                    icon: const Icon(Icons.emoji_emotions_outlined),
-                    tooltip: t('emoji'),
-                  ),
-                  IconButton(
-                    onPressed: _toggleRecord,
-                    icon: Icon(_recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
-                        color: _recording ? scheme.error : null),
-                    tooltip: t('voice'),
-                  ),
                   const SizedBox(width: 4),
-                  IconButton.filled(
-                    onPressed: _sending ? null : _send,
-                    icon: const Icon(Icons.send_rounded),
-                  ),
+                  if (!_hasText) ...[
+                    IconButton(
+                      onPressed: _openAttach,
+                      icon: const Icon(Icons.add_circle_outline_rounded),
+                      tooltip: t('addPhoto'),
+                    ),
+                    IconButton(
+                      onPressed: _toggleRecord,
+                      icon: Icon(_recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
+                          color: _recording ? scheme.error : null),
+                      tooltip: t('voice'),
+                    ),
+                  ] else ...[
+                    IconButton(
+                      onPressed: () => setState(() => _showActions = !_showActions),
+                      icon: Icon(_showActions ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded),
+                      tooltip: t('addPhoto'),
+                    ),
+                    IconButton.filled(
+                      onPressed: _sending ? null : _send,
+                      icon: const Icon(Icons.send_rounded),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  String _clock(int secs) {
+    final m = (secs ~/ 60).toString().padLeft(2, '0');
+    final s = (secs % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  /// Recording bar: timer, pause/resume, cancel, stop. Once stopped the same
+  /// bar becomes the preview: play the take, delete it, or send it.
+  Widget _voiceBar(T t, ColorScheme scheme) {
+    final recording = _recording;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+        child: GlassCard(
+          radius: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              if (recording)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Icon(
+                    _recPaused ? Icons.pause_circle_filled_rounded : Icons.fiber_manual_record_rounded,
+                    size: 16,
+                    color: _recPaused ? scheme.onSurface.withValues(alpha: 0.6) : scheme.error,
+                  ),
+                )
+              else
+                IconButton(
+                  onPressed: _previewDraft,
+                  icon: Icon(_draftPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded),
+                ),
+              Text(
+                recording ? _clock(_recSecs) : _clock(_draftSecs),
+                style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  recording ? (_recPaused ? t('recPaused') : t('recording')) : t('voicePreview'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              if (recording) ...[
+                IconButton(
+                  onPressed: _recPaused ? _resumeRecord : _pauseRecord,
+                  icon: Icon(_recPaused ? Icons.mic_rounded : Icons.pause_rounded),
+                  tooltip: _recPaused ? t('resume') : t('pause'),
+                ),
+                IconButton(
+                  onPressed: _cancelRecord,
+                  icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
+                  tooltip: t('cancel'),
+                ),
+                IconButton.filled(
+                  onPressed: _stopRecord,
+                  icon: const Icon(Icons.check_rounded),
+                  tooltip: t('send'),
+                ),
+              ] else ...[
+                IconButton(
+                  onPressed: _discardDraft,
+                  icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
+                  tooltip: t('cancel'),
+                ),
+                IconButton.filled(
+                  onPressed: _sending ? null : _sendDraft,
+                  icon: _sending
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.send_rounded),
+                  tooltip: t('send'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Small pill inside a call-log bubble that rings the same person again.
+  Widget _redialChip(String label, IconData icon, String kind, bool mine) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = mine ? Colors.white : scheme.primary;
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => CallManager.of(AppScope.of(context).api).dial(
+        widget.partner.username,
+        kind: kind,
+        name: widget.partner.name,
+        avatar: widget.partner.avatar,
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Text(label,
+                style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600)),
+          ],
+        ),
       ),
     );
   }
@@ -590,9 +1126,17 @@ class _ChatScreenState extends State<ChatScreen> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.network(m.image!, width: 200, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  child: InkWell(
+                    onTap: () => openImage(context, m.image!, caption: m.body, lang: AppScope.of(context).lang),
+                    child: Image.network(m.image!, width: 200, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  ),
                 ),
+              ),
+            if (!m.deleted && m.video != null && m.video!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _VideoThumb(url: m.video!),
               ),
             if (!m.deleted && m.audio != null && m.audio!.isNotEmpty)
               InkWell(
@@ -600,12 +1144,25 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      _playingUrl == m.audio ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
-                      color: mine ? Colors.white : scheme.primary,
-                    ),
+                    if (_audioLoading == m.audio)
+                      SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: mine ? Colors.white : scheme.primary,
+                        ),
+                      )
+                    else
+                      Icon(
+                        _playingUrl == m.audio ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                        color: mine ? Colors.white : scheme.primary,
+                      ),
                     const SizedBox(width: 6),
-                    Text(t('voice'), style: TextStyle(color: mine ? Colors.white : null)),
+                    Text(
+                      _audioLoading == m.audio ? t('loading') : t('voice'),
+                      style: TextStyle(color: mine ? Colors.white : null),
+                    ),
                   ],
                 ),
               ),
@@ -615,6 +1172,20 @@ class _ChatScreenState extends State<ChatScreen> {
                 style: TextStyle(
                   color: mine ? Colors.white : null,
                   fontStyle: m.deleted ? FontStyle.italic : null,
+                ),
+              ),
+            // A call-log line gets the same redial buttons the website shows.
+            if (!m.deleted && m.body.startsWith('📞'))
+              Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _redialChip(t('redial'), Icons.call_rounded, 'audio', mine),
+                    if (m.body.contains('فيديو'))
+                      _redialChip('${t('redial')} · ${t('video')}', Icons.videocam_rounded, 'video', mine),
+                  ],
                 ),
               ),
             Row(
@@ -652,5 +1223,130 @@ class _ChatScreenState extends State<ChatScreen> {
 
     if (pending || m.deleted) return bubble;
     return GestureDetector(onLongPress: () => _openActions(m), child: bubble);
+  }
+}
+
+
+/// A video message shows a still frame behind a play badge; tapping opens a
+/// player on top of the chat so the list stays light.
+class _VideoThumb extends StatefulWidget {
+  const _VideoThumb({required this.url});
+
+  final String url;
+
+  @override
+  State<_VideoThumb> createState() => _VideoThumbState();
+}
+
+class _VideoThumbState extends State<_VideoThumb> {
+  VideoPlayerController? _controller;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepare();
+  }
+
+  Future<void> _prepare() async {
+    final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    _controller = controller;
+    try {
+      await controller.initialize();
+      if (!mounted) return;
+      setState(() => _ready = true);
+    } catch (_) {
+      // keep the placeholder badge; tapping tries again in the player
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    final controller = _controller ?? VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    if (!controller.value.isInitialized) {
+      await controller.initialize();
+    }
+    if (!mounted) return;
+    await controller.play();
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: AspectRatio(
+          aspectRatio: controller.value.aspectRatio == 0 ? 9 / 16 : controller.value.aspectRatio,
+          child: Stack(
+            alignment: Alignment.topRight,
+            children: [
+              VideoPlayer(controller),
+              IconButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await controller.pause();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    return GestureDetector(
+      onTap: _open,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 200,
+          height: 130,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (_ready && controller != null)
+                FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: controller.value.size.width,
+                    height: controller.value.size.height,
+                    child: VideoPlayer(controller),
+                  ),
+                )
+              else
+                Container(color: Colors.black54),
+              const Center(
+                child: Icon(Icons.play_circle_fill_rounded, size: 44, color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _AttachTile extends StatelessWidget {
+  const _AttachTile({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      onTap: onTap,
+    );
   }
 }

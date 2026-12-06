@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
@@ -16,6 +18,7 @@ class AlertsScreen extends StatefulWidget {
 class _AlertsScreenState extends State<AlertsScreen> {
   List<AppAlert>? _items;
   String? _error;
+  Timer? _poll;
 
   bool _started = false;
 
@@ -25,6 +28,17 @@ class _AlertsScreenState extends State<AlertsScreen> {
     if (_started) return;
     _started = true;
     _load();
+    // Until push notifications land, the list and the badge refresh quietly.
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) {
+      _load();
+      AppScope.of(context).refreshCounts();
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -101,7 +115,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                   child: Icon(
                                     a.read ? Icons.notifications_none_rounded : Icons.notifications_active_rounded,
                                     size: 20,
-                                    color: a.read ? scheme.onSurface.withValues(alpha: 0.55) : Colors.white,
+                                    color: a.read ? scheme.onSurface.withValues(alpha: 0.55) : scheme.onSurface,
                                   ),
                                 ),
                                 const SizedBox(width: 12),

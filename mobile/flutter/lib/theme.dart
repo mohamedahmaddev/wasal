@@ -17,6 +17,20 @@ class WasalColors {
   static const lightSurface = Color(0xFFFFFFFF);
 }
 
+/// Text and icon colour that follows the theme, so nothing stays white on the
+/// light theme.
+Color ink(BuildContext context, [double alpha = 1]) =>
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: alpha);
+
+/// Fill and hairline for quiet chips on a glass card.
+Color glassFill(BuildContext context) => Theme.of(context).brightness == Brightness.dark
+    ? Colors.white.withValues(alpha: 0.10)
+    : Colors.black.withValues(alpha: 0.05);
+
+Color glassLine(BuildContext context) => Theme.of(context).brightness == Brightness.dark
+    ? Colors.white.withValues(alpha: 0.24)
+    : Colors.black.withValues(alpha: 0.12);
+
 /// Brand gradients, shared by buttons, the logo wordmark and active states.
 class WasalGradients {
   static const brand = LinearGradient(

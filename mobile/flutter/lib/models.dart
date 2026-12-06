@@ -5,13 +5,14 @@ DateTime? _date(dynamic v) => v is String ? DateTime.tryParse(v) : null;
 String? _str(dynamic v) => v == null ? null : '$v';
 
 class Author {
-  const Author({required this.id, required this.name, required this.username, this.avatar, this.bio});
+  const Author({required this.id, required this.name, required this.username, this.avatar, this.bio, this.isAdmin = false});
 
   final int id;
   final String name;
   final String username;
   final String? avatar;
   final String? bio;
+  final bool isAdmin;
 
   factory Author.fromJson(Map<String, dynamic> j) => Author(
         id: _int(j['id']) ?? 0,
@@ -19,7 +20,56 @@ class Author {
         username: _str(j['username']) ?? '',
         avatar: _str(j['avatar']),
         bio: _str(j['bio']),
+        isAdmin: j['is_admin'] == true,
       );
+}
+
+/// Who reacted and with what, for one post or comment.
+class ReactionPerson {
+  ReactionPerson({this.name = '', this.username = '', this.emoji = ''});
+
+  final String name;
+  final String username;
+  final String emoji;
+
+  factory ReactionPerson.fromJson(Map<String, dynamic> j) => ReactionPerson(
+        name: _str(j['name']) ?? '',
+        username: _str(j['username']) ?? '',
+        emoji: _str(j['emoji']) ?? '',
+      );
+}
+
+class Reactions {
+  const Reactions({this.counts = const {}, this.total = 0, this.mine, this.people = const []});
+
+  final Map<String, int> counts;
+  final int total;
+  final String? mine;
+  final List<ReactionPerson> people;
+
+  bool get isEmpty => total == 0;
+
+  factory Reactions.fromJson(dynamic raw) {
+    if (raw is! Map) return Reactions();
+    final counts = <String, int>{};
+    final rawCounts = raw['counts'];
+    if (rawCounts is Map) {
+      rawCounts.forEach((k, v) => counts['$k'] = _int(v) ?? 0);
+    }
+    final people = <ReactionPerson>[];
+    final rawPeople = raw['people'];
+    if (rawPeople is List) {
+      for (final p in rawPeople) {
+        if (p is Map) people.add(ReactionPerson.fromJson(Map<String, dynamic>.from(p)));
+      }
+    }
+    return Reactions(
+      counts: counts,
+      total: _int(raw['total']) ?? 0,
+      mine: _str(raw['mine']),
+      people: people,
+    );
+  }
 }
 
 class Post {
@@ -34,15 +84,19 @@ class Post {
     this.pinned = false,
     this.edited = false,
     this.createdAt,
+    this.reactions = const Reactions(),
+    this.savedByMe = false,
   });
 
   final int id;
-  final String body;
+  String body;
   final String? image;
   final Author? author;
   int likes;
   int comments;
   bool likedByMe;
+  Reactions reactions;
+  bool savedByMe;
   final bool pinned;
   final bool edited;
   final DateTime? createdAt;
@@ -58,6 +112,8 @@ class Post {
         pinned: j['pinned'] == true,
         edited: j['edited'] == true,
         createdAt: _date(j['created_at']),
+        reactions: Reactions.fromJson(j['reactions']),
+        savedByMe: j['saved_by_me'] == true,
       );
 }
 
@@ -71,11 +127,12 @@ class Comment {
     this.author,
     this.edited = false,
     this.createdAt,
+    this.reactions = const Reactions(),
   });
 
   final int id;
   final int postId;
-  final String body;
+  String body;
   final int? parentId;
 
   /// Username of the comment this one answers, when it is a reply.
@@ -83,6 +140,7 @@ class Comment {
   final Author? author;
   final bool edited;
   final DateTime? createdAt;
+  Reactions reactions;
 
   factory Comment.fromJson(Map<String, dynamic> j) => Comment(
         id: _int(j['id']) ?? 0,
@@ -93,6 +151,7 @@ class Comment {
         author: j['author'] is Map ? Author.fromJson(Map<String, dynamic>.from(j['author'] as Map)) : null,
         edited: j['edited'] == true,
         createdAt: _date(j['created_at']),
+        reactions: Reactions.fromJson(j['reactions']),
       );
 }
 
@@ -165,6 +224,7 @@ class ChatMessage {
     required this.body,
     required this.mine,
     this.image,
+    this.video,
     this.audio,
     this.deleted = false,
     this.edited = false,
@@ -180,6 +240,7 @@ class ChatMessage {
   final String body;
   final bool mine;
   final String? image;
+  final String? video;
   final String? audio;
   final bool deleted;
   final bool edited;
@@ -195,6 +256,7 @@ class ChatMessage {
         body: _str(j['body']) ?? '',
         mine: j['mine'] == true,
         image: _str(j['image']),
+        video: _str(j['video']),
         audio: _str(j['audio']),
         deleted: j['deleted'] == true,
         edited: j['edited'] == true,
@@ -222,4 +284,107 @@ class PostPage {
   final List<Post> posts;
   final int page;
   final bool hasMore;
+}
+
+
+/// One story: a photo, a short video, or a line of text, alive for 24 hours.
+class Story {
+  Story({required this.id, this.image, this.video, this.body = '', this.audience, this.createdAt, this.views});
+
+  final int id;
+  final String? image;
+  final String? video;
+  final String body;
+  final String? audience;
+  final DateTime? createdAt;
+
+  /// How many people watched, for my own stories only.
+  int? views;
+
+  bool get isVideo => (video ?? '').isNotEmpty;
+
+  factory Story.fromJson(Map<String, dynamic> j) => Story(
+        id: _int(j['id']) ?? 0,
+        image: _str(j['image']),
+        video: _str(j['video']),
+        body: _str(j['body']) ?? '',
+        audience: _str(j['audience']),
+        createdAt: _date(j['created_at']),
+        views: _int(j['views']),
+      );
+}
+
+/// One person who watched one of my stories.
+class StoryViewer {
+  StoryViewer({required this.author, this.viewedAt});
+
+  final Author author;
+  final DateTime? viewedAt;
+
+  factory StoryViewer.fromJson(Map<String, dynamic> j) => StoryViewer(
+        author: Author.fromJson(j),
+        viewedAt: _date(j['viewed_at']),
+      );
+}
+
+/// Everyone's stories for one person, which is one ring in the bar.
+class StoryGroup {
+  StoryGroup({required this.author, required this.stories, this.isMe = false});
+
+  final Author author;
+  final List<Story> stories;
+  final bool isMe;
+
+  factory StoryGroup.fromJson(Map<String, dynamic> j) => StoryGroup(
+        author: Author.fromJson(Map<String, dynamic>.from(j['author'] as Map)),
+        isMe: j['is_me'] == true,
+        stories: ((j['stories'] as List?) ?? const [])
+            .map((e) => Story.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+      );
+}
+
+/// A follower on the settings page, with the two lists they can be on.
+class FollowerRow {
+  FollowerRow({required this.author, this.close = false, this.hidden = false});
+
+  final Author author;
+  bool close;
+  bool hidden;
+
+  factory FollowerRow.fromJson(Map<String, dynamic> j) => FollowerRow(
+        author: Author.fromJson(j),
+        close: j['close'] == true,
+        hidden: j['hidden'] == true,
+      );
+}
+
+/// Everything the settings screen shows, in one round trip.
+class SettingsData {
+  SettingsData({
+    this.storyPrivacy = 'everyone',
+    this.messagePrivacy = 'everyone',
+    this.presencePrivacy = 'everyone',
+    List<Author>? blocked,
+    List<FollowerRow>? followers,
+  })  : blocked = blocked ?? [],
+        followers = followers ?? [];
+
+  String storyPrivacy;
+  String messagePrivacy;
+  String presencePrivacy;
+  List<Author> blocked;
+  List<FollowerRow> followers;
+
+  factory SettingsData.fromJson(Map<String, dynamic> j) => SettingsData(
+        storyPrivacy: _str(j['story_privacy']) ?? 'everyone',
+        messagePrivacy: _str(j['message_privacy']) ?? 'everyone',
+        presencePrivacy: _str(j['presence_privacy']) ?? 'everyone',
+        blocked: ((j['blocked'] as List?) ?? const [])
+            .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        followers: ((j['followers'] as List?) ?? const [])
+            .map((e) => FollowerRow.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+      );
 }

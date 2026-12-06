@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
+import '../local_cache.dart';
 import '../models.dart';
 
 class ApiException implements Exception {
@@ -13,6 +14,10 @@ class ApiException implements Exception {
   final String message;
 
   bool get isAuth => status == 401;
+
+  /// The host answered, but not with anything the app can use: a 5xx, a
+  /// gateway page or a timeout. Screens show this instead of raw HTML.
+  bool get isServerDown => status == 0 || status >= 500;
 
   @override
   String toString() => message;
@@ -26,6 +31,17 @@ class ApiClient {
     'WASAL_API',
     defaultValue: 'https://wasal-45zl.onrender.com/api/v1',
   );
+
+  /// Kept in sync with the app language so transport errors read naturally.
+  static String lang = 'ar';
+
+  static String get serverDownText => lang == 'en'
+      ? 'Wasal is not reachable right now. Try again in a moment.'
+      : 'السيرفر مش متاح دلوقتي. جرّب تاني بعد لحظة.';
+
+  static String get offlineText => lang == 'en'
+      ? 'No internet connection. Check your network and try again.'
+      : 'مفيش اتصال بالإنترنت. اتأكد من الشبكة وجرّب تاني.';
 
   final String baseUrl;
   String? token;
@@ -46,11 +62,13 @@ class ApiClient {
     try {
       return jsonDecode(text);
     } catch (_) {
-      return <String, dynamic>{'message': text};
+      // Not JSON: a gateway page or a proxy error. Never shown to the user.
+      return <String, dynamic>{'raw': text};
     }
   }
 
   Never _fail(http.Response res, dynamic body) {
+    if (res.statusCode >= 500) throw ApiException(res.statusCode, serverDownText);
     var message = 'HTTP ${res.statusCode}';
     if (body is Map) {
       final m = body['message'];
@@ -61,11 +79,31 @@ class ApiClient {
         if (first is List && first.isNotEmpty) message = '${first.first}';
       }
     }
+    // An HTML error page (proxy, gateway, host) is never shown as-is.
+    if (message.startsWith('HTTP ') || message.trimLeft().startsWith('<')) {
+      throw ApiException(res.statusCode, serverDownText);
+    }
     throw ApiException(res.statusCode, message);
   }
 
+  Future<http.Response> _send(Future<http.Response> Function() call) async {
+    try {
+      return await call().timeout(const Duration(seconds: 45));
+    } on Exception {
+      throw ApiException(0, offlineText);
+    }
+  }
+
+  /// A free host that is waking up answers 502/503 for a moment. One quiet
+  /// retry saves the user from seeing a gateway page at all.
+  bool _gateway(int status) => status == 502 || status == 503 || status == 504;
+
   Future<dynamic> _get(String path, {Map<String, String>? query}) async {
-    final res = await _http.get(_uri(path, query), headers: _headers()).timeout(const Duration(seconds: 30));
+    var res = await _send(() => _http.get(_uri(path, query), headers: _headers()));
+    if (_gateway(res.statusCode)) {
+      await Future<void>.delayed(const Duration(seconds: 3));
+      res = await _send(() => _http.get(_uri(path, query), headers: _headers()));
+    }
     final body = _decode(res);
     if (res.statusCode >= 400) _fail(res, body);
     return body;
@@ -112,10 +150,17 @@ class ApiClient {
     return decoded;
   }
 
+  Future<dynamic> _put(String path, {Map<String, dynamic>? body}) async {
+    final res = await _send(() => _http.put(_uri(path),
+        headers: _headers(json: true), body: jsonEncode(body ?? const {})));
+    final decoded = _decode(res);
+    if (res.statusCode >= 400) _fail(res, decoded);
+    return decoded;
+  }
+
   Future<dynamic> _post(String path, {Map<String, dynamic>? body, Map<String, String>? query}) async {
-    final res = await _http
-        .post(_uri(path, query), headers: _headers(json: true), body: jsonEncode(body ?? const {}))
-        .timeout(const Duration(seconds: 30));
+    final res = await _send(() => _http.post(_uri(path, query),
+        headers: _headers(json: true), body: jsonEncode(body ?? const {})));
     final decoded = _decode(res);
     if (res.statusCode >= 400) _fail(res, decoded);
     return decoded;
@@ -191,8 +236,31 @@ class ApiClient {
     );
   }
 
-  Future<PostPage> feed({String sort = 'top', int page = 1}) =>
-      _get('/feed', query: {'sort': sort, 'page': '$page'}).then(_posts);
+  /// Page one of a feed is kept on the device, so opening the app shows the
+  /// last feed instantly instead of a skeleton while the free host wakes up.
+  Future<PostPage> feed({String sort = 'top', int page = 1, bool fromCacheOnly = false}) async {
+    final key = 'feed_${sort}_$page';
+
+    if (page == 1 && fromCacheOnly) {
+      final raw = await LocalCache.loadRaw(key);
+      if (raw == null) return const PostPage(posts: []);
+      try {
+        return _posts(jsonDecode(raw));
+      } catch (_) {
+        return const PostPage(posts: []);
+      }
+    }
+
+    final body = await _get('/feed', query: {'sort': sort, 'page': '$page'});
+    if (page == 1) {
+      try {
+        await LocalCache.saveRaw(key, jsonEncode(body));
+      } catch (_) {
+        // A cache write must never fail the request.
+      }
+    }
+    return _posts(body);
+  }
 
   Future<PostPage> explore({int page = 1}) =>
       _get('/explore', query: {'page': '$page'}).then(_posts);
@@ -218,8 +286,56 @@ class ApiClient {
     return (liked: body['liked'] == true, count: (body['count'] as num?)?.toInt() ?? 0);
   }
 
-  Future<List<Comment>> comments(int postId) async {
-    final body = Map<String, dynamic>.from(await _get('/posts/$postId/comments') as Map);
+  Future<Reactions> reactPost(int postId, String emoji) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/posts/$postId/react', body: {'emoji': emoji}) as Map,
+    );
+    return Reactions.fromJson(body);
+  }
+
+  Future<Reactions> reactComment(int postId, int commentId, String emoji) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/posts/$postId/comments/$commentId/react', body: {'emoji': emoji}) as Map,
+    );
+    return Reactions.fromJson(body);
+  }
+
+  Future<Post> updatePost(int postId, String body) async {
+    final res = Map<String, dynamic>.from(
+      await _put('/posts/$postId', body: {'body': body}) as Map,
+    );
+    return Post.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+  }
+
+  Future<Comment> updateComment(int postId, int commentId, String body) async {
+    final res = Map<String, dynamic>.from(
+      await _put('/posts/$postId/comments/$commentId', body: {'body': body}) as Map,
+    );
+    return Comment.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+  }
+
+  Future<bool> hidePost(int postId) async {
+    final res = Map<String, dynamic>.from(await _post('/posts/$postId/hide') as Map);
+    return res['hidden'] == true;
+  }
+
+  Future<void> reportPost(int postId, {String category = 'other', String? reason}) async {
+    await _post('/posts/$postId/report', body: {'category': category, 'reason': reason});
+  }
+
+  Future<List<Author>> mentions(String q) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/mentions', query: {'q': q}) as Map,
+    );
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<List<Comment>> comments(int postId, {String sort = 'oldest'}) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/posts/$postId/comments', query: {'sort': sort}) as Map,
+    );
     return ((body['data'] as List?) ?? const [])
         .map((e) => Comment.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
@@ -312,13 +428,27 @@ class ApiClient {
         .toList();
   }
 
-  Future<List<ChatMessage>> messages(String username, {int after = 0}) async {
+  Future<List<ChatMessage>> messages(String username, {int after = 0}) async =>
+      (await messagesPage(username, after: after)).rows;
+
+  /// One page of a conversation: the newest [limit] messages unless [after] or
+  /// [before] is given. [hasMore] says whether older messages are waiting.
+  Future<({List<ChatMessage> rows, bool hasMore})> messagesPage(
+    String username, {
+    int after = 0,
+    int before = 0,
+    int limit = 30,
+  }) async {
+    final query = <String, String>{'limit': '$limit'};
+    if (after > 0) query['after'] = '$after';
+    if (before > 0) query['before'] = '$before';
     final body = Map<String, dynamic>.from(
-      await _get('/chats/$username/messages', query: after > 0 ? {'after': '$after'} : null) as Map,
+      await _get('/chats/$username/messages', query: query) as Map,
     );
-    return ((body['data'] as List?) ?? const [])
+    final rows = ((body['data'] as List?) ?? const [])
         .map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
+    return (rows: rows, hasMore: body['has_more'] == true);
   }
 
   Future<ChatMessage> react(String username, int messageId, String emoji) async {
@@ -346,6 +476,22 @@ class ApiClient {
     return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));
   }
 
+  Future<ChatMessage> sendVideo(String username, String filePath, {required String clientId, String? caption}) async {
+    final name = filePath.split('/').last;
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'mp4';
+    final mime = ext == 'webm' ? 'webm' : (ext == 'mov' ? 'quicktime' : 'mp4');
+    final req = http.MultipartRequest('POST', _uri('/chats/$username/messages'))
+      ..headers.addAll(_headers())
+      ..fields['client_id'] = clientId;
+    if (caption != null && caption.trim().isNotEmpty) req.fields['body'] = caption.trim();
+    req.files.add(await http.MultipartFile.fromPath('video', filePath, filename: name, contentType: MediaType('video', mime)));
+    final streamed = await req.send().timeout(const Duration(seconds: 150));
+    final res = await http.Response.fromStream(streamed);
+    final decoded = _decode(res);
+    if (res.statusCode >= 400) _fail(res, decoded);
+    return ChatMessage.fromJson(Map<String, dynamic>.from((decoded as Map)['data'] as Map));
+  }
+
   Future<ChatMessage> sendAudio(String username, String filePath, {required String clientId}) async {
     final name = filePath.split('/').last;
     final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'm4a';
@@ -371,6 +517,216 @@ class ApiClient {
       },
     ) as Map);
     return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+  }
+
+  Future<List<StoryGroup>> stories() async {
+    final body = Map<String, dynamic>.from(await _get('/stories') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => StoryGroup.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<StoryGroup> userStories(String username) async => StoryGroup.fromJson(
+        Map<String, dynamic>.from((await _get('/users/$username/stories') as Map)['data'] as Map),
+      );
+
+  /// Publishes a story. Either a picture, a short video, or text on its own.
+  Future<Story> createStory({String? body, String? imagePath, String? videoPath, String audience = 'everyone'}) async {
+    final req = http.MultipartRequest('POST', _uri('/stories'))..headers.addAll(_headers());
+    final text = body?.trim() ?? '';
+    if (text.isNotEmpty) req.fields['body'] = text;
+    req.fields['audience'] = audience;
+
+    if (imagePath != null) {
+      final name = imagePath.split('/').last;
+      final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'jpg';
+      final mime = ext == 'png' ? 'png' : (ext == 'gif' ? 'gif' : (ext == 'webp' ? 'webp' : 'jpeg'));
+      req.files.add(await http.MultipartFile.fromPath('image', imagePath, filename: name, contentType: MediaType('image', mime)));
+    }
+
+    if (videoPath != null) {
+      final name = videoPath.split('/').last;
+      final ext = name.contains('.') ? name.split('.').last.toLowerCase() : 'mp4';
+      final mime = ext == 'webm' ? 'webm' : (ext == 'mov' ? 'quicktime' : 'mp4');
+      req.files.add(await http.MultipartFile.fromPath('video', videoPath, filename: name, contentType: MediaType('video', mime)));
+    }
+
+    final streamed = await req.send().timeout(const Duration(seconds: 150));
+    final res = await http.Response.fromStream(streamed);
+    final decoded = _decode(res);
+    if (res.statusCode >= 400) _fail(res, decoded);
+    return Story.fromJson(Map<String, dynamic>.from((decoded as Map)['data'] as Map));
+  }
+
+  Future<void> deleteStory(int id) async {
+    await _delete('/stories/$id');
+  }
+
+  /// Tells the server this story was watched, so the owner sees who saw it.
+  Future<int> recordStoryView(int id) async {
+    final body = Map<String, dynamic>.from(await _post('/stories/$id/view') as Map);
+    return (body['views'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Only the owner gets this list; anyone else is refused.
+  Future<List<StoryViewer>> storyViewers(int id) async {
+    final body = Map<String, dynamic>.from(await _get('/stories/$id/viewers') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => StoryViewer.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  /// A reply to a story is delivered to the author as a chat message.
+  Future<void> replyToStory(int id, String body) async {
+    await _post('/stories/$id/reply', body: {'body': body});
+  }
+
+  Future<SettingsData> settings() async =>
+      SettingsData.fromJson(Map<String, dynamic>.from((await _get('/settings') as Map)['data'] as Map));
+
+  Future<void> updateSettings({String? storyPrivacy, String? messagePrivacy, String? presencePrivacy}) async {
+    await _post('/settings', body: {
+      if (storyPrivacy != null) 'story_privacy': storyPrivacy,
+      if (messagePrivacy != null) 'message_privacy': messagePrivacy,
+      if (presencePrivacy != null) 'presence_privacy': presencePrivacy,
+    });
+  }
+
+  Future<bool> toggleClose(String username) async =>
+      Map<String, dynamic>.from(await _post('/settings/close/$username') as Map)['on'] == true;
+
+  Future<bool> toggleHidden(String username) async =>
+      Map<String, dynamic>.from(await _post('/settings/hidden/$username') as Map)['on'] == true;
+
+  Future<bool> toggleBlock(String username) async =>
+      Map<String, dynamic>.from(await _post('/users/$username/block') as Map)['blocked'] == true;
+
+  // ---- calls -------------------------------------------------------------
+  // The server only carries the ring, the answer and the ICE candidates; the
+  // sound and the video go straight between the two phones.
+
+  Future<List<Map<String, dynamic>>> iceServers() async {
+    final body = Map<String, dynamic>.from(await _get('/calls/ice') as Map);
+    return ((body['ice_servers'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  /// Call history: who rang whom, how it ended and how long it lasted.
+  Future<List<Map<String, dynamic>>> callHistory({bool missedOnly = false}) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/calls', query: missedOnly ? {'filter': 'missed'} : null) as Map,
+    );
+    return ((body['calls'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> startCall({required String to, required String kind, required Map<String, dynamic> offer}) async {
+    final body = Map<String, dynamic>.from(await _post('/calls', body: {'to': to, 'kind': kind, 'offer': offer}) as Map);
+    return Map<String, dynamic>.from(body['call'] as Map);
+  }
+
+  Future<Map<String, dynamic>> answerCall(int id, Map<String, dynamic> answer) async {
+    final body = Map<String, dynamic>.from(await _post('/calls/$id/answer', body: {'answer': answer}) as Map);
+    return Map<String, dynamic>.from(body['call'] as Map);
+  }
+
+  Future<void> declineCall(int id) async => await _post('/calls/$id/decline');
+
+  Future<void> endCall(int id) async => await _post('/calls/$id/end');
+
+  Future<void> sendCallCandidate(int id, Map<String, dynamic> candidate) async =>
+      await _post('/calls/$id/ice', body: {'candidate': candidate});
+
+  Future<List<Map<String, dynamic>>> callCandidates(int id, {int after = 0}) async {
+    final body = Map<String, dynamic>.from(await _get('/calls/$id/ice', query: {'after': '$after'}) as Map);
+    return ((body['candidates'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> showCall(int id) async {
+    final body = Map<String, dynamic>.from(await _get('/calls/$id') as Map);
+    return Map<String, dynamic>.from(body['call'] as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> pendingCalls() async {
+    final body = Map<String, dynamic>.from(await _get('/calls/pending') as Map);
+    return ((body['calls'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  // ---- groups ------------------------------------------------------------
+  // The same groups the website has: my groups, open ones to discover, a wall
+  // of posts, and joining or leaving.
+
+  Future<({List<Map<String, dynamic>> mine, List<Map<String, dynamic>> discover})> groups({String q = ''}) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/groups', query: q.trim().isEmpty ? null : {'q': q.trim()}) as Map,
+    );
+    List<Map<String, dynamic>> rows(String key) => ((body[key] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    return (mine: rows('mine'), discover: rows('groups'));
+  }
+
+  Future<({Map<String, dynamic> group, bool canSee, List<Post> posts, List<Author> members, List<Map<String, dynamic>> requests})> group(String slug) async {
+    final body = Map<String, dynamic>.from(await _get('/groups/$slug') as Map);
+    return (
+      group: Map<String, dynamic>.from(body['group'] as Map),
+      canSee: body['can_see'] == true,
+      posts: ((body['posts'] as List?) ?? const [])
+          .map((e) => Post.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      members: ((body['members'] as List?) ?? const [])
+          .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      requests: ((body['requests'] as List?) ?? const [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+    );
+  }
+
+  /// The owner's queue: people waiting to get into a private group.
+  Future<List<Map<String, dynamic>>> groupRequests(String slug) async {
+    final body = Map<String, dynamic>.from(await _get('/groups/$slug/requests') as Map);
+    return ((body['requests'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  Future<String> answerGroupRequest(String slug, int id, {required bool approve}) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/groups/$slug/requests/$id/${approve ? 'approve' : 'reject'}') as Map,
+    );
+    return (body['message'] as String?) ?? '';
+  }
+
+  Future<Map<String, dynamic>> createGroup({required String name, String description = '', String privacy = 'public'}) async {
+    final body = Map<String, dynamic>.from(await _post('/groups', body: {
+      'name': name,
+      'description': description.trim().isEmpty ? null : description.trim(),
+      'privacy': privacy,
+    }) as Map);
+    return Map<String, dynamic>.from(body['group'] as Map);
+  }
+
+  /// Joining returns the group as it now stands, plus what to tell the person.
+  Future<({Map<String, dynamic> group, String message})> joinGroup(String slug) async {
+    final body = Map<String, dynamic>.from(await _post('/groups/$slug/join') as Map);
+    return (group: Map<String, dynamic>.from(body['group'] as Map), message: (body['message'] as String?) ?? '');
+  }
+
+  Future<({Map<String, dynamic> group, String message})> leaveGroup(String slug) async {
+    final body = Map<String, dynamic>.from(await _post('/groups/$slug/leave') as Map);
+    return (group: Map<String, dynamic>.from(body['group'] as Map), message: (body['message'] as String?) ?? '');
+  }
+
+  Future<Post> postToGroup(String slug, String body) async {
+    final res = Map<String, dynamic>.from(await _post('/groups/$slug/posts', body: {'body': body}) as Map);
+    return Post.fromJson(Map<String, dynamic>.from(res['post'] as Map));
   }
 
   void close() => _http.close();

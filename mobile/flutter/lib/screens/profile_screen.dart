@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
+import 'settings_screen.dart';
 import 'feed_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -128,54 +129,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _settingsCard(AppState state, T t) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Column(
-            children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.bookmark_border_rounded),
-                title: Text(t('savedPosts')),
-                trailing: const Icon(Icons.chevron_left_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const SavedScreen()),
-                ),
+      child: GlassCard(
+        radius: 22,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: Column(
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.bookmark_border_rounded),
+              title: Text(t('savedPosts')),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SavedScreen()),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.translate_rounded),
-                title: Text(t('language')),
-                trailing: SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                  segments: [
-                    ButtonSegment(value: 'ar', label: Text(t('arabic'))),
-                    ButtonSegment(value: 'en', label: Text(t('english'))),
-                  ],
-                  selected: {state.lang},
-                  onSelectionChanged: (v) => state.setLang(v.first),
-                ),
+            ),
+            Divider(height: 1, color: ink(context, 0.10)),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.settings_outlined),
+              title: Text(t('settings')),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                secondary: const Icon(Icons.dark_mode_outlined),
-                title: Text(t('darkMode')),
-                value: state.dark,
-                onChanged: state.setDark,
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.logout_rounded, color: Theme.of(context).colorScheme.error),
-                title: Text(t('logout'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                onTap: () async {
-                  await state.signOut();
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('signedOut'))));
-                },
-              ),
-            ],
-          ),
+            ),
+            Divider(height: 1, color: ink(context, 0.10)),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.logout_rounded, color: Theme.of(context).colorScheme.error),
+              title: Text(t('logout'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              onTap: () async {
+                await state.signOut();
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('signedOut'))));
+              },
+            ),
+          ],
         ),
       ),
     );

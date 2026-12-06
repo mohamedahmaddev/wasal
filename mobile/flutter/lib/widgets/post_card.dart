@@ -7,6 +7,11 @@ import '../screens/post_screen.dart';
 import '../theme.dart';
 import '../strings.dart';
 import 'common.dart';
+import '../screens/image_viewer_screen.dart';
+import '../screens/profile_screen.dart';
+import 'mentions.dart';
+import 'post_menu.dart';
+import 'reactions.dart';
 
 class PostCard extends StatefulWidget {
   const PostCard({super.key, required this.post, this.onChanged, this.onDeleted});
@@ -68,6 +73,19 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
+  Future<void> _react(String emoji) async {
+    final state = AppScope.of(context);
+    try {
+      final updated = await state.api.reactPost(widget.post.id, emoji);
+      if (!mounted) return;
+      setState(() => widget.post.reactions = updated);
+      widget.onChanged?.call();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _confirmDelete() async {
     final state = AppScope.of(context);
     final t = T(state.lang);
@@ -119,7 +137,16 @@ class _PostCardState extends State<PostCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Avatar(author: author, size: 46),
+                InkWell(
+                  onTap: () {
+                    final username = author?.username;
+                    if (username == null || username.isEmpty) return;
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => ProfileScreen(username: username)),
+                    );
+                  },
+                  child: Avatar(author: author, size: 46),
+                ),
                 const SizedBox(width: 11),
                 Expanded(
                   child: Column(
@@ -128,11 +155,20 @@ class _PostCardState extends State<PostCard> {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(
-                              author?.name ?? '—',
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                              style: Theme.of(context).textTheme.titleSmall,
+                            child: InkWell(
+                              onTap: () {
+                                final username = author?.username;
+                                if (username == null || username.isEmpty) return;
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(builder: (_) => ProfileScreen(username: username)),
+                                );
+                              },
+                              child: Text(
+                                author?.name ?? '—',
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
                             ),
                           ),
                           if (post.pinned) ...[
@@ -156,7 +192,12 @@ class _PostCardState extends State<PostCard> {
                   GlassIconButton(
                     icon: Icons.more_horiz_rounded,
                     size: 32,
-                    onPressed: _confirmDelete,
+                    onPressed: () => showPostMenu(
+                      context,
+                      widget.post,
+                      onChanged: widget.onChanged,
+                      onDeleted: widget.onDeleted,
+                    ),
                     tooltip: t('delete'),
                   )
                 else
@@ -175,33 +216,43 @@ class _PostCardState extends State<PostCard> {
             ),
             if (post.body.trim().isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(
+              MentionText(
                 post.body,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.62),
+                onTapUser: (username) => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => ProfileScreen(username: username)),
+                ),
               ),
             ],
             if (post.image != null && post.image!.isNotEmpty) ...[
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-                child: Image.network(
-                  post.image!,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                child: InkWell(
+                  onTap: () => openImage(context, post.image!, caption: post.body),
+                  child: Image.network(
+                    post.image!,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
                 ),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            ReactionStrip(reactions: post.reactions, t: t, onPick: _react),
+            const SizedBox(height: 4),
             Divider(color: scheme.onSurface.withValues(alpha: 0.07)),
             Row(
               children: [
                 _Action(
-                  icon: post.likedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  count: post.likes,
-                  active: post.likedByMe,
+                  icon: (post.reactions.mine != null || post.likedByMe)
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  count: post.reactions.total > 0 ? post.reactions.total : post.likes,
+                  active: post.reactions.mine != null || post.likedByMe,
                   activeColor: WasalColors.rose,
-                  onTap: _like,
+                  onTap: () => _react('❤️'),
                 ),
                 _Action(
                   icon: Icons.mode_comment_outlined,

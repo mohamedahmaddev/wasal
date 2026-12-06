@@ -11,11 +11,16 @@ class AppState extends ChangeNotifier {
   static const _kToken = 'wasal_token';
   static const _kLang = 'wasal_lang';
   static const _kDark = 'wasal_dark';
+  static const _kTheme = 'wasal_theme';
+  static const _kSound = 'wasal_sound';
 
   final ApiClient api;
 
   String lang = 'ar';
-  bool dark = true;
+
+  /// 'dark', 'light' or 'system'. [dark] stays as the simple on/off view of it.
+  String themeMode = 'dark';
+  bool soundOn = true;
   Author? me;
   int unreadMessages = 0;
   int unreadAlerts = 0;
@@ -26,7 +31,9 @@ class AppState extends ChangeNotifier {
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     lang = _prefs?.getString(_kLang) ?? 'ar';
-    dark = _prefs?.getBool(_kDark) ?? true;
+    ApiClient.lang = lang;
+    themeMode = _prefs?.getString(_kTheme) ?? ((_prefs?.getBool(_kDark) ?? true) ? 'dark' : 'light');
+    soundOn = _prefs?.getBool(_kSound) ?? true;
     final saved = _prefs?.getString(_kToken);
     if (saved != null && saved.isNotEmpty) {
       api.token = saved;
@@ -46,13 +53,25 @@ class AppState extends ChangeNotifier {
 
   Future<void> setLang(String code) async {
     lang = code;
+    ApiClient.lang = code;
     await _prefs?.setString(_kLang, code);
     notifyListeners();
   }
 
-  Future<void> setDark(bool value) async {
-    dark = value;
-    await _prefs?.setBool(_kDark, value);
+  bool get dark => themeMode != 'light';
+
+  Future<void> setDark(bool value) => setThemeMode(value ? 'dark' : 'light');
+
+  Future<void> setThemeMode(String mode) async {
+    themeMode = mode;
+    await _prefs?.setString(_kTheme, mode);
+    await _prefs?.setBool(_kDark, mode != 'light');
+    notifyListeners();
+  }
+
+  Future<void> setSound(bool value) async {
+    soundOn = value;
+    await _prefs?.setBool(_kSound, value);
     notifyListeners();
   }
 

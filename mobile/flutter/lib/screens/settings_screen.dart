@@ -1,0 +1,595 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app_state.dart';
+import '../models.dart';
+import '../strings.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'edit_profile_screen.dart';
+import 'saved_screen.dart';
+
+/// The website's settings page, plus the phone-only preferences (theme, sounds,
+/// permissions) that a browser keeps in localStorage.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  SettingsData? _data;
+  bool _loading = true;
+  String? _error;
+  String? _busy;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await AppScope.of(context).api.settings();
+      if (!mounted) return;
+      setState(() {
+        _data = data;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _savePrivacy({String? story, String? message, String? presence}) async {
+    final state = AppScope.of(context);
+    final data = _data;
+    if (data == null) return;
+
+    final before = (data.storyPrivacy, data.messagePrivacy, data.presencePrivacy);
+    setState(() {
+      if (story != null) data.storyPrivacy = story;
+      if (message != null) data.messagePrivacy = message;
+      if (presence != null) data.presencePrivacy = presence;
+      _busy = 'privacy';
+    });
+
+    try {
+      await state.api.updateSettings(storyPrivacy: story, messagePrivacy: message, presencePrivacy: presence);
+    } catch (e) {
+      if (!mounted) return;
+      data.storyPrivacy = before.$1;
+      data.messagePrivacy = before.$2;
+      data.presencePrivacy = before.$3;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _toggleClose(FollowerRow row) async {
+    final state = AppScope.of(context);
+    setState(() => _busy = 'close:${row.author.id}');
+    try {
+      final on = await state.api.toggleClose(row.author.username);
+      if (!mounted) return;
+      setState(() => row.close = on);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _toggleHidden(FollowerRow row) async {
+    final state = AppScope.of(context);
+    setState(() => _busy = 'hidden:${row.author.id}');
+    try {
+      final on = await state.api.toggleHidden(row.author.username);
+      if (!mounted) return;
+      setState(() => row.hidden = on);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _unblock(Author author) async {
+    final state = AppScope.of(context);
+    setState(() => _busy = 'block:${author.id}');
+    try {
+      final blocked = await state.api.toggleBlock(author.username);
+      if (!mounted) return;
+      if (!blocked) {
+        setState(() => _data?.blocked.removeWhere((a) => a.id == author.id));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _logout() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    await state.signOut();
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('signedOut'))));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final me = state.me;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            ScreenHeader(
+              title: t('settings'),
+              leading: GlassIconButton(
+                icon: Icons.arrow_back_rounded,
+                onPressed: () => Navigator.of(context).maybePop(),
+                tooltip: t('cancel'),
+              ),
+              actions: [
+                GlassIconButton(icon: Icons.refresh_rounded, onPressed: _load, tooltip: t('retry')),
+              ],
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? ErrorState(message: _error!, onRetry: _load)
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+                          children: [
+                            _identity(me, t),
+                            _section(
+                              t('account'),
+                              Icons.person_outline_rounded,
+                              [
+                                _row(
+                                  icon: Icons.edit_outlined,
+                                  title: t('editProfile'),
+                                  onTap: () async {
+                                    final changed = await Navigator.of(context).push<bool>(
+                                      MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                                    );
+                                    if (changed == true) _load();
+                                  },
+                                ),
+                                _row(
+                                  icon: Icons.bookmark_border_rounded,
+                                  title: t('savedPosts'),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const SavedScreen()),
+                                  ),
+                                ),
+                                if (me?.isAdmin == true)
+                                  _row(
+                                    icon: Icons.shield_outlined,
+                                    title: t('adminPanel'),
+                                    onTap: () async {
+                                      await Clipboard.setData(const ClipboardData(text: 'https://wasal-45zl.onrender.com/admin'));
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('اتنسخ لينك لوحة الأدمن')),
+                                      );
+                                    },
+                                  ),
+                                _row(
+                                  icon: Icons.logout_rounded,
+                                  title: t('logout'),
+                                  danger: true,
+                                  onTap: _logout,
+                                ),
+                              ],
+                            ),
+                            _section(
+                              t('appearance'),
+                              Icons.palette_outlined,
+                              [
+                                _choices(
+                                  label: t('theme'),
+                                  icon: Icons.contrast_rounded,
+                                  options: [
+                                    (value: 'dark', label: t('themeDark'), icon: Icons.dark_mode_outlined),
+                                    (value: 'light', label: t('themeLight'), icon: Icons.light_mode_outlined),
+                                    (value: 'system', label: t('themeSystem'), icon: Icons.brightness_auto_outlined),
+                                  ],
+                                  selected: state.themeMode,
+                                  onPick: state.setThemeMode,
+                                ),
+                                _choices(
+                                  label: t('language'),
+                                  icon: Icons.translate_rounded,
+                                  options: [
+                                    (value: 'ar', label: t('arabic'), icon: Icons.flag_outlined),
+                                    (value: 'en', label: t('english'), icon: Icons.language_rounded),
+                                  ],
+                                  selected: state.lang,
+                                  onPick: state.setLang,
+                                ),
+                                _switchRow(
+                                  icon: Icons.volume_up_outlined,
+                                  title: t('sounds'),
+                                  subtitle: t('soundHint'),
+                                  value: state.soundOn,
+                                  onChanged: state.setSound,
+                                ),
+                              ],
+                            ),
+                            _section(
+                              t('privacy'),
+                              Icons.lock_outline_rounded,
+                              [
+                                _choices(
+                                  label: t('storyPrivacy'),
+                                  icon: Icons.auto_awesome_outlined,
+                                  options: [
+                                    (value: 'everyone', label: t('audienceEveryone'), icon: Icons.public_rounded),
+                                    (value: 'followers', label: t('audienceFollowers'), icon: Icons.people_outline_rounded),
+                                  ],
+                                  selected: _data?.storyPrivacy ?? 'everyone',
+                                  onPick: (v) => _savePrivacy(story: v),
+                                ),
+                                _choices(
+                                  label: t('messagePrivacy'),
+                                  icon: Icons.forum_outlined,
+                                  options: [
+                                    (value: 'everyone', label: t('audienceEveryone'), icon: Icons.public_rounded),
+                                    (value: 'followers', label: t('audienceFollowers'), icon: Icons.people_outline_rounded),
+                                    (value: 'off', label: t('messagesOff'), icon: Icons.block_rounded),
+                                  ],
+                                  selected: _data?.messagePrivacy ?? 'everyone',
+                                  onPick: (v) => _savePrivacy(message: v),
+                                ),
+                                _choices(
+                                  label: t('presencePrivacy'),
+                                  icon: Icons.circle_outlined,
+                                  options: [
+                                    (value: 'everyone', label: t('audienceEveryone'), icon: Icons.public_rounded),
+                                    (value: 'followers', label: t('audienceFollowers'), icon: Icons.people_outline_rounded),
+                                    (value: 'nobody', label: t('messagesOff'), icon: Icons.block_rounded),
+                                  ],
+                                  selected: _data?.presencePrivacy ?? 'everyone',
+                                  onPick: (v) => _savePrivacy(presence: v),
+                                ),
+                              ],
+                            ),
+                            _followersSection(t),
+                            _blockedSection(t),
+                            _section(
+                              t('permissions'),
+                              Icons.verified_user_outlined,
+                              [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+                                  child: Text(
+                                    '${t('permissionsHint')} — لو رفضت إذن قبل كده، افتح إعدادات التطبيق من نظام الموبايل وفعّله.',
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            _section(
+                              t('about'),
+                              Icons.info_outline_rounded,
+                              [
+                                _row(icon: Icons.tag_rounded, title: '${t('version')} 1.0.0'),
+                                _row(icon: Icons.timer_outlined, title: t('storyExpiryHint')),
+                              ],
+                            ),
+                          ],
+                        ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _identity(Author? me, T t) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: GlassCard(
+        radius: 24,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Avatar(author: me, size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(me?.name ?? '', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(ltr('@${me?.username ?? ''}'), style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const AppLogo(size: 26),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _followersSection(T t) {
+    final followers = _data?.followers ?? const <FollowerRow>[];
+    return _section(
+      t('storyAudienceList'),
+      Icons.star_border_rounded,
+      followers.isEmpty
+          ? [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+                child: Text(t('noFollowers'), style: Theme.of(context).textTheme.bodySmall),
+              ),
+            ]
+          : [
+              for (final row in followers)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Avatar(author: row.author, size: 38, ring: false),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(row.author.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                            Text(ltr('@${row.author.username}'),
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                      _miniChip(
+                        label: t('closeFriend'),
+                        icon: Icons.star_rounded,
+                        on: row.close,
+                        busy: _busy == 'close:${row.author.id}',
+                        onTap: () => _toggleClose(row),
+                      ),
+                      const SizedBox(width: 6),
+                      _miniChip(
+                        label: t('hiddenFrom'),
+                        icon: Icons.visibility_off_rounded,
+                        on: row.hidden,
+                        busy: _busy == 'hidden:${row.author.id}',
+                        onTap: () => _toggleHidden(row),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+    );
+  }
+
+  Widget _blockedSection(T t) {
+    final blocked = _data?.blocked ?? const <Author>[];
+    return _section(
+      t('blockedAccounts'),
+      Icons.block_rounded,
+      blocked.isEmpty
+          ? [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+                child: Text(t('noBlocked'), style: Theme.of(context).textTheme.bodySmall),
+              ),
+            ]
+          : [
+              for (final author in blocked)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Avatar(author: author, size: 38, ring: false),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(author.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                            Text(ltr('@${author.username}'),
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _busy == 'block:${author.id}' ? null : () => _unblock(author),
+                        child: Text(t('unblock')),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+    );
+  }
+
+  Widget _section(String title, IconData icon, List<Widget> children) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: GlassCard(
+        radius: 24,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 18),
+                const SizedBox(width: 8),
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row({required IconData icon, required String title, VoidCallback? onTap, bool danger = false}) {
+    final color = danger ? Theme.of(context).colorScheme.error : null;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: color),
+            const SizedBox(width: 10),
+            Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: color))),
+            if (onTap != null) Icon(Icons.chevron_left_rounded, size: 18, color: color ?? ink(context, 0.42)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _switchRow({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 19),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                if (subtitle != null) Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+          Switch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+
+  Widget _choices({
+    required String label,
+    required IconData icon,
+    required List<({String value, String label, IconData icon})> options,
+    required String selected,
+    required ValueChanged<String> onPick,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18),
+              const SizedBox(width: 8),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                GestureDetector(
+                  onTap: () => onPick(option.value),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 170),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: selected == option.value ? WasalGradients.brand : null,
+                      color: selected == option.value ? null : glassFill(context),
+                      border: Border.all(color: selected == option.value ? Colors.transparent : glassLine(context)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(option.icon, size: 14, color: selected == option.value ? Colors.white : ink(context, 0.75)),
+                        const SizedBox(width: 6),
+                        Text(option.label,
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: selected == option.value ? Colors.white : ink(context, 0.75))),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniChip({required String label, required IconData icon, required bool on, required bool busy, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: busy ? null : onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 170),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: on ? WasalGradients.brand : null,
+          color: on ? null : glassFill(context),
+          border: Border.all(color: on ? Colors.transparent : glassLine(context)),
+        ),
+        child: busy
+            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.6, color: Colors.white))
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 13, color: on ? Colors.white : ink(context, 0.75)),
+                  const SizedBox(width: 4),
+                  Text(label,
+                      style: TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w700, color: on ? Colors.white : ink(context, 0.75))),
+                ],
+              ),
+      ),
+    );
+  }
+}

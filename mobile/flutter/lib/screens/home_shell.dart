@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../widgets/upload_banner.dart';
 import 'alerts_screen.dart';
+import 'calls_screen.dart';
 import 'chats_screen.dart';
 import 'feed_screen.dart';
 import 'profile_screen.dart';
@@ -30,7 +32,7 @@ class _HomeShellState extends State<HomeShell> {
     _started = true;
     final state = AppScope.of(context);
     state.refreshCounts();
-    _timer = Timer.periodic(const Duration(seconds: 25), (_) => state.refreshCounts());
+    _timer = Timer.periodic(const Duration(seconds: 12), (_) => state.refreshCounts());
   }
 
   @override
@@ -48,6 +50,7 @@ class _HomeShellState extends State<HomeShell> {
       const FeedScreen(),
       const ExploreScreen(),
       const ChatsScreen(),
+      const CallsScreen(),
       const AlertsScreen(),
       const ProfileScreen(),
     ];
@@ -56,13 +59,19 @@ class _HomeShellState extends State<HomeShell> {
       (icon: Icons.home_outlined, active: Icons.home_rounded, label: t('feed'), badge: 0),
       (icon: Icons.explore_outlined, active: Icons.explore_rounded, label: t('explore'), badge: 0),
       (icon: Icons.forum_outlined, active: Icons.forum_rounded, label: t('chats'), badge: state.unreadMessages),
+      (icon: Icons.call_outlined, active: Icons.call_rounded, label: t('calls'), badge: 0),
       (icon: Icons.notifications_none_rounded, active: Icons.notifications_rounded, label: t('alerts'), badge: state.unreadAlerts),
       (icon: Icons.person_outline_rounded, active: Icons.person_rounded, label: t('profile'), badge: 0),
     ];
 
     return Scaffold(
       extendBody: true,
-      body: IndexedStack(index: _index, children: pages),
+      body: Column(
+        children: [
+          SafeArea(bottom: false, child: UploadBanner(t: t)),
+          Expanded(child: IndexedStack(index: _index, children: pages)),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),

@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/api_client.dart';
 import 'app_state.dart';
+import 'calls/call_manager.dart';
+import 'screens/call_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'strings.dart';
@@ -44,9 +46,15 @@ class WasalApp extends StatelessWidget {
             ],
             theme: wasalTheme(Brightness.light, fontFamily: fontFamily, fontFamilyFallback: fontFamilyFallback),
             darkTheme: wasalTheme(Brightness.dark, fontFamily: fontFamily, fontFamilyFallback: fontFamilyFallback),
-            themeMode: state.dark ? ThemeMode.dark : ThemeMode.light,
+            themeMode: switch (state.themeMode) {
+              'light' => ThemeMode.light,
+              'system' => ThemeMode.system,
+              _ => ThemeMode.dark,
+            },
             builder: (context, child) => AuroraBackground(child: child ?? const SizedBox.shrink()),
-            home: state.signedIn ? const HomeShell() : const LoginScreen(),
+            home: state.signedIn
+                ? CallHost(manager: CallManager.of(state.api), child: const HomeShell())
+                : const LoginScreen(),
           );
         },
       ),

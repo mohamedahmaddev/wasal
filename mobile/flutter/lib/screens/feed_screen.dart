@@ -7,15 +7,22 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../upload_queue.dart';
+import '../widgets/mentions.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
+import '../widgets/story_bar.dart';
+import 'groups_screen.dart';
 import 'search_screen.dart';
 
 /// Scrollable, paginated list of posts. Owns loading, error and refresh state.
 class PostListView extends StatefulWidget {
-  const PostListView({super.key, required this.load, this.header, this.emptyIcon = Icons.dynamic_feed_rounded});
+  const PostListView({super.key, required this.load, this.cached, this.header, this.emptyIcon = Icons.dynamic_feed_rounded});
 
   final Future<PostPage> Function(int page) load;
+
+  /// Optional first paint from the device, before the network answers.
+  final Future<PostPage> Function()? cached;
   final Widget? header;
   final IconData emptyIcon;
 
@@ -52,8 +59,26 @@ class PostListViewState extends State<PostListView> {
   }
 
   Future<void> _reload() async {
+    // A cached first page means the feed is on screen immediately; the network
+    // answer replaces it a moment later.
+    if (_posts.isEmpty && widget.cached != null) {
+      try {
+        final cached = await widget.cached!();
+        if (mounted && cached.posts.isNotEmpty) {
+          setState(() {
+            _posts.addAll(cached.posts);
+            _page = cached.page;
+            _hasMore = cached.hasMore;
+            _loading = false;
+          });
+        }
+      } catch (_) {
+        // An unreadable cache just falls through to the network.
+      }
+    }
+
     setState(() {
-      _loading = true;
+      _loading = _posts.isEmpty;
       _error = null;
     });
     try {
@@ -158,35 +183,30 @@ class _FeedScreenState extends State<FeedScreen> {
     final state = AppScope.of(context);
     final t = T(state.lang);
     final controller = TextEditingController();
+    final finder = MentionFinder(state.api);
     String? imagePath;
-    final created = await showModalBottomSheet<Post>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) {
-        bool busy = false;
-        String? error;
         return StatefulBuilder(
           builder: (sheetContext, setSheetState) {
             Future<void> publish() async {
               final body = controller.text.trim();
-              if (body.isEmpty && imagePath == null) return;
-              setSheetState(() {
-                busy = true;
-                error = null;
-              });
-              try {
-                final post = imagePath == null
-                    ? await state.api.createPost(body)
-                    : await state.api.createPostWithImage(body, imagePath!);
-                if (!sheetContext.mounted) return;
-                Navigator.of(sheetContext).pop(post);
-              } catch (e) {
-                if (!sheetContext.mounted) return;
-                setSheetState(() {
-                  busy = false;
-                  error = '$e';
-                });
-              }
+              final path = imagePath;
+              if (body.isEmpty && path == null) return;
+              // Publishing runs in the background: he keeps scrolling and the
+              // post appears when the upload lands.
+              Navigator.of(sheetContext).pop();
+              UploadQueue.instance.add(
+                label: '${t('newPost')} · ${t('uploading')}',
+                run: () async {
+                  final post = path == null
+                      ? await state.api.createPost(body)
+                      : await state.api.createPostWithImage(body, path);
+                  _listKey.currentState?.prepend(post);
+                },
+              );
             }
 
             return Padding(
@@ -202,12 +222,26 @@ class _FeedScreenState extends State<FeedScreen> {
                 children: [
                   Text(t('newPost'), style: Theme.of(sheetContext).textTheme.titleMedium),
                   const SizedBox(height: 12),
+                  if (finder.people.isNotEmpty)
+                    MentionBar(
+                      people: finder.people,
+                      t: t,
+                      onPick: (author) {
+                        insertMention(controller, author.username);
+                        finder.query(null);
+                        setSheetState(() {});
+                      },
+                    ),
                   TextField(
                     controller: controller,
                     minLines: 3,
                     maxLines: 8,
                     maxLength: 2000,
                     autofocus: true,
+                    onChanged: (value) {
+                      finder.onChanged = () => setSheetState(() {});
+                      finder.query(mentionPrefix(value, controller.selection.baseOffset));
+                    },
                     decoration: InputDecoration(hintText: t('whatsUp')),
                   ),
                   if (imagePath != null)
@@ -238,13 +272,10 @@ class _FeedScreenState extends State<FeedScreen> {
                       label: Text(t('addPhoto')),
                     ),
                   ),
-                  if (error != null) Text(error!, style: TextStyle(color: Theme.of(sheetContext).colorScheme.error)),
                   const SizedBox(height: 8),
                   FilledButton.icon(
-                    onPressed: busy ? null : publish,
-                    icon: busy
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.send_rounded),
+                    onPressed: publish,
+                    icon: const Icon(Icons.send_rounded),
                     label: Text(t('publish')),
                   ),
                 ],
@@ -255,7 +286,7 @@ class _FeedScreenState extends State<FeedScreen> {
       },
     );
     controller.dispose();
-    if (created != null) _listKey.currentState?.prepend(created);
+    finder.dispose();
   }
 
   @override
@@ -283,13 +314,19 @@ class _FeedScreenState extends State<FeedScreen> {
             Expanded(
               child: PostListView(
                 key: _listKey,
-                header: _Composer(
-                  me: state.me,
-                  onTap: _compose,
-                  hint: t('whatsUp'),
-                  label: t('newPost'),
+                header: Column(
+                  children: [
+                    const StoryBar(),
+                    _Composer(
+                      me: state.me,
+                      onTap: _compose,
+                      hint: t('whatsUp'),
+                      label: t('newPost'),
+                    ),
+                  ],
                 ),
                 load: (page) => state.api.feed(sort: _sort, page: page),
+                cached: () => state.api.feed(sort: _sort, page: 1, fromCacheOnly: true),
               ),
             ),
           ],
@@ -519,6 +556,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: ScreenHeader(
               title: t('explore'),
               actions: [
+                GlassIconButton(
+                  icon: Icons.groups_rounded,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const GroupsScreen()),
+                  ),
+                ),
                 GlassIconButton(
                   icon: Icons.search_rounded,
                   onPressed: () => Navigator.of(context).push(

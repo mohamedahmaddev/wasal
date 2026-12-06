@@ -1,5 +1,6 @@
 // Renders the real screens with real Arabic fonts and writes PNG snapshots.
 // Run with: flutter test --update-goldens test/screens_test.dart
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,8 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wasal_app/api/api_client.dart';
 import 'package:wasal_app/app_state.dart';
+import 'package:wasal_app/strings.dart';
 import 'package:wasal_app/main.dart';
 import 'package:wasal_app/models.dart';
+import 'package:wasal_app/upload_queue.dart';
 
 const _fontDir = '/usr/share/fonts/truetype/noto';
 const _iconFont = '/downloads/flutter-dev/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
@@ -57,7 +60,7 @@ class _DemoApi extends ApiClient {
   Future<Author> me() async => _me;
 
   @override
-  Future<PostPage> feed({String sort = 'top', int page = 1}) async => PostPage(
+  Future<PostPage> feed({String sort = 'top', int page = 1, bool fromCacheOnly = false}) async => PostPage(
         posts: [
           Post(
             id: 1,
@@ -94,6 +97,65 @@ class _DemoApi extends ApiClient {
   @override
   Future<PostPage> profilePosts(String username, {int page = 1}) => feed(page: page);
 
+  Map<String, dynamic> _groupRow(String name, String slug, int members, String privacy) => {
+        'id': slug.hashCode.abs(),
+        'name': name,
+        'slug': slug,
+        'description': 'جروب للكلام الحر عن $name',
+        'privacy': privacy,
+        'cover': null,
+        'owner': {'id': 3, 'name': 'أحمد علي', 'username': 'ahmed_ali', 'avatar': null},
+        'members': members,
+        'is_member': false,
+        'my_role': null,
+        'requested': false,
+        'created_at': DateTime.now().toIso8601String(),
+      };
+
+  @override
+  Future<({List<Map<String, dynamic>> mine, List<Map<String, dynamic>> discover})> groups({String q = ''}) async => (
+        mine: [_groupRow('نادي الكتاب', 'books', 42, 'public')],
+        discover: [_groupRow('عشاق العربيات', 'cars', 128, 'public'), _groupRow('شغل الحر', 'freelance', 64, 'private')],
+      );
+
+  @override
+  Future<({Map<String, dynamic> group, bool canSee, List<Post> posts, List<Author> members, List<Map<String, dynamic>> requests})> group(String slug) async => (
+        group: {
+          ..._groupRow(slug == 'books' ? 'نادي الكتاب' : 'عشاق العربيات', slug, 42, 'public'),
+          'is_member': true,
+          'my_role': 'member',
+        },
+        canSee: true,
+        posts: (await feed()).posts,
+        members: [_sara, _ali],
+        requests: [
+          {'id': 1, 'user': {'id': 2, 'name': 'سارة أحمد', 'username': 'sara_ahmed', 'avatar': null}, 'created_at': null},
+        ],
+      );
+
+  @override
+  @override
+  Future<List<Map<String, dynamic>>> callHistory({bool missedOnly = false}) async => [
+        {
+          'id': 3,
+          'kind': 'video',
+          'status': 'missed',
+          'outgoing': false,
+          'seconds': null,
+          'created_at': DateTime.now().subtract(const Duration(minutes: 12)).toIso8601String(),
+          'other': {'id': 2, 'name': 'سارة أحمد', 'username': 'sara_ahmed', 'avatar': null},
+        },
+        {
+          'id': 2,
+          'kind': 'audio',
+          'status': 'ended',
+          'outgoing': true,
+          'seconds': 183,
+          'created_at': DateTime.now().subtract(const Duration(hours: 3)).toIso8601String(),
+          'other': {'id': 3, 'name': 'علاء إسماعيل', 'username': 'alaa_ismail', 'avatar': null},
+        },
+      ];
+
   @override
   Future<List<Conversation>> conversations() async => [
         Conversation(
@@ -109,6 +171,15 @@ class _DemoApi extends ApiClient {
           at: DateTime.now().subtract(const Duration(hours: 1)),
         ),
       ];
+
+  @override
+  Future<({List<ChatMessage> rows, bool hasMore})> messagesPage(
+    String username, {
+    int after = 0,
+    int before = 0,
+    int limit = 30,
+  }) async =>
+      (rows: await messages(username, after: after), hasMore: false);
 
   @override
   Future<List<ChatMessage>> messages(String username, {int after = 0}) async => [
@@ -130,6 +201,12 @@ class _DemoApi extends ApiClient {
           body: 'تمام، هبص على التحديث وأقولك',
           mine: false,
           createdAt: DateTime.now().subtract(const Duration(minutes: 4)),
+        ),
+        ChatMessage(
+          id: 4,
+          body: '📞 مكالمة فيديو فايتة',
+          mine: true,
+          createdAt: DateTime.now().subtract(const Duration(minutes: 3)),
         ),
       ];
 
@@ -161,7 +238,7 @@ class _DemoApi extends ApiClient {
   Future<Post> post(int id) async => (await feed()).posts.first;
 
   @override
-  Future<List<Comment>> comments(int postId) async => [
+  Future<List<Comment>> comments(int postId, {String sort = 'oldest'}) async => [
         Comment(
           id: 1,
           postId: postId,
@@ -197,6 +274,58 @@ class _DemoApi extends ApiClient {
           createdAt: DateTime.now().subtract(const Duration(minutes: 3)),
         ),
       ];
+
+  @override
+  Future<List<StoryGroup>> stories() async => [
+        StoryGroup(
+          author: _me,
+          isMe: true,
+          stories: [
+            Story(
+              id: 11,
+              body: 'يوم طويل ورجعنا بنكتب كود',
+              createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+            ),
+            Story(
+              id: 12,
+              body: 'الستوري بتختفي لوحدها بعد ٢٤ ساعة',
+              createdAt: DateTime.now().subtract(const Duration(hours: 1)),
+            ),
+          ],
+        ),
+        StoryGroup(
+          author: _sara,
+          stories: [
+            Story(
+              id: 21,
+              body: 'قهوة الصبح ☕',
+              createdAt: DateTime.now().subtract(const Duration(minutes: 40)),
+            ),
+          ],
+        ),
+        StoryGroup(
+          author: _ali,
+          stories: [
+            Story(
+              id: 31,
+              body: 'الطريق للشغل زحمة النهاردة',
+              createdAt: DateTime.now().subtract(const Duration(minutes: 18)),
+            ),
+          ],
+        ),
+      ];
+
+  @override
+  Future<SettingsData> settings() async => SettingsData(
+        storyPrivacy: 'everyone',
+        messagePrivacy: 'followers',
+        presencePrivacy: 'everyone',
+        blocked: [_ali],
+        followers: [
+          FollowerRow(author: _sara, close: true, hidden: false),
+          FollowerRow(author: _ali, close: false, hidden: true),
+        ],
+      );
 
   @override
   Future<({int messages, int notifications})> counts() async => (messages: 2, notifications: 1);
@@ -265,6 +394,46 @@ void main() {
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/04-conversation.png'));
   });
 
+  testWidgets('calls history snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.call_outlined));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/12-calls.png'));
+  });
+
+  testWidgets('groups list snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.explore_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.groups_rounded));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/19-groups.png'));
+
+    await tester.tap(find.text('نادي الكتاب'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/20-group.png'));
+  });
+
+  testWidgets('new group sheet snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.explore_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.groups_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('جروب جديد'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/21-new-group.png'));
+  });
+
   testWidgets('alerts snapshot', (tester) async {
     final state = AppState(api: _DemoApi());
     await state.load();
@@ -293,6 +462,116 @@ void main() {
     await tester.tap(find.textContaining('أول بوست').first);
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/09-post.png'));
+  });
+
+  testWidgets('story rings snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/10-stories-bar.png'));
+
+    await tester.tap(find.text('sara_ahmed'));
+    // The viewer closes itself when the last story ends, so never settle here.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/11-story-viewer.png'));
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('settings snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الإعدادات'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/12-settings.png'));
+  });
+
+  testWidgets('story composer snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.text('ستوري جديد'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/13-story-compose.png'));
+  });
+
+  testWidgets('light theme feed snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await state.setThemeMode('light');
+    await _pumpApp(tester, state);
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/14-feed-light.png'));
+  });
+
+  testWidgets('light theme conversation snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await state.setThemeMode('light');
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سارة أحمد'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/15-conversation-light.png'));
+  });
+
+  testWidgets('typing folds the chat actions into send', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سارة أحمد'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'رسالة طويلة شوية عشان أشوف الخانة بتكبر إزاي وهي بتتكتب');
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/16-chat-typing.png'));
+  });
+
+  testWidgets('a background upload shows as a pending bar', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سارة أحمد'));
+    await tester.pumpAndSettle();
+    // One upload that never finishes, so the bar stays on screen.
+    UploadQueue.instance.add(
+      label: 'رسالة صوتية · بيرفع…',
+      run: () => Completer<void>().future,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/17-upload-bar.png'));
+    for (final task in UploadQueue.instance.tasks.toList()) {
+      UploadQueue.instance.dismiss(task);
+    }
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('share sheet snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(T(state.lang)('share')));
+    await tester.pumpAndSettle();
+
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/18-share-sheet.png'));
   });
 
   testWidgets('english login snapshot', (tester) async {
