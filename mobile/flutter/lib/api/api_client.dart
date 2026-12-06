@@ -678,6 +678,49 @@ class ApiClient {
     return (mine: rows('mine'), discover: rows('groups'));
   }
 
+  /// Pages: the brand and business pages the website has, for the phone.
+  Future<({List<Map<String, dynamic>> all, List<Map<String, dynamic>> mine, List<Map<String, dynamic>> owned})> pages({String q = '', String category = ''}) async {
+    final body = Map<String, dynamic>.from(await _get('/pages', query: {
+      if (q.trim().isNotEmpty) 'q': q.trim(),
+      if (category.isNotEmpty) 'category': category,
+    }) as Map);
+    List<Map<String, dynamic>> rows(String key) => ((body[key] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    return (all: rows('data'), mine: rows('mine'), owned: rows('owned'));
+  }
+
+  Future<Map<String, dynamic>> pageInfo(String slug) async {
+    final body = Map<String, dynamic>.from(await _get('/pages/$slug') as Map);
+    return Map<String, dynamic>.from(body['page'] as Map);
+  }
+
+  Future<PostPage> pagePosts(String slug, {int page = 1}) async {
+    final body = Map<String, dynamic>.from(await _get('/pages/$slug', query: {'page': '$page'}) as Map);
+    return PostPage(
+      posts: ((body['posts'] as List?) ?? const [])
+          .map((e) => Post.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      page: page,
+      hasMore: body['has_more'] == true,
+    );
+  }
+
+  /// Follow and unfollow are one button in the app, like the website's toggle.
+  Future<bool> togglePageFollow(String slug) async {
+    final body = Map<String, dynamic>.from(await _post('/pages/$slug/follow') as Map);
+    return body['following'] == true;
+  }
+
+  Future<Map<String, dynamic>> createPage({required String name, required String category, String about = ''}) async {
+    final body = Map<String, dynamic>.from(await _post('/pages', body: {
+      'name': name,
+      'category': category,
+      if (about.trim().isNotEmpty) 'about': about.trim(),
+    }) as Map);
+    return Map<String, dynamic>.from(body['page'] as Map);
+  }
+
   Future<({Map<String, dynamic> group, bool canSee, List<Post> posts, List<Author> members, List<Map<String, dynamic>> requests})> group(String slug) async {
     final body = Map<String, dynamic>.from(await _get('/groups/$slug') as Map);
     return (

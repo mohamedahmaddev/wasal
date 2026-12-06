@@ -118,6 +118,39 @@ class _DemoApi extends ApiClient {
         discover: [_groupRow('عشاق العربيات', 'cars', 128, 'public'), _groupRow('شغل الحر', 'freelance', 64, 'private')],
       );
 
+  Map<String, dynamic> _pageRow(String name, String slug, int followers, {bool following = false, bool mine = false}) => {
+        'id': slug.hashCode.abs(),
+        'name': name,
+        'slug': slug,
+        'category': 'business',
+        'about': 'صفحة تجريبية للاختبار',
+        'cover': null,
+        'owner': {'id': 1, 'name': 'محمد', 'username': 'mohamed', 'avatar': null},
+        'followers_count': followers,
+        'following': following,
+        'mine': mine,
+      };
+
+  @override
+  Future<({List<Map<String, dynamic>> all, List<Map<String, dynamic>> mine, List<Map<String, dynamic>> owned})> pages({String q = '', String category = ''}) async => (
+        all: [
+          _pageRow('مطعم النيل', 'nile', 240),
+          _pageRow('مكتبة القاهرة', 'cairo-books', 87, following: true),
+        ],
+        mine: [_pageRow('ورشة النجارة', 'workshop', 12, following: true, mine: true)],
+        owned: <Map<String, dynamic>>[],
+      );
+
+  @override
+  Future<Map<String, dynamic>> pageInfo(String slug) async =>
+      _pageRow('مطعم النيل', slug, 240, following: true);
+
+  @override
+  Future<PostPage> pagePosts(String slug, {int page = 1}) async => const PostPage(posts: []);
+
+  @override
+  Future<bool> togglePageFollow(String slug) async => true;
+
   @override
   Future<({Map<String, dynamic> group, bool canSee, List<Post> posts, List<Author> members, List<Map<String, dynamic>> requests})> group(String slug) async => (
         group: {
@@ -421,6 +454,22 @@ void main() {
     await tester.tap(find.text('نادي الكتاب'));
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/20-group.png'));
+  });
+
+  testWidgets('pages list and page snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.explore_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.storefront_rounded));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/22-pages.png'));
+
+    await tester.tap(find.text('مطعم النيل').first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/23-page.png'));
   });
 
   testWidgets('new group sheet snapshot', (tester) async {

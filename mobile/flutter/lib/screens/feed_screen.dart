@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 import '../widgets/story_bar.dart';
 import 'groups_screen.dart';
+import 'pages_screen.dart';
 import 'search_screen.dart';
 
 /// Scrollable, paginated list of posts. Owns loading, error and refresh state.
@@ -560,6 +561,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   icon: Icons.groups_rounded,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const GroupsScreen()),
+                  ),
+                ),
+                GlassIconButton(
+                  icon: Icons.storefront_rounded,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PagesScreen()),
                   ),
                 ),
                 GlassIconButton(
