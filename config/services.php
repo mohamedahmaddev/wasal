@@ -45,12 +45,17 @@ return [
 
 
     // Calling: STUN finds a direct path, TURN relays when a direct one is
-    // impossible (mobile networks, strict routers). Open Relay is free and needs
-    // no card; set TURN_* in the environment to use another provider.
+    // impossible (mobile networks, strict routers).
+    //
+    // TURN is deliberately empty by default. The old default pointed at
+    // Metered's Open Relay, which is gone: the hostname now resolves to a
+    // blackhole, so every call spent its ICE gathering time on a relay that
+    // could never answer. Set TURN_URLS/TURN_USERNAME/TURN_CREDENTIAL to a live
+    // provider (a free account anywhere) and relays start being offered again.
     'ice' => [
         'stun' => env('STUN_URLS', 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302'),
-        'turn_urls' => env('TURN_URLS', 'turn:openrelay.metered.ca:80,turn:openrelay.metered.ca:443,turn:openrelay.metered.ca:443?transport=tcp'),
-        'turn_username' => env('TURN_USERNAME', 'openrelayproject'),
-        'turn_credential' => env('TURN_CREDENTIAL', 'openrelayproject'),
+        'turn_urls' => env('TURN_URLS', ''),
+        'turn_username' => env('TURN_USERNAME', ''),
+        'turn_credential' => env('TURN_CREDENTIAL', ''),
     ],
 ];
