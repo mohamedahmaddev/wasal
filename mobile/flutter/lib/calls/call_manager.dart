@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../api/api_client.dart';
@@ -94,6 +95,28 @@ class CallManager extends ChangeNotifier {
   int _lastCandidateId = 0;
   bool _renderersReady = false;
   bool _busy = false;
+  static const MethodChannel _callService = MethodChannel('wasal/call_service');
+  bool _serviceOn = false;
+  bool _serviceVideo = false;
+
+  /// Android stops a background app from using the microphone unless a
+  /// foreground service of the matching type is running, so this follows the
+  /// call: started when it rings, stopped when it ends.
+  void _syncService() {
+    final on = hasCall;
+    if (on) {
+      if (!_serviceOn || _serviceVideo != isVideo) {
+        _serviceOn = true;
+        _serviceVideo = isVideo;
+        _callService
+            .invokeMethod('start', {'text': statusText, 'video': isVideo})
+            .catchError((_) => null);
+      }
+    } else if (_serviceOn) {
+      _serviceOn = false;
+      _callService.invokeMethod('stop').catchError((_) => null);
+    }
+  }
 
   int get callId => (call?['id'] as num?)?.toInt() ?? 0;
   bool get hasCall => phase != CallPhase.idle && phase != CallPhase.ended;
@@ -187,6 +210,7 @@ class CallManager extends ChangeNotifier {
         phase = CallPhase.active;
         _clock ??= Timer.periodic(const Duration(seconds: 1), (_) => notifyListeners());
         notifyListeners();
+        _syncService();
       } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
         reconnecting = true;
         notifyListeners();
@@ -211,6 +235,7 @@ class CallManager extends ChangeNotifier {
     error = null;
     phase = CallPhase.outgoing;
     notifyListeners();
+    _syncService();
 
     try {
       await _prepareRenderers();
@@ -479,6 +504,7 @@ class CallManager extends ChangeNotifier {
         }
       });
       notifyListeners();
+      _syncService();
     } catch (_) {
       // offline or signed out: keep quiet, the next tick tries again
     }
@@ -546,6 +572,7 @@ class CallManager extends ChangeNotifier {
     call = null;
     phase = CallPhase.idle;
     notifyListeners();
+    _syncService();
   }
 
   String _message(Object e) {
