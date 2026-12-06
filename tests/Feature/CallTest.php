@@ -229,4 +229,41 @@ class CallTest extends TestCase
         $this->withHeaders($this->bearer($callee))->getJson("/api/v1/calls/{$id}/ice?after={$last}")
             ->assertOk()->assertJsonCount(0, 'candidates');
     }
+
+    public function test_the_api_lists_my_call_history_with_both_directions(): void
+    {
+        $me = User::factory()->create();
+        $other = User::factory()->create();
+        $third = User::factory()->create();
+
+        Call::create([
+            'caller_id' => $me->id, 'callee_id' => $other->id, 'kind' => 'audio',
+            'status' => Call::STATUS_ENDED, 'offer' => [],
+            'answered_at' => now()->subMinutes(5), 'ended_at' => now()->subMinutes(2),
+        ]);
+        Call::create([
+            'caller_id' => $other->id, 'callee_id' => $me->id, 'kind' => 'video',
+            'status' => Call::STATUS_MISSED, 'offer' => [],
+        ]);
+        // Somebody else's call must never appear.
+        Call::create([
+            'caller_id' => $other->id, 'callee_id' => $third->id, 'kind' => 'audio',
+            'status' => Call::STATUS_ENDED, 'offer' => [],
+        ]);
+
+        $this->withHeaders($this->bearer($me))->getJson('/api/v1/calls')
+            ->assertOk()
+            ->assertJsonCount(2, 'calls')
+            ->assertJsonPath('calls.0.status', 'missed')
+            ->assertJsonPath('calls.0.outgoing', false)
+            ->assertJsonPath('calls.0.kind', 'video')
+            ->assertJsonPath('calls.1.outgoing', true)
+            ->assertJsonPath('calls.1.seconds', 180)
+            ->assertJsonPath('calls.1.other.username', $other->username);
+
+        $this->withHeaders($this->bearer($me))->getJson('/api/v1/calls?filter=missed')
+            ->assertOk()
+            ->assertJsonCount(1, 'calls')
+            ->assertJsonPath('calls.0.status', 'missed');
+    }
 }

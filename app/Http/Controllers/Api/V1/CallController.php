@@ -15,6 +15,44 @@ class CallController extends Controller
 {
     public function __construct(private readonly CallService $calls) {}
 
+    /** Call history for the phone: who rang whom, how it ended, how long it lasted. */
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $filter = $request->query('filter') === 'missed' ? 'missed' : 'all';
+
+        $rows = Call::with(['caller', 'callee'])
+            ->where(fn ($q) => $q->where('caller_id', $user->id)->orWhere('callee_id', $user->id))
+            ->when($filter === 'missed', fn ($q) => $q->where('callee_id', $user->id)->where('status', Call::STATUS_MISSED))
+            ->latest('id')
+            ->limit(60)
+            ->get()
+            ->map(function (Call $call) use ($user) {
+                $other = $call->caller_id === $user->id ? $call->callee : $call->caller;
+                $seconds = ($call->answered_at && $call->ended_at)
+                    ? max(0, (int) $call->answered_at->diffInSeconds($call->ended_at))
+                    : null;
+
+                return [
+                    'id' => $call->id,
+                    'kind' => $call->kind,
+                    'status' => $call->status,
+                    'outgoing' => $call->caller_id === $user->id,
+                    'seconds' => $seconds,
+                    'created_at' => $call->created_at?->toIso8601String(),
+                    'other' => [
+                        'id' => $other?->id,
+                        'name' => $other?->name,
+                        'username' => $other?->username,
+                        'avatar' => $other?->avatarUrl(),
+                    ],
+                ];
+            })
+            ->values();
+
+        return response()->json(['calls' => $rows]);
+    }
+
     public function start(Request $request): JsonResponse
     {
         $data = $request->validate([
