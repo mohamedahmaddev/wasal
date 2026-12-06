@@ -37,10 +37,10 @@
             </a>
             <div class="flex-1 min-w-0">
                 <a href="{{ route('profile.show', $other) }}" class="font-bold block truncate" style="color:var(--text)">{{ $other->name ?: $other->username }}</a>
-                <div class="text-xs {{ $bad ? '' : 'muted' }} flex items-center gap-1" style="{{ $bad ? 'color:#fb7185' : '' }}">
+                <div class="text-xs {{ $bad ? '' : 'muted' }} flex items-center gap-1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;{{ $bad ? 'color:#fb7185' : '' }}">
                     <x-icon :name="$mine ? 'send' : 'reply'" :size="13"/>
                     <span>{{ $label }}</span>
-                    <span class="muted">· {{ $call->created_at->diffForHumans() }}</span>
+                    <span class="muted">· {{ $call->created_at->diffForHumans(short: true) }}</span>
                 </div>
             </div>
             <button type="button" class="ab" data-call="audio" data-call-to="{{ $other->username }}" title="{{ __('مكالمة صوتية') }}" aria-label="{{ __('مكالمة صوتية') }}"><x-icon name="phone" :size="17"/></button>
