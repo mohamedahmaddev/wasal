@@ -1,6 +1,6 @@
 # سجل شيب منصة وصال (Wasal ship log)
 
-آخر تحديث: 2026-12-06 17:02 القاهرة. كل بند بيقول اشتغل على الويب ولا التطبيق ولا الاتنين.
+آخر تحديث: 2026-12-06 17:52 القاهرة. كل بند بيقول اشتغل على الويب ولا التطبيق ولا الاتنين.
 
 ## الحالة الحالية
 
@@ -32,6 +32,7 @@
 ### إصلاحات المكالمات (6 ديسمبر)
 - `c186254`: الـ SDP كان بيتقص من آخره لأن `TrimStrings` بيشيل المسافات من كل حقل؛ اتصلح بـ `trimStrings(except: ['offer.sdp','answer.sdp'])` في `bootstrap/app.php`. اختبارات `CallSdpTest` بتثبتها (وفشلت فعليًا قبل الإصلاح).
 - `c186254`: البث كان بيبعت المكالمة كاملة (offer + answer ≈ 10.2KB) وده فوق حد الـ socket فمكالمة الفيديو كانت بترجع 500 في answer/end. بقى البث يبعت الـ offer وقت الرنين، والمكالمة من غير offer وقت الرد، و{id,status,kind,تواريخ} وقت الإنهاء.
+- `d3cfc78` + `a1ba100`: خدمة أندرويد حقيقية للمكالمات (`CallForegroundService`, نوع microphone|camera) بتشتغل مع بداية الرنة/الاتصال وبتقف مع نهاية المكالمة، مع قناة `wasal/call_service` في MainActivity. الـ APK المنشور 98,999,823 بايت، sha256 `33f556b3…`. لسه محتاج تجربة على جهاز حقيقي بقفل شاشة قبل ما نقول إن مكالمة الشاشة المقفولة شغالة.
 - `4021383`: صلاحيات `FOREGROUND_SERVICE` و`FOREGROUND_SERVICE_MICROPHONE` و`FOREGROUND_SERVICE_CAMERA` في المانيفست (متأكدين منها بـ aapt2 على الـ APK المنشور). لسه محتاج foreground service فعلي عشان المكالمة تفضل شغالة والشاشة مقفولة.
 - TURN شغال في الإنتاج: الحساب على Metered (خطة مجانية 500MB/شهر، من غير كارت، منطقة Global)، والاعتماد محفوظ في الـ vault باسم "Metered TURN credential (wasal)". المتغيرات `TURN_URLS/TURN_USERNAME/TURN_CREDENTIAL` مضبوطة في بيئة Render للخدمة srv-dc8hav2jnfac73dt5v80.
   - `GET /api/v1/calls/ice` بقى بيرجّع `turn:global.relay.metered.ca:443` و`:80` و`:80?transport=tcp` مع الـ username، وكل الـ STUN القديم.
