@@ -397,4 +397,24 @@ class ApiGroupsTest extends TestCase
             ->deleteJson('/api/v1/groups/shut/members/'.$owner->username)->assertForbidden();
         $this->assertTrue($group->fresh()->isMember($owner));
     }
+
+    public function test_the_owner_uploads_a_cover_and_outsiders_cannot(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->group($owner, 'shut');
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $this->withHeaders($this->bearer($owner))
+            ->post('/api/v1/groups/shut/cover', ['image' => \Illuminate\Http\UploadedFile::fake()->image('cover.jpg', 1600, 900)], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('group.slug', 'shut');
+
+        $this->assertNotNull($group->fresh()->cover);
+
+        $this->withHeaders($this->bearer($member))
+            ->post('/api/v1/groups/shut/cover', ['image' => \Illuminate\Http\UploadedFile::fake()->image('cover.jpg', 1600, 900)], ['Accept' => 'application/json'])
+            ->assertForbidden();
+    }
 }

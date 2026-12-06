@@ -110,6 +110,7 @@ Route::prefix('v1')->group(function () {
         Route::put('groups/{group:slug}', [GroupController::class, 'update'])->middleware('throttle:20,1');
         Route::delete('groups/{group:slug}', [GroupController::class, 'destroy'])->middleware('throttle:20,1');
         Route::get('groups/{group:slug}/members', [GroupController::class, 'members'])->middleware('throttle:60,1');
+        Route::post('groups/{group:slug}/cover', [GroupController::class, 'cover'])->middleware('throttle:20,1');
         Route::post('groups/{group:slug}/invite', [GroupController::class, 'invite'])->middleware('throttle:20,1');
         Route::post('groups/{group:slug}/members/{username}/role', [GroupController::class, 'setRole'])->middleware('throttle:30,1');
         Route::delete('groups/{group:slug}/members/{username}', [GroupController::class, 'removeMember'])->middleware('throttle:30,1');

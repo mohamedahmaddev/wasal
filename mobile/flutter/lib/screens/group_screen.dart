@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -85,6 +86,45 @@ class _GroupScreenState extends State<GroupScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(t('edit'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: busy
+                    ? null
+                    : () async {
+                        final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 2000);
+                        if (picked == null) return;
+                        setSheet(() => busy = true);
+                        try {
+                          final updated = await api.uploadGroupCover(widget.slug, picked.path);
+                          if (!ctx.mounted) return;
+                          setSheet(() => busy = false);
+                          setState(() => _group = updated);
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('changeCover'))));
+                        } catch (e) {
+                          if (!ctx.mounted) return;
+                          setSheet(() => busy = false);
+                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                        }
+                      },
+                child: Container(
+                  height: 90,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    color: Theme.of(ctx).colorScheme.primary.withValues(alpha: 0.10),
+                    image: (group['cover'] as String?) == null
+                        ? null
+                        : DecorationImage(image: NetworkImage('${group['cover']}'), fit: BoxFit.cover),
+                  ),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(999)),
+                      child: Text(t('changeCover'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 14),
               TextField(
                 controller: name,

@@ -157,6 +157,23 @@ class GroupController extends Controller
         return response()->json(['deleted' => true]);
     }
 
+    /** The owner swaps the group's 16:9 cover band, the same crop the website stores. */
+    public function cover(Request $request, Group $group): JsonResponse
+    {
+        abort_unless($group->isOwner($request->user()), 403, __('الجروب ده مش بتاعك.'));
+
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:12288'],
+        ], [], ['image' => __('صورة الغلاف')]);
+
+        $media = app(\App\Services\MediaService::class);
+        $old = $group->cover;
+        $group->forceFill(['cover' => $media->store($request->file('image'), 'covers', \App\Services\MediaService::COVER_RATIO)])->save();
+        $media->delete($old);
+
+        return response()->json(['group' => self::group($group->fresh('owner'), $request->user())]);
+    }
+
     /** Everyone in the group, owners first, with the role each one holds. */
     public function members(Request $request, Group $group): JsonResponse
     {

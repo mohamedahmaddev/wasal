@@ -794,6 +794,12 @@ class ApiClient {
     await _delete('/groups/$slug');
   }
 
+  /// The owner swaps the group cover from the phone; the server crops it to the 16:9 band.
+  Future<Map<String, dynamic>> uploadGroupCover(String slug, String filePath) async {
+    final res = Map<String, dynamic>.from(await _multipart('/groups/$slug/cover', const {}, filePath: filePath) as Map);
+    return Map<String, dynamic>.from(res['group'] as Map);
+  }
+
   /// Who is in the group, with the role each one holds and whether I can manage them.
   Future<({List<Map<String, dynamic>> members, bool canManage, bool isOwner})> groupMembers(String slug) async {
     final body = Map<String, dynamic>.from(await _get('/groups/$slug/members') as Map);
