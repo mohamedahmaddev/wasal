@@ -194,7 +194,7 @@ class AppAlert {
 }
 
 class Conversation {
-  Conversation({required this.partner, this.snippet, this.mine = false, this.at, this.unread = 0, this.online = false, this.presence});
+  Conversation({required this.partner, this.snippet, this.mine = false, this.at, this.unread = 0, this.online = false, this.presence, this.muted = false});
 
   final Author partner;
   final bool online;
@@ -203,6 +203,7 @@ class Conversation {
   final bool mine;
   final DateTime? at;
   final int unread;
+  final bool muted;
 
   factory Conversation.fromJson(Map<String, dynamic> j) {
     final last = j['last'] is Map ? Map<String, dynamic>.from(j['last'] as Map) : null;
@@ -214,6 +215,7 @@ class Conversation {
       mine: last?['mine'] == true,
       at: last == null ? null : _date(last['at']),
       unread: _int(j['unread']) ?? 0,
+      muted: j['muted'] == true,
     );
   }
 }

@@ -27,7 +27,9 @@ class ChatMuteTest extends TestCase
         Message::create(['sender_id' => $you->id, 'receiver_id' => $me->id, 'body' => 'hi']);
         $h = $this->headers($me);
 
+        $this->withHeaders($h)->getJson('/api/v1/chats/'.$you->username.'/mute')->assertJsonPath('muted', false);
         $this->withHeaders($h)->putJson('/api/v1/chats/'.$you->username.'/mute')->assertOk()->assertJsonPath('muted', true);
+        $this->withHeaders($h)->getJson('/api/v1/chats/'.$you->username.'/mute')->assertJsonPath('muted', true);
         $this->withHeaders($h)->getJson('/api/v1/chats')->assertJsonPath('data.0.muted', true);
         $this->assertSame(1, ChatMute::count());
 

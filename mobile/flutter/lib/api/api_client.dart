@@ -603,6 +603,19 @@ class ApiClient {
     await _put('/highlights/$id/cover', body: {'story_id': storyId});
   }
 
+  Future<bool> chatMuted(String username) async {
+    final body = Map<String, dynamic>.from(await _get('/chats/$username/mute') as Map);
+    return body['muted'] == true;
+  }
+
+  Future<void> setChatMuted(String username, bool muted) async {
+    if (muted) {
+      await _put('/chats/$username/mute');
+    } else {
+      await _delete('/chats/$username/mute');
+    }
+  }
+
   /// The unsent post, shared with the website. Null when there is none.
   Future<String?> postDraft() async {
     final body = Map<String, dynamic>.from(await _get('/drafts/post') as Map);

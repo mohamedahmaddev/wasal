@@ -10,6 +10,11 @@ use Illuminate\Http\Request;
 /** Mute or unmute one conversation. The website and the app both call this. */
 class ChatMuteController extends Controller
 {
+    public function state(Request $request, User $user): JsonResponse
+    {
+        return response()->json(['muted' => ChatMute::has($request->user(), $user)]);
+    }
+
     public function mute(Request $request, User $user): JsonResponse
     {
         $me = $request->user();

@@ -37,6 +37,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scroll = ScrollController();
   final List<ChatMessage> _messages = [];
   Timer? _poll;
+  bool _muted = false;
   Timer? _presenceTimer;
   DateTime _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
   AudioRecorder? _recorder;
@@ -74,12 +75,35 @@ class _ChatScreenState extends State<ChatScreen> {
     _started = true;
     _load();
     _loadPresence();
+    _loadMuted();
     _scroll.addListener(_maybeLoadOlder);
     _mentionFinder = MentionFinder(AppScope.of(context).api)..onChanged = () {
       if (mounted) setState(() {});
     };
     _poll = Timer.periodic(const Duration(seconds: 5), (_) => _pollNew());
     _presenceTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadPresence());
+  }
+
+  Future<void> _loadMuted() async {
+    try {
+      final muted = await AppScope.of(context).api.chatMuted(widget.partner.username);
+      if (mounted) setState(() => _muted = muted);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleMute() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+    final next = !_muted;
+    setState(() => _muted = next);
+    try {
+      await state.api.setChatMuted(widget.partner.username, next);
+      messenger.showSnackBar(SnackBar(content: Text(next ? t('chatMuted') : t('chatUnmuted'))));
+    } catch (e) {
+      if (mounted) setState(() => _muted = !next);
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 
   @override
@@ -770,6 +794,11 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         actions: [
+          IconButton(
+            tooltip: t('muteChat'),
+            icon: Icon(_muted ? Icons.notifications_off_rounded : Icons.notifications_none_rounded),
+            onPressed: _toggleMute,
+          ),
           IconButton(
             tooltip: T(AppScope.of(context).lang)('searchChat'),
             icon: const Icon(Icons.search_rounded),

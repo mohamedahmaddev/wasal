@@ -111,6 +111,7 @@ Route::prefix('v1')->group(function () {
         Route::get('notifications', [InboxController::class, 'notifications']);
         Route::post('notifications/read', [InboxController::class, 'readAllNotifications']);
         Route::get('chats', [InboxController::class, 'conversations']);
+        Route::get('chats/{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'state']);
         Route::put('chats/{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'mute']);
         Route::delete('chats/{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'unmute']);
         Route::get('chats/{user:username}/search', [InboxController::class, 'search'])->middleware('throttle:60,1');

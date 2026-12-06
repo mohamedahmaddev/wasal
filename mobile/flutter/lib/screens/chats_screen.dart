@@ -139,6 +139,11 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                                   ),
                                             ),
                                           ),
+                                          if (c.muted)
+                                            Padding(
+                                              padding: const EdgeInsetsDirectional.only(start: 6),
+                                              child: Icon(Icons.notifications_off_outlined, size: 15, color: scheme.onSurface.withValues(alpha: 0.45)),
+                                            ),
                                           if (c.unread > 0)
                                             Container(
                                               margin: const EdgeInsetsDirectional.only(start: 8),
