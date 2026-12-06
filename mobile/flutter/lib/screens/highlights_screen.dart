@@ -39,6 +39,7 @@ class HighlightsRow extends StatelessWidget {
             _Pin(
               label: highlight.title,
               onTap: () => onOpen(highlight),
+              onLongPress: isMe ? () => _pickCover(context, highlight) : null,
               child: highlight.cover == null || highlight.cover!.isEmpty
                   ? const DecoratedBox(
                       decoration: BoxDecoration(gradient: WasalGradients.brand),
@@ -52,11 +53,74 @@ class HighlightsRow extends StatelessWidget {
   }
 }
 
+/// Long-press on my own pin: choose which of its stories is the cover.
+Future<void> _pickCover(BuildContext context, Highlight highlight) async {
+  final app = AppScope.of(context);
+  final t = T(app.lang);
+  final messenger = ScaffoldMessenger.of(context);
+  StoryGroup group;
+  try {
+    group = await app.api.highlight(highlight.id);
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('$e')));
+    return;
+  }
+  if (!context.mounted) return;
+  final picked = await showModalBottomSheet<int>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('pickCover'), style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 110,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final story in group.stories)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InkWell(
+                        onTap: () => Navigator.of(ctx).pop(story.id),
+                        child: AspectRatio(
+                          aspectRatio: 9 / 14,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: story.image == null || story.image!.isEmpty
+                                ? const DecoratedBox(decoration: BoxDecoration(gradient: WasalGradients.brand))
+                                : Image.network(story.image!, fit: BoxFit.cover),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (picked == null) return;
+  try {
+    await app.api.setHighlightCover(highlight.id, picked);
+    messenger.showSnackBar(SnackBar(content: Text(t('coverChanged'))));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('$e')));
+  }
+}
+
 class _Pin extends StatelessWidget {
-  const _Pin({required this.label, required this.onTap, required this.child});
+  const _Pin({required this.label, required this.onTap, required this.child, this.onLongPress});
 
   final String label;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final Widget child;
 
   @override
@@ -66,6 +130,7 @@ class _Pin extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(40),
         child: SizedBox(
           width: 74,

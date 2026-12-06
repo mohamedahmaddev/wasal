@@ -599,6 +599,10 @@ class ApiClient {
     return Highlight.fromJson(Map<String, dynamic>.from(body['highlight'] as Map));
   }
 
+  Future<void> setHighlightCover(int id, int storyId) async {
+    await _put('/highlights/$id/cover', body: {'story_id': storyId});
+  }
+
   Future<void> deleteHighlight(int id) async {
     await _delete('/highlights/$id');
   }
