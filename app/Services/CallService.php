@@ -231,7 +231,20 @@ class CallService
 
     private function signal(int $toUserId, string $type, Call $call): void
     {
-        CallSignal::dispatch($toUserId, $type, ['call' => $call->toPayload()]);
+        // Reverb drops events over 10 KB, and a video call carrying both SDPs
+        // lands just over it, which made every video answer and end a 500. Send
+        // only what the other side needs: the offer while ringing, the answer
+        // once it is answered, and a bare status nudge for the end. Everything
+        // else is read from the call itself.
+        $payload = $call->toPayload();
+
+        if ($type === 'answered') {
+            unset($payload['offer']);
+        } elseif (! in_array($type, ['incoming'], true)) {
+            $payload = array_intersect_key($payload, array_flip(['id', 'status', 'kind', 'caller_id', 'callee_id', 'answered_at', 'ended_at', 'created_at']));
+        }
+
+        CallSignal::dispatch($toUserId, $type, ['call' => $payload]);
     }
 
     /** A line in the chat saying a call happened: missed, declined or how long it lasted. */

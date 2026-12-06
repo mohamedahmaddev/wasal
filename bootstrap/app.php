@@ -27,6 +27,14 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':global',
         ]);
 
+        // SDP is whitespace-significant: Chrome rejects a session description
+        // that lost its trailing CRLF. Laravel trims every string by default,
+        // which silently shortened every offer and answer by two characters.
+        $middleware->trimStrings(except: [
+            'offer.sdp',
+            'answer.sdp',
+        ]);
+
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'api.token' => \App\Http\Middleware\ApiTokenAuth::class,
