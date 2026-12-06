@@ -198,4 +198,23 @@ class ApiPagesTest extends TestCase
         $this->assertDatabaseMissing('posts', ['page_id' => $page->id]);
         $this->assertDatabaseMissing('page_followers', ['page_id' => $page->id]);
     }
+
+    public function test_the_owner_uploads_a_cover_and_outsiders_cannot(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+        $page = $this->makePage($owner);
+
+        $this->withHeaders($this->headers($owner))
+            ->post('/api/v1/pages/'.$page->slug.'/cover', ['image' => \Illuminate\Http\UploadedFile::fake()->image('cover.jpg', 1600, 900)], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('page.slug', $page->slug);
+
+        $this->assertNotNull($page->fresh()->cover);
+
+        $this->withHeaders($this->headers($stranger))
+            ->post('/api/v1/pages/'.$page->slug.'/cover', ['image' => \Illuminate\Http\UploadedFile::fake()->image('cover.jpg', 1600, 900)], ['Accept' => 'application/json'])
+            ->assertForbidden();
+    }
 }

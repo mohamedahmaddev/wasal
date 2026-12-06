@@ -92,6 +92,26 @@ class PageController extends Controller
         return response()->json(['page' => self::page($page->fresh()->loadCount('followers'), $me)]);
     }
 
+    /** The owner swaps the page's 16:9 cover band, the same crop the website stores. */
+    public function cover(Request $request, string $slug): JsonResponse
+    {
+        $me = $request->user();
+        $page = Page::where('slug', $slug)->firstOrFail();
+
+        abort_unless($page->isOwner($me), 403, __('الصفحة دي مش بتاعتك.'));
+
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:12288'],
+        ], [], ['image' => __('صورة الغلاف')]);
+
+        $media = app(\App\Services\MediaService::class);
+        $old = $page->cover;
+        $page->forceFill(['cover' => $media->store($request->file('image'), 'covers', \App\Services\MediaService::COVER_RATIO)])->save();
+        $media->delete($old);
+
+        return response()->json(['page' => self::page($page->fresh()->loadCount('followers'), $me)]);
+    }
+
     /** Deleting a page takes its posts with it, exactly like the website. */
     public function destroy(Request $request, string $slug): JsonResponse
     {

@@ -794,6 +794,12 @@ class ApiClient {
     await _delete('/groups/$slug');
   }
 
+  /// The owner swaps the page cover from the phone; the server crops it to the 16:9 band.
+  Future<Map<String, dynamic>> uploadPageCover(String slug, String filePath) async {
+    final res = Map<String, dynamic>.from(await _multipart('/pages/$slug/cover', const {}, filePath: filePath) as Map);
+    return Map<String, dynamic>.from(res['page'] as Map);
+  }
+
   /// The owner swaps the group cover from the phone; the server crops it to the 16:9 band.
   Future<Map<String, dynamic>> uploadGroupCover(String slug, String filePath) async {
     final res = Map<String, dynamic>.from(await _multipart('/groups/$slug/cover', const {}, filePath: filePath) as Map);
