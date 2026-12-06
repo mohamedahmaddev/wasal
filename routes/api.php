@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\GroupController;
 use App\Http\Controllers\Api\V1\InboxController;
+use App\Http\Controllers\Api\V1\PageController;
 use App\Http\Controllers\Api\V1\SettingsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +42,10 @@ Route::prefix('v1')->group(function () {
         Route::post('posts/{post}/like', [ContentController::class, 'like'])->whereNumber('post');
         Route::post('posts/{post}/save', [ContentController::class, 'toggleSave'])->whereNumber('post');
         Route::get('saved', [ContentController::class, 'saved']);
+        Route::get('pages', [PageController::class, 'index']);
+        Route::post('pages', [PageController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('pages/{slug}', [PageController::class, 'show']);
+        Route::post('pages/{slug}/follow', [PageController::class, 'follow'])->middleware('throttle:60,1');
         Route::get('search', [ContentController::class, 'search']);
         Route::post('me/update', [ContentController::class, 'updateMe'])->middleware('throttle:20,1');
         Route::put('posts/{post}', [ContentController::class, 'update'])->whereNumber('post')->middleware('throttle:20,1');

@@ -32,6 +32,21 @@ class Page extends Model
         return $this->hasMany(Post::class)->latest();
     }
 
+    /** A slug nobody else has: the website and the app both make pages this way. */
+    public static function uniqueSlug(string $name): string
+    {
+        $base = \Illuminate\Support\Str::slug($name);
+        $base = $base === '' ? 'page-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(6)) : $base;
+
+        $slug = $base;
+        $i = 2;
+        while (self::where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$i++;
+        }
+
+        return $slug;
+    }
+
     public function coverUrl(): ?string
     {
         return $this->cover ? \App\Services\MediaService::urlFor($this->cover) : null;

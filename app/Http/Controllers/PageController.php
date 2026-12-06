@@ -60,7 +60,7 @@ class PageController extends Controller
 
         $page = Page::create([
             'name' => $data['name'],
-            'slug' => $this->slugFor($data['name']),
+            'slug' => Page::uniqueSlug($data['name']),
             'category' => $data['category'],
             'about' => $data['about'] ?? null,
             'owner_id' => $request->user()->id,
