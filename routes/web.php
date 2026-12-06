@@ -113,6 +113,7 @@ Route::middleware('auth')->group(function () {
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
     Route::get('chat/unread', fn (\Illuminate\Http\Request $r) => response()->json(['count' => app(\App\Repositories\Contracts\MessageRepositoryInterface::class)->unreadCountFor($r->user()), 'notifications' => $r->user()->unreadNotifications()->count()]))->name('chat.unread')->middleware('throttle:60,1');
     Route::get('chat/@{user:username}', [ChatController::class, 'show'])->name('chat.show');
+    Route::get('chat/@{user:username}/search', [ChatController::class, 'search'])->name('chat.search')->middleware('throttle:60,1');
     Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages')->middleware('throttle:60,1');
     Route::post('chat/@{user:username}/messages/delete', [ChatController::class, 'destroyMany'])->name('chat.delete')->middleware('throttle:30,1');
     Route::put('chat/@{user:username}/messages/{message}', [ChatController::class, 'update'])->whereNumber('message')->name('chat.update')->middleware('throttle:30,1');

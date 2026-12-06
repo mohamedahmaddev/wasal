@@ -103,6 +103,31 @@ class InboxController extends Controller
         ])->values()]);
     }
 
+    /** Search inside one conversation: the same results the website shows. */
+    public function search(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 404);
+        abort_if(! $me->canMessage($user) && ! $this->messages->hasConversation($me, $user), 403);
+
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['query' => $q, 'data' => []]);
+        }
+
+        $rows = $this->messages->search($me, $user, $q);
+
+        return response()->json([
+            'query' => $q,
+            'data' => $rows->map(fn ($message) => [
+                'id' => $message->id,
+                'body' => \Illuminate\Support\Str::limit($message->snippet(), 160),
+                'mine' => $message->sender_id === $me->id,
+                'at' => $message->created_at?->toIso8601String(),
+            ])->values(),
+        ]);
+    }
+
     public function messages(Request $request, User $user): JsonResponse
     {
         $me = $request->user();

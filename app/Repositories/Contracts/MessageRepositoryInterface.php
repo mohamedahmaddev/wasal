@@ -19,6 +19,9 @@ interface MessageRepositoryInterface
 
     public function changedSince(User $a, User $b, int $uptoId, \Carbon\CarbonInterface $since): Collection;
 
+    /** Messages in this one conversation whose text contains $q, newest first. */
+    public function search(User $a, User $b, string $q, int $limit = 40): Collection;
+
     public function hasConversation(User $a, User $b): bool;
 
     public function lastBetween(User $a, User $b): ?Message;

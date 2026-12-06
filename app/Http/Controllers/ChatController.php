@@ -118,6 +118,30 @@ class ChatController extends Controller
     }
 
     /** Edit the text of one of my own messages. The other side gets the change live and sees "edited". */
+    /** Search inside this one conversation, for the little search box on top. */
+    public function search(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 404);
+
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['query' => $q, 'results' => []]);
+        }
+
+        $rows = $this->messages->search($me, $user, $q);
+
+        return response()->json([
+            'query' => $q,
+            'results' => $rows->map(fn (Message $message) => [
+                'id' => $message->id,
+                'body' => \Illuminate\Support\Str::limit($message->snippet(), 160),
+                'mine' => $message->sender_id === $me->id,
+                'at' => $message->created_at?->diffForHumans(),
+            ])->values(),
+        ]);
+    }
+
     public function update(Request $request, User $user, Message $message): JsonResponse
     {
         $me = $request->user();

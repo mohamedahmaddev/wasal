@@ -59,6 +59,23 @@ class MessageRepository implements MessageRepositoryInterface
             ->where('id', '<=', $uptoId)->where('updated_at', '>=', $since)->oldest('id')->get();
     }
 
+    public function search(User $a, User $b, string $q, int $limit = 40): Collection
+    {
+        // Wildcards inside the search text are treated as spaces: a person
+        // typing % should search for it, not match the whole conversation.
+        $needle = trim(str_replace(['%', '_'], ' ', $q));
+
+        if ($needle === '') {
+            return collect();
+        }
+
+        return $this->between($a, $b)
+            ->whereLike('body', '%'.$needle.'%')
+            ->latest('id')
+            ->limit($limit)
+            ->get();
+    }
+
     public function hasConversation(User $a, User $b): bool
     {
         return Message::where(fn ($q) => $q->where('sender_id', $a->id)->where('receiver_id', $b->id))

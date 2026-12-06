@@ -15,6 +15,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../upload_queue.dart';
+import 'chat_search_screen.dart';
 import 'image_viewer_screen.dart';
 import '../widgets/common.dart';
 import '../widgets/mentions.dart';
@@ -769,6 +770,13 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         actions: [
+          IconButton(
+            tooltip: T(AppScope.of(context).lang)('searchChat'),
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => ChatSearchScreen(partner: widget.partner)),
+            ),
+          ),
           IconButton(
             tooltip: 'مكالمة صوتية',
             icon: const Icon(Icons.call_rounded),

@@ -18,7 +18,16 @@
         <div class="flex items-center gap-1 ms-auto">
             <button type="button" class="ib" data-call="audio" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة صوتية') }}" aria-label="{{ __('مكالمة صوتية') }}"><x-icon name="phone" :size="20"/></button>
             <button type="button" class="ib" data-call="video" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة فيديو') }}" aria-label="{{ __('مكالمة فيديو') }}"><x-icon name="video" :size="20"/></button>
+            <button type="button" class="ib" id="search-btn" title="{{ __('دوّر في المحادثة') }}" aria-label="{{ __('دوّر في المحادثة') }}"><x-icon name="search" :size="20"/></button>
         </div>
+    </div>
+
+    <div id="search-panel" class="hidden p-3" style="border-bottom:1px solid var(--line)">
+        <div class="flex items-center gap-2">
+            <input id="search-input" autocomplete="off" class="flex-1" style="border-radius:999px" placeholder="{{ __('دوّر في المحادثة...') }}" aria-label="{{ __('دوّر في المحادثة') }}">
+            <button id="search-close" type="button" class="ib" style="width:36px;height:36px" title="{{ __('إغلاق') }}"><x-icon name="x" :size="16"/></button>
+        </div>
+        <div id="search-results" class="mt-2 space-y-1" style="max-height:38vh;overflow-y:auto"></div>
     </div>
 
     <div id="sel-bar">
@@ -1045,4 +1054,105 @@ else document.addEventListener('DOMContentLoaded', startTyping);
 @endonce
 
 
+@endpush
+
+{{-- Searching inside one conversation: the box on top asks the server for the
+     messages that match, and tapping a result jumps to it in the thread. --}}
+@push('scripts')
+<script>
+(function () {
+    const btn = document.getElementById('search-btn');
+    const panel = document.getElementById('search-panel');
+    const input = document.getElementById('search-input');
+    const results = document.getElementById('search-results');
+    const close = document.getElementById('search-close');
+    if (!btn || !panel || !input || !results) return;
+
+    const URL = @json(route('chat.search', $partner));
+    const T = {
+        empty: @json(__('مفيش رسايل فيها الكلمة دي.')),
+        short: @json(__('اكتب حرفين على الأقل.')),
+        older: @json(__('الرسالة دي أقدم من اللي محمّل على الشاشة دلوقتي.')),
+        failed: @json(__('البحث اتعطل، جرب تاني.')),
+        you: @json(__('أنت')),
+    };
+
+    let timer = null;
+    let seq = 0;
+
+    function note(text) {
+        results.innerHTML = '';
+        const div = document.createElement('div');
+        div.className = 'text-xs muted';
+        div.style.padding = '6px 4px';
+        div.textContent = text;
+        results.appendChild(div);
+    }
+
+    function render(rows) {
+        results.innerHTML = '';
+        rows.forEach(function (row) {
+            const hit = document.createElement('button');
+            hit.type = 'button';
+            hit.dataset.hit = row.id;
+            hit.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;text-align:start;padding:8px 10px;border-radius:12px;background:var(--soft)';
+
+            const body = document.createElement('span');
+            body.className = 'text-sm';
+            body.style.wordBreak = 'break-word';
+            body.textContent = row.body;
+
+            const meta = document.createElement('span');
+            meta.className = 'text-[10px] muted';
+            meta.textContent = (row.mine ? T.you + ' · ' : '') + (row.at || '');
+
+            hit.appendChild(body);
+            hit.appendChild(meta);
+            results.appendChild(hit);
+        });
+    }
+
+    input.addEventListener('input', function () {
+        const q = input.value.trim();
+        clearTimeout(timer);
+        if (q.length < 2) {
+            if (q) note(T.short); else results.innerHTML = '';
+            return;
+        }
+        const mine = ++seq;
+        timer = setTimeout(function () {
+            fetch(URL + '?q=' + encodeURIComponent(q), {headers: {'Accept': 'application/json'}})
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (mine !== seq) return;             // a newer keystroke won
+                    const rows = data.results || [];
+                    if (!rows.length) note(T.empty); else render(rows);
+                })
+                .catch(function () { if (mine === seq) note(T.failed); });
+        }, 300);
+    });
+
+    results.addEventListener('click', function (e) {
+        const hit = e.target.closest('[data-hit]');
+        if (!hit) return;
+        const row = document.querySelector('[data-msg-id="' + hit.dataset.hit + '"]');
+        if (!row) { note(T.older); return; }
+
+        row.scrollIntoView({behavior: 'smooth', block: 'center'});
+        const before = row.style.boxShadow;
+        row.style.boxShadow = '0 0 0 2px var(--ga)';
+        setTimeout(function () { row.style.boxShadow = before; }, 1600);
+
+        toggle(false);
+    });
+
+    function toggle(show) {
+        panel.classList.toggle('hidden', !show);
+        if (show) { input.focus(); } else { input.value = ''; results.innerHTML = ''; }
+    }
+
+    btn.addEventListener('click', function () { toggle(panel.classList.contains('hidden')); });
+    close.addEventListener('click', function () { toggle(false); });
+})();
+</script>
 @endpush

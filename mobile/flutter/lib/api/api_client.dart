@@ -449,6 +449,22 @@ class ApiClient {
   Future<List<ChatMessage>> messages(String username, {int after = 0}) async =>
       (await messagesPage(username, after: after)).rows;
 
+  /// Messages in this one conversation whose text contains [q], newest first.
+  Future<List<({int id, String body, bool mine, String at})>> searchChat(String username, String q) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/chats/$username/search', query: {'q': q}) as Map,
+    );
+    return ((body['data'] as List?) ?? const []).map((e) {
+      final row = Map<String, dynamic>.from(e as Map);
+      return (
+        id: (row['id'] as num?)?.toInt() ?? 0,
+        body: (row['body'] as String?) ?? '',
+        mine: row['mine'] == true,
+        at: (row['at'] as String?) ?? '',
+      );
+    }).toList();
+  }
+
   /// One page of a conversation: the newest [limit] messages unless [after] or
   /// [before] is given. [hasMore] says whether older messages are waiting.
   Future<({List<ChatMessage> rows, bool hasMore})> messagesPage(
