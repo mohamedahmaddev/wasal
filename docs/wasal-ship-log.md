@@ -91,3 +91,11 @@
 - البحث محصور في محادثة واحدة، حرفين على الأقل، والـ `%` و `_` بتتحول لمسافات قبل الـ LIKE.
 - 6 اختبارات في `tests/Feature/ChatSearchTest.php`.
 - APK: `public/download/wasal-flutter.apk`، 99,098,359 بايت، sha256 `da21eccdef7c95c1`.
+
+## `f1cc8d6` — اختيار غلاف الهايلايت (ويب + تطبيق)
+
+- migration: `cover_story_id` على `story_highlights` (بيرجع لأحدث ستوري لو مفيش اختيار أو الستوري اتمسحت).
+- ويب: زر ✓ على كل ستوري في صفحة الهايلايت للمالك، `POST /highlights/{id}/cover`.
+- تطبيق: ضغطة طويلة على الهايلايت بتاعي بتفتح اختيار الغلاف، `PUT /api/v1/highlights/{id}/cover`.
+- 4 اختبارات في `tests/Feature/HighlightCoverTest.php`.
+- APK: sha256 `ee19a72c79e19cbc`.
