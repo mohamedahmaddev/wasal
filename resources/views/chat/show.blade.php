@@ -62,6 +62,7 @@
 (function () {
     const box = document.getElementById('messages');
     const url = @json(route('chat.messages', $partner));
+    window.wasalChatPartner = @json($partner->username);   // lets the call-log lines offer a redial
     const meId = @json(auth()->id());
 
     let lastId = 0;                  // set from the markup once the page is parsed

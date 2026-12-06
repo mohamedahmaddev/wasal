@@ -582,6 +582,47 @@
             }).catch(function () {});
     }
 
+    /* A call-log line in the chat ("📞 مكالمة صوتية · 02:31") gets a redial button.
+       Only on a chat page, and only once per bubble. */
+    function decorateCallLogs() {
+        const partner = window.wasalChatPartner;
+        if (! partner) return;
+        document.querySelectorAll('[data-bubble]').forEach(function (b) {
+            if (b.querySelector('[data-call-back]')) return;
+            const textEl = b.querySelector('div.whitespace-pre-line');
+            if (! textEl) return;
+            const text = (textEl.textContent || '').trim();
+            if (text.indexOf('📞') !== 0) return;
+            const kind = text.indexOf('فيديو') > -1 ? 'video' : 'audio';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('data-call', kind);
+            btn.setAttribute('data-call-to', partner);
+            btn.setAttribute('data-call-back', '1');
+            btn.className = 'ab';
+            btn.style.cssText = 'margin-top:6px;font-size:11px;padding:3px 10px';
+            btn.textContent = kind === 'video' ? 'اتصل تاني · فيديو' : 'اتصل تاني';
+            // The bubble itself opens reactions when tapped; the button must not.
+            btn.addEventListener('click', function (e) { e.stopPropagation(); });
+            b.appendChild(btn);
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', decorateCallLogs);
+    else decorateCallLogs();
+    // The chat page sets the partner in its own inline script, which can run
+    // after this file: try again once the page has fully loaded.
+    window.addEventListener('load', decorateCallLogs);
+    setTimeout(decorateCallLogs, 900);
+    document.addEventListener('wasal:messages', decorateCallLogs);
+    if (window.MutationObserver) {
+        let queued = false;
+        new MutationObserver(function () {
+            if (queued) return;
+            queued = true;
+            setTimeout(function () { queued = false; decorateCallLogs(); }, 300);
+        }).observe(document.body, {childList: true, subtree: true});
+    }
+
     /* Polling fallback: the websocket is a bonus, not a requirement. Free hosting drops
        sockets, phones sleep them, so the page also asks the server on its own. */
     let lastCand = 0, lastCallId = null, lastStatus = null, polling = false;
