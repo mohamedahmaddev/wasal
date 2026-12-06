@@ -285,4 +285,42 @@ class CallTest extends TestCase
         $this->assertSame(1, $callee->unreadNotifications()->count());
         $this->assertStringContainsString('محمد', (string) $callee->notifications()->first()->data['message']);
     }
+
+    public function test_ringing_someone_who_is_already_in_a_call_says_busy(): void
+    {
+        Event::fake([CallSignal::class]);
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+        $third = User::factory()->create();
+
+        // Callee is on a call with somebody else right now.
+        Call::create([
+            'caller_id' => $callee->id, 'callee_id' => $third->id, 'kind' => 'audio',
+            'status' => Call::STATUS_ACCEPTED, 'offer' => [], 'answer' => [], 'answered_at' => now(),
+        ]);
+
+        $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']])
+            ->assertStatus(409);
+
+        // The call they were on is untouched.
+        $this->assertSame(1, Call::where('status', Call::STATUS_ACCEPTED)->count());
+    }
+
+    public function test_a_person_already_on_a_call_cannot_start_another(): void
+    {
+        Event::fake([CallSignal::class]);
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+        $third = User::factory()->create();
+
+        Call::create([
+            'caller_id' => $third->id, 'callee_id' => $caller->id, 'kind' => 'video',
+            'status' => Call::STATUS_ACCEPTED, 'offer' => [], 'answer' => [], 'answered_at' => now(),
+        ]);
+
+        $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']])
+            ->assertStatus(409);
+    }
 }

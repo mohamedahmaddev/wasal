@@ -27,6 +27,20 @@ class CallService
             abort(403, __('مش ممكن تكلم الشخص ده.'));
         }
 
+        // Busy: a person can only be in one answered call at a time. Without
+        // this, ringing someone mid-call would quietly kill the call they are on.
+        $inCall = fn (int $id) => Call::where('status', Call::STATUS_ACCEPTED)
+            ->where(fn ($q) => $q->where('caller_id', $id)->orWhere('callee_id', $id))
+            ->exists();
+
+        if ($inCall($callee->id)) {
+            abort(409, __(':name مشغول في مكالمة تانية دلوقتي.', ['name' => $callee->name ?: $callee->username]));
+        }
+
+        if ($inCall($caller->id)) {
+            abort(409, __('انت في مكالمة شغالة، اقفلها الأول.'));
+        }
+
         // One live call per pair: a second tap on the call button must not ring twice.
         $existing = Call::where('caller_id', $caller->id)
             ->where('callee_id', $callee->id)
