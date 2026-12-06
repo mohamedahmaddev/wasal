@@ -708,11 +708,10 @@ class ApiClient {
 
   /// Follow and unfollow are one button in the app, like the website's toggle.
   Future<Map<String, dynamic>> updatePage(String slug, {required String name, required String category, String about = ''}) async {
-    final res = Map<String, dynamic>.from(await _put('/pages/$slug', body: {
-      'name': name,
-      'category': category,
-      if (about.trim().isNotEmpty) 'about': about.trim(),
-    }) as Map);
+    final payload = <String, dynamic>{'name': name, 'category': category};
+    final trimmed = about.trim();
+    if (trimmed.isNotEmpty) payload['about'] = trimmed;
+    final res = Map<String, dynamic>.from(await _put('/pages/$slug', body: payload) as Map);
     return Map<String, dynamic>.from(res['page'] as Map);
   }
 
