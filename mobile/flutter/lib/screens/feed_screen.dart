@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../upload_queue.dart';
 import '../widgets/mentions.dart';
 import '../widgets/common.dart';
+import '../widgets/trending_tags.dart';
 import '../widgets/post_card.dart';
 import '../widgets/story_bar.dart';
 import 'groups_screen.dart';
@@ -578,6 +579,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ],
             ),
           ),
+          const TrendingTags(),
           Expanded(
             child: PostListView(
               load: (page) => state.api.explore(page: page),
