@@ -83,11 +83,21 @@ class GroupController extends Controller
             ? $group->members()->limit(12)->get()->map(fn (User $u) => ContentController::user($u))->values()
             : collect();
 
+        $requests = $group->isAdmin($me)
+            ? $group->joinRequests()->with('user')->where('status', 'pending')->latest()->get()
+                ->map(fn ($r) => [
+                    'id' => $r->id,
+                    'user' => $r->user ? ContentController::user($r->user) : null,
+                    'created_at' => $r->created_at?->toIso8601String(),
+                ])->values()
+            : collect();
+
         return response()->json([
             'group' => self::group($group, $me),
             'can_see' => $canSee,
             'posts' => $posts,
             'members' => $members,
+            'requests' => $requests,
         ]);
     }
 
@@ -111,6 +121,53 @@ class GroupController extends Controller
         $group->members()->attach($request->user()->id, ['role' => 'owner']);
 
         return response()->json(['group' => self::group($group->fresh('owner'), $request->user())], 201);
+    }
+
+    /** The owner's queue of people waiting to get into a private group. */
+    public function requests(Request $request, Group $group): JsonResponse
+    {
+        abort_unless($group->isAdmin($request->user()), 403, __('الجروب ده مش بتاعك.'));
+
+        $rows = $group->joinRequests()->with('user')->where('status', 'pending')->latest()->get()
+            ->map(fn ($r) => [
+                'id' => $r->id,
+                'user' => $r->user ? ContentController::user($r->user) : null,
+                'created_at' => $r->created_at?->toIso8601String(),
+            ])->values();
+
+        return response()->json(['requests' => $rows]);
+    }
+
+    /** Yes: they are in, and they hear about it once. */
+    public function approve(Request $request, Group $group, int $joinRequest): JsonResponse
+    {
+        abort_unless($group->isAdmin($request->user()), 403, __('الجروب ده مش بتاعك.'));
+
+        $row = $group->joinRequests()->where('status', 'pending')->findOrFail($joinRequest);
+
+        $group->members()->syncWithoutDetaching([$row->user_id => ['role' => 'member']]);
+        $row->update(['status' => 'approved']);
+
+        $row->user?->notify(new SocialActivity(
+            message: __('تمت موافقتك على جروب :group 🎉', ['group' => $group->name]),
+            url: route('groups.show', $group, false),
+        ));
+
+        return response()->json([
+            'message' => __(':name بقى عضو في الجروب.', ['name' => $row->user?->name ?? '']),
+            'group' => self::group($group->fresh('owner'), $request->user()),
+        ]);
+    }
+
+    /** No. The request stays on record but stops showing. */
+    public function reject(Request $request, Group $group, int $joinRequest): JsonResponse
+    {
+        abort_unless($group->isAdmin($request->user()), 403, __('الجروب ده مش بتاعك.'));
+
+        $row = $group->joinRequests()->where('status', 'pending')->findOrFail($joinRequest);
+        $row->update(['status' => 'rejected']);
+
+        return response()->json(['message' => __('رفضت طلب :name.', ['name' => $row->user?->name ?? ''])]);
     }
 
     /** A public group takes you in; a private one asks the owner first. */

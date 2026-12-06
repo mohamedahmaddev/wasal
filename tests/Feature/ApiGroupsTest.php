@@ -195,6 +195,57 @@ class ApiGroupsTest extends TestCase
             ->assertJsonValidationErrors(['name', 'privacy']);
     }
 
+    public function test_the_owner_sees_pending_requests_and_can_let_someone_in(): void
+    {
+        $owner = User::factory()->create();
+        $asker = User::factory()->create();
+        $group = $this->group($owner, 'shut', 'private');
+
+        $this->withHeaders($this->bearer($asker))->postJson('/api/v1/groups/shut/join')->assertOk();
+        $requestId = $group->joinRequests()->firstOrFail()->id;
+
+        // Only the people who run the group see the queue.
+        $this->withHeaders($this->bearer($asker))->getJson('/api/v1/groups/shut/requests')->assertStatus(403);
+
+        $res = $this->withHeaders($this->bearer($owner))->getJson('/api/v1/groups/shut/requests')->assertOk();
+        $this->assertSame($asker->username, $res->json('requests.0.user.username'));
+
+        $this->withHeaders($this->bearer($owner))->postJson("/api/v1/groups/shut/requests/$requestId/approve")->assertOk();
+
+        $this->assertTrue($group->fresh()->isMember($asker));
+        $this->assertSame('approved', $group->joinRequests()->firstOrFail()->status);
+        $this->assertSame(1, $asker->fresh()->notifications()->count());
+        $this->assertSame([], $this->withHeaders($this->bearer($owner))->getJson('/api/v1/groups/shut/requests')->json('requests'));
+    }
+
+    public function test_the_owner_can_say_no_and_the_request_stops_showing(): void
+    {
+        $owner = User::factory()->create();
+        $asker = User::factory()->create();
+        $group = $this->group($owner, 'shut', 'private');
+        $this->withHeaders($this->bearer($asker))->postJson('/api/v1/groups/shut/join')->assertOk();
+        $requestId = $group->joinRequests()->firstOrFail()->id;
+
+        $this->withHeaders($this->bearer($owner))->postJson("/api/v1/groups/shut/requests/$requestId/reject")->assertOk();
+
+        $this->assertFalse($group->fresh()->isMember($asker));
+        $this->assertSame('rejected', $group->joinRequests()->firstOrFail()->status);
+        $this->assertSame(0, $asker->fresh()->notifications()->count());
+    }
+
+    public function test_a_stranger_cannot_answer_someone_elses_requests(): void
+    {
+        $owner = User::factory()->create();
+        $asker = User::factory()->create();
+        $stranger = User::factory()->create();
+        $group = $this->group($owner, 'shut', 'private');
+        $this->withHeaders($this->bearer($asker))->postJson('/api/v1/groups/shut/join')->assertOk();
+        $requestId = $group->joinRequests()->firstOrFail()->id;
+
+        $this->withHeaders($this->bearer($stranger))->postJson("/api/v1/groups/shut/requests/$requestId/approve")->assertStatus(403);
+        $this->assertFalse($group->fresh()->isMember($asker));
+    }
+
     public function test_the_group_api_needs_a_token(): void
     {
         $this->getJson('/api/v1/groups')->assertStatus(401);

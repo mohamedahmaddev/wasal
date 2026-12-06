@@ -101,5 +101,8 @@ Route::prefix('v1')->group(function () {
         Route::post('groups/{group:slug}/join', [GroupController::class, 'join'])->middleware('throttle:20,1');
         Route::post('groups/{group:slug}/leave', [GroupController::class, 'leave'])->middleware('throttle:20,1');
         Route::post('groups/{group:slug}/posts', [GroupController::class, 'post'])->middleware('throttle:20,1');
+        Route::get('groups/{group:slug}/requests', [GroupController::class, 'requests'])->middleware('throttle:60,1');
+        Route::post('groups/{group:slug}/requests/{joinRequest}/approve', [GroupController::class, 'approve'])->whereNumber('joinRequest')->middleware('throttle:30,1');
+        Route::post('groups/{group:slug}/requests/{joinRequest}/reject', [GroupController::class, 'reject'])->whereNumber('joinRequest')->middleware('throttle:30,1');
     });
 });
