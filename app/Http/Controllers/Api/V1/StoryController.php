@@ -85,6 +85,17 @@ class StoryController extends Controller
         ]]);
     }
 
+    /** The owner's expired stories: the pool a highlight is built from. */
+    public function archive(Request $request): JsonResponse
+    {
+        $items = $this->stories->archivedFor($request->user());
+
+        return response()->json([
+            'data' => StoryResource::collection($items)->resolve(),
+            'count' => $items->count(),
+        ]);
+    }
+
     public function store(Request $request, StoryService $stories): JsonResponse
     {
         $data = $request->validate([

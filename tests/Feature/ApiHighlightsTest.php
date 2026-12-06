@@ -90,6 +90,27 @@ class ApiHighlightsTest extends TestCase
         $this->assertSame(0, StoryHighlight::count());
     }
 
+    public function test_the_archive_lists_only_my_expired_stories(): void
+    {
+        $me = User::factory()->create();
+        $other = User::factory()->create();
+
+        $fresh = $this->story($me, 'لسه شغالة');
+        $old = $this->story($me, 'خلصت');
+        $old->forceFill(['created_at' => now()->subDays(2)])->save();
+        $theirs = $this->story($other, 'بتاعة حد تاني');
+        $theirs->forceFill(['created_at' => now()->subDays(2)])->save();
+
+        $res = $this->withHeaders($this->headers($me))
+            ->getJson('/api/v1/me/stories/archive')
+            ->assertOk();
+
+        $ids = collect($res->json('data'))->pluck('id')->all();
+        $this->assertSame([$old->id], $ids);
+        $this->assertSame(1, $res->json('count'));
+        $this->assertNotContains($fresh->id, $ids);
+    }
+
     public function test_a_highlight_cannot_be_built_from_someone_elses_stories(): void
     {
         $me = User::factory()->create();

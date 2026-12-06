@@ -548,6 +548,45 @@ class ApiClient {
         Map<String, dynamic>.from((await _get('/users/$username/stories') as Map)['data'] as Map),
       );
 
+  /// The pins on someone's profile: a name and a cover for each.
+  Future<List<Highlight>> highlights(String username) async {
+    final body = Map<String, dynamic>.from(await _get('/users/$username/highlights') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => Highlight.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  /// One highlight with its stories, ready for the full-screen player.
+  Future<StoryGroup> highlight(int id) async {
+    final body = Map<String, dynamic>.from(await _get('/highlights/$id') as Map);
+    return StoryGroup(
+      author: Author.fromJson(Map<String, dynamic>.from(body['author'] as Map)),
+      stories: ((body['stories'] as List?) ?? const [])
+          .map((e) => Story.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      isMe: true,
+    );
+  }
+
+  /// My expired stories: the pool a highlight is built from.
+  Future<List<Story>> archivedStories() async {
+    final body = Map<String, dynamic>.from(await _get('/me/stories/archive') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => Story.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<Highlight> createHighlight(String title, List<int> storyIds) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/highlights', body: {'title': title, 'story_ids': storyIds}) as Map,
+    );
+    return Highlight.fromJson(Map<String, dynamic>.from(body['highlight'] as Map));
+  }
+
+  Future<void> deleteHighlight(int id) async {
+    await _delete('/highlights/$id');
+  }
+
   /// Publishes a story. Either a picture, a short video, or text on its own.
   Future<Story> createStory({String? body, String? imagePath, String? videoPath, String audience = 'everyone'}) async {
     final req = http.MultipartRequest('POST', _uri('/stories'))..headers.addAll(_headers());

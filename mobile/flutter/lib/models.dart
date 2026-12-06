@@ -327,6 +327,24 @@ class StoryViewer {
       );
 }
 
+/// A pin on a profile: a name and a few stories that stay after the 24 hour
+/// ring is gone. [cover] is the newest story's thumbnail.
+class Highlight {
+  Highlight({required this.id, required this.title, this.count = 0, this.cover});
+
+  final int id;
+  final String title;
+  final int count;
+  final String? cover;
+
+  factory Highlight.fromJson(Map<String, dynamic> j) => Highlight(
+        id: _int(j['id']) ?? 0,
+        title: _str(j['title']) ?? '',
+        count: _int(j['count']) ?? 0,
+        cover: _str(j['cover']),
+      );
+}
+
 /// Everyone's stories for one person, which is one ring in the bar.
 class StoryGroup {
   StoryGroup({required this.author, required this.stories, this.isMe = false});

@@ -9,6 +9,7 @@ import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
 import 'settings_screen.dart';
 import 'feed_screen.dart';
+import 'highlights_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.username});
@@ -21,6 +22,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Profile? _profile;
+  List<Highlight> _highlights = const [];
   String? _error;
   final _listKey = GlobalKey<PostListViewState>();
 
@@ -40,9 +42,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final api = AppScope.of(context).api;
     try {
       final profile = await api.profile(_target);
+      // The pins are decoration next to the profile itself: if their call
+      // fails, the profile still opens instead of showing an error page.
+      List<Highlight> highlights = const [];
+      try {
+        highlights = await api.highlights(_target);
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _profile = profile;
+        _highlights = highlights;
         _error = null;
       });
     } catch (e) {
@@ -120,6 +129,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             if (changed == true) _load();
           },
           onToggleFollow: _toggleFollow,
+          highlights: _highlights,
+          onOpenHighlight: (highlight) => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => HighlightViewerScreen(id: highlight.id, title: highlight.title)),
+          ),
+          onAddHighlight: () async {
+            final created = await Navigator.of(context).push<bool>(
+              MaterialPageRoute(builder: (_) => const HighlightsArchiveScreen()),
+            );
+            if (created == true) _load();
+          },
           settings: profile.isMe ? _settingsCard(state, t) : null,
         ),
       ),
@@ -178,12 +197,18 @@ class _ProfileHeader extends StatelessWidget {
     required this.profile,
     required this.onEdit,
     required this.onToggleFollow,
+    required this.highlights,
+    required this.onOpenHighlight,
+    required this.onAddHighlight,
     this.settings,
   });
 
   final Profile profile;
   final VoidCallback onEdit;
   final VoidCallback onToggleFollow;
+  final List<Highlight> highlights;
+  final void Function(Highlight) onOpenHighlight;
+  final VoidCallback onAddHighlight;
   final Widget? settings;
 
   @override
@@ -307,6 +332,16 @@ class _ProfileHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (highlights.isNotEmpty || profile.isMe)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: HighlightsRow(
+                highlights: highlights,
+                isMe: profile.isMe,
+                onOpen: onOpenHighlight,
+                onAdd: onAddHighlight,
+              ),
+            ),
           if (settings != null) settings!,
         ],
       ),

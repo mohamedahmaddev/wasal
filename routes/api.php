@@ -70,6 +70,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('stories', [StoryController::class, 'index']);
         Route::get('users/{user:username}/stories', [StoryController::class, 'byUser']);
+        Route::get('me/stories/archive', [StoryController::class, 'archive']);
         Route::get('users/{user:username}/highlights', [HighlightController::class, 'byUser']);
         Route::post('highlights', [HighlightController::class, 'store']);
         Route::get('highlights/{highlight}', [HighlightController::class, 'show']);
