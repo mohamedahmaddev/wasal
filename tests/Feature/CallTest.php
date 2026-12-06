@@ -266,4 +266,23 @@ class CallTest extends TestCase
             ->assertJsonCount(1, 'calls')
             ->assertJsonPath('calls.0.status', 'missed');
     }
+
+    public function test_a_missed_call_lands_in_the_callee_alerts(): void
+    {
+        Event::fake([CallSignal::class]);
+        $caller = User::factory()->create(['name' => 'محمد']);
+        $callee = User::factory()->create();
+
+        $id = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']])
+            ->json('call.id');
+
+        // The caller gives up while it is still ringing.
+        $this->withHeaders($this->bearer($caller))->postJson("/api/v1/calls/{$id}/end")->assertOk();
+
+        $callee->refresh();
+        $this->assertSame(Call::STATUS_MISSED, Call::find($id)->status);
+        $this->assertSame(1, $callee->unreadNotifications()->count());
+        $this->assertStringContainsString('محمد', (string) $callee->notifications()->first()->data['message']);
+    }
 }

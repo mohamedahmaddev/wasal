@@ -6,6 +6,7 @@ use App\Events\CallSignal;
 use App\Models\Call;
 use App\Models\CallCandidate;
 use App\Models\Message;
+use App\Notifications\SocialActivity;
 use App\Models\User;
 
 /**
@@ -223,5 +224,28 @@ class CallService
             'body' => $body,
             'read_at' => $call->status === Call::STATUS_ENDED ? now() : null,
         ]);
+
+        // A missed call also lands in the callee's alerts, so somebody who was
+        // away from the screen still finds out. Declined and ended calls are
+        // already visible to both sides while they happen.
+        if ($call->status !== Call::STATUS_MISSED) {
+            return;
+        }
+
+        $callee = $call->callee;
+        if (! $callee) {
+            return;
+        }
+
+        $url = route('calls.index', ['filter' => 'missed'], false);
+        $alreadyUnread = $callee->unreadNotifications()->get()
+            ->contains(fn ($notification) => ($notification->data['url'] ?? null) === $url);
+
+        if (! $alreadyUnread) {
+            $callee->notify(new SocialActivity(
+                message: __(':name اتصل بيك ومحدش رد 📞', ['name' => $call->caller?->name ?? __('حد')]),
+                url: $url,
+            ));
+        }
     }
 }
