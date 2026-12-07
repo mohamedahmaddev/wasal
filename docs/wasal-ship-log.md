@@ -122,3 +122,10 @@
 - ويب: زر جرس في هيدر الشات (`PUT/DELETE /chat/@{user}/mute`).
 - تطبيق: زر كتم في أبار الشات، وأيقونة مكتومة في قايمة المحادثات (`GET/PUT/DELETE /api/v1/chats/{user}/mute`، و`muted` في `GET /chats`).
 - 4 اختبارات في `tests/Feature/ChatMuteTest.php`. APK: 99344599 بايت، sha256 `8734fa7cd1a03afa`.
+
+## `46739b3` — تثبيت محادثة (ويب + تطبيق)
+
+- جدول `chat_pins`. المحادثة المثبتة بتطلع فوق القايمة، والجديد لسه الأول جوه كل مجموعة (مثبتة/عادية).
+- ويب: زر دبوس في هيدر الشات (`PUT/DELETE /chat/@{user}/pin`)، وأيقونة دبوس في قايمة الرسايل.
+- تطبيق: زر دبوس في أبار الشات، وأيقونة دبوس في قايمة المحادثات (`GET/PUT/DELETE /api/v1/chats/{user}/pin`، و`pinned` في `GET /chats`).
+- 3 اختبارات في `tests/Feature/ChatPinTest.php`. APK: 99344675 بايت، sha256 `1e89f0223c5b7247`.
