@@ -68,8 +68,10 @@
                     <form method="POST" data-follow action="{{ route('users.follow', $s) }}">@csrf<button class="ib" data-icon style="width:34px;height:34px" title="{{ __('متابعة') }}"><x-icon name="plus" :size="16"/></button></form>
                 </div>
             @endforeach
+            <a href="{{ route('people') }}" class="ab mt-2 w-full justify-center"><x-icon name="users" :size="15"/>{{ __('شوف كل الناس') }}</a>
         </div>
         @endif
+        <a href="{{ route('people') }}" class="ab w-full justify-center"><x-icon name="users" :size="15"/>{{ __('كل الناس على وصال') }}</a>
     </aside>
 
     <main class="min-w-0 w-full max-w-2xl mx-auto fade-up">

@@ -8,7 +8,10 @@
     </form>
 
     @if($q === '')
-        <div class="glass p-8 text-center" style="color:var(--muted)">{{ __('اكتب اسم أو كلمة للبحث') }}</div>
+        <div class="glass p-8 text-center" style="color:var(--muted)">
+            <div class="mb-4">{{ __('اكتب اسم أو كلمة للبحث') }}</div>
+            <a href="{{ route('people') }}" class="btn"><x-icon name="users" :size="18"/>{{ __('أو شوف كل الناس على وصال') }}</a>
+        </div>
     @else
         @if($hashtags->isNotEmpty())
             <section class="space-y-2">

@@ -44,6 +44,14 @@ class PeopleDirectoryTest extends TestCase
         $this->assertNotContains($hidden->username, $filtered);
     }
 
+    public function test_the_sidebar_and_the_search_page_link_to_the_directory(): void
+    {
+        $me = User::factory()->create();
+
+        $this->actingAs($me)->get('/')->assertOk()->assertSee(route('people'), false);
+        $this->actingAs($me)->get('/search')->assertOk()->assertSee(route('people'), false);
+    }
+
     public function test_the_api_directory_leaves_out_me_and_blocked_people(): void
     {
         $me = User::factory()->create();
