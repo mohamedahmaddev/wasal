@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -237,6 +238,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const SavedScreen()),
                                   ),
+                                ),
+                                _row(
+                                  icon: Icons.phone_android_rounded,
+                                  title: t('shareApp'),
+                                  onTap: () => SharePlus.instance.share(ShareParams(
+                                    text: '${t('shareAppText')} https://wasal-45zl.onrender.com/app',
+                                  )),
                                 ),
                                 if (me?.isAdmin == true)
                                   _row(
