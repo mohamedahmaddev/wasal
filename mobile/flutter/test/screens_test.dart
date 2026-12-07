@@ -248,19 +248,30 @@ class _DemoApi extends ApiClient {
       ];
 
   @override
-  Future<List<AppAlert>> alerts() async => [
+  /// The last filter the alerts screen asked for, so a test can see the chip land.
+  String? lastAlertsType;
+  bool lastAlertsUnread = false;
+
+  @override
+  Future<List<AppAlert>> alerts({String? type, bool unread = false}) async {
+    lastAlertsType = type;
+    lastAlertsUnread = unread;
+    return [
         AppAlert(
           id: 'a1',
           message: 'سارة أحمد عملت لايك على البوست بتاعك',
           createdAt: DateTime.now().subtract(const Duration(minutes: 3)),
+          kind: 'like',
         ),
         AppAlert(
           id: 'a2',
-          message: 'أحمد علي بعتلك رسالة',
+          message: 'أحمد علي علّق على البوست بتاعك',
           createdAt: DateTime.now().subtract(const Duration(minutes: 40)),
           read: true,
+          kind: 'comment',
         ),
       ];
+  }
 
   @override
   Future<Profile> profile(String username) async => Profile(
@@ -498,6 +509,24 @@ void main() {
     await tester.tap(find.byIcon(Icons.notifications_none_rounded));
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/05-alerts.png'));
+  });
+
+  testWidgets('the alerts chips narrow the list to one kind', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('لايكات'));
+    await tester.pumpAndSettle();
+    expect(api.lastAlertsType, 'like');
+
+    await tester.tap(find.text('الكل'));
+    await tester.pumpAndSettle();
+    expect(api.lastAlertsType, isNull);
   });
 
   testWidgets('profile snapshot', (tester) async {

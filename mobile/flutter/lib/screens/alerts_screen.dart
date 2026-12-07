@@ -18,6 +18,10 @@ class AlertsScreen extends StatefulWidget {
 class _AlertsScreenState extends State<AlertsScreen> {
   List<AppAlert>? _items;
   String? _error;
+
+  /// The bell can be narrowed to one kind of activity, like the web page.
+  String? _type;
+  bool _unreadOnly = false;
   Timer? _poll;
 
   bool _started = false;
@@ -44,7 +48,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
   Future<void> _load() async {
     final state = AppScope.of(context);
     try {
-      final rows = await state.api.alerts();
+      final rows = await state.api.alerts(type: _type, unread: _unreadOnly);
       if (!mounted) return;
       setState(() {
         _items = rows;
@@ -83,7 +87,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: t('retry')),
         ],
       ),
-      body: _error != null
+      body: Column(
+        children: [
+          _filters(t),
+          Expanded(
+            child: _error != null
           ? ErrorState(message: _error!, onRetry: _load)
           : _items == null
               ? const Center(child: CircularProgressIndicator())
@@ -155,6 +163,73 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         },
                       ),
                     ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One row of chips: كل الإشعارات، لايكات، تعليقات… plus «غير المقروءة».
+  Widget _filters(T t) {
+    final scheme = Theme.of(context).colorScheme;
+    final kinds = <(String?, String)>[
+      (null, 'all'),
+      ('like', 'notifLikes'),
+      ('comment', 'notifComments'),
+      ('reply', 'notifReplies'),
+      ('repost', 'notifReposts'),
+      ('reaction', 'notifReactions'),
+      ('follow', 'notifFollows'),
+    ];
+
+    Widget chip({required bool on, required String label, required VoidCallback onTap}) => GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: on ? WasalGradients.brand : null,
+              border: Border.all(color: scheme.onSurface.withValues(alpha: on ? 0 : 0.14)),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                color: on ? Colors.white : scheme.onSurface.withValues(alpha: 0.75),
+              ),
+            ),
+          ),
+        );
+
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+        children: [
+          for (final k in kinds) ...[
+            chip(
+              on: _type == k.$1,
+              label: t(k.$2),
+              onTap: () {
+                setState(() => _type = k.$1);
+                _load();
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
+          chip(
+            on: _unreadOnly,
+            label: t('notifUnread'),
+            onTap: () {
+              setState(() => _unreadOnly = !_unreadOnly);
+              _load();
+            },
+          ),
+        ],
+      ),
     );
   }
 }

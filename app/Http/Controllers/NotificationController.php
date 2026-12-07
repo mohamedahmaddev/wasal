@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Notifications\SocialActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -10,8 +11,24 @@ class NotificationController extends Controller
 {
     public function index(Request $request): View
     {
+        $kind = $request->query('type');
+        $kind = is_string($kind) && in_array($kind, SocialActivity::KINDS, true) ? $kind : null;
+        $unread = $request->boolean('unread');
+
+        $query = $request->user()->notifications();
+
+        if ($kind !== null) {
+            SocialActivity::whereKind($query, $kind);
+        }
+
+        if ($unread) {
+            $query->whereNull('read_at');
+        }
+
         return view('notifications.index', [
-            'notifications' => $request->user()->notifications()->paginate(20),
+            'notifications' => $query->paginate(20)->withQueryString(),
+            'kind' => $kind,
+            'unread' => $unread,
         ]);
     }
 

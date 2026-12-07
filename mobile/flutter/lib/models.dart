@@ -181,7 +181,7 @@ class Profile {
 }
 
 class AppAlert {
-  AppAlert({required this.id, required this.message, this.url, this.read = false, this.createdAt});
+  AppAlert({required this.id, required this.message, this.url, this.read = false, this.createdAt, this.kind});
 
   final String id;
   final String message;
@@ -189,12 +189,16 @@ class AppAlert {
   bool read;
   final DateTime? createdAt;
 
+  /// like, comment, reply, repost, reaction or follow; null on older rows.
+  final String? kind;
+
   factory AppAlert.fromJson(Map<String, dynamic> j) => AppAlert(
         id: _str(j['id']) ?? '',
         message: _str(j['message']) ?? '',
         url: _str(j['url']),
         read: j['read'] == true,
         createdAt: _date(j['created_at']),
+        kind: _str(j['kind']),
       );
 }
 

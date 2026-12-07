@@ -3,16 +3,37 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Notifications\Notification;
 
 class SocialActivity extends Notification
 {
     use Queueable;
 
+    /**
+     * The kinds of activity the bell carries. A reader can narrow the list to
+     * one of them, so every notification says which one it is.
+     */
+    public const KINDS = ['like', 'comment', 'reply', 'repost', 'reaction', 'follow'];
+
     public function __construct(
         public string $message,
         public string $url,
+        public ?string $kind = null,
     ) {}
+
+    /**
+     * Narrow a notifications query to one kind. The data column is text on both
+     * databases, so each driver needs its own way of reading a key out of it.
+     */
+    public static function whereKind($query, string $kind)
+    {
+        $path = DB::connection()->getDriverName() === 'sqlite'
+            ? "json_extract(data, '$.kind')"
+            : "data::json->>'kind'";
+
+        return $query->whereRaw($path.' = ?', [$kind]);
+    }
 
     public function via(object $notifiable): array
     {
@@ -21,9 +42,10 @@ class SocialActivity extends Notification
 
     public function toArray(object $notifiable): array
     {
-        return [
+        return array_filter([
             'message' => $this->message,
             'url' => $this->url,
-        ];
+            'kind' => $this->kind,
+        ], fn ($value) => $value !== null);
     }
 }

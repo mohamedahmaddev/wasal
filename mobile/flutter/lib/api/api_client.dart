@@ -468,8 +468,11 @@ class ApiClient {
     await _post('/calls/seen');
   }
 
-  Future<List<AppAlert>> alerts() async {
-    final body = Map<String, dynamic>.from(await _get('/notifications') as Map);
+  Future<List<AppAlert>> alerts({String? type, bool unread = false}) async {
+    final body = Map<String, dynamic>.from(await _get('/notifications', query: {
+      if (type != null) 'type': type,
+      if (unread) 'unread': '1',
+    }) as Map);
     return ((body['data'] as List?) ?? const [])
         .map((e) => AppAlert.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();

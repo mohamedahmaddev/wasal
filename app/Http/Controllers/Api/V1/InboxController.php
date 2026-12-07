@@ -62,13 +62,27 @@ class InboxController extends Controller
 
     public function notifications(Request $request): JsonResponse
     {
-        $p = $request->user()->notifications()->paginate(20);
+        $kind = $request->query('type');
+        $kind = is_string($kind) && in_array($kind, \App\Notifications\SocialActivity::KINDS, true) ? $kind : null;
+
+        $query = $request->user()->notifications();
+
+        if ($kind !== null) {
+            \App\Notifications\SocialActivity::whereKind($query, $kind);
+        }
+
+        if ($request->boolean('unread')) {
+            $query->whereNull('read_at');
+        }
+
+        $p = $query->paginate(20);
 
         return response()->json([
             'data' => $p->getCollection()->map(fn ($n) => [
                 'id' => $n->id,
                 'message' => $n->data['message'] ?? '',
                 'url' => $n->data['url'] ?? null,
+                'kind' => $n->data['kind'] ?? null,
                 'read' => $n->read_at !== null,
                 'created_at' => $n->created_at?->toIso8601String(),
             ])->values(),
