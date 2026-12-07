@@ -8,6 +8,26 @@ use Illuminate\View\View;
 
 class HashtagController extends Controller
 {
+    /**
+     * Every tag anyone has used, most used first. The sidebar only had room for
+     * a handful, so a tag you used yesterday was impossible to find again.
+     */
+    public function index(Request $request): View
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        $hashtags = Hashtag::query()
+            ->whereHas('posts')
+            ->when($q !== '', fn ($query) => $query->where('name', 'like', "%{$q}%"))
+            ->withCount('posts')
+            ->orderByDesc('posts_count')
+            ->orderByDesc('id')
+            ->paginate(30)
+            ->withQueryString();
+
+        return view('hashtags.index', ['hashtags' => $hashtags, 'q' => $q]);
+    }
+
     public function show(Request $request, Hashtag $hashtag): View
     {
         $blockedIds = $request->user()->blockedUserIds();

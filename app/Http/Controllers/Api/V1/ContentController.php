@@ -576,12 +576,16 @@ class ContentController extends Controller
     /** The tags people are using most, for the app's Explore row. */
     public function hashtags(Request $request): JsonResponse
     {
+        $q = trim((string) $request->query('q', ''));
+        $limit = min(50, max(1, (int) $request->query('limit', 20)));
+
         $rows = Hashtag::query()
             ->whereHas('posts')
+            ->when($q !== '', fn ($query) => $query->where('name', 'like', "%{$q}%"))
             ->withCount('posts')
             ->orderByDesc('posts_count')
             ->orderByDesc('id')
-            ->limit(20)
+            ->limit($limit)
             ->get()
             ->map(fn ($h) => ['name' => $h->name, 'posts' => $h->posts_count])
             ->values();

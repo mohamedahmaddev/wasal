@@ -89,6 +89,7 @@
                     <span class="muted text-sm">{{ __('لسه مفيش هاشتاجات.') }}</span>
                 @endforelse
             </div>
+            <a href="{{ route('hashtags.index') }}" class="text-xs font-bold mt-3 inline-flex items-center gap-1" style="color:var(--acc)"><x-icon name="hash" :size="14"/>{{ __('كل الهاشتاجات') }}</a>
         </div>
     </aside>
 </div>
