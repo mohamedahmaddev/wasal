@@ -1,5 +1,15 @@
 @extends('layouts.app', ['title' => __('بوست').' - '.$post->user->name])
 
+@section('head')
+    @include('partials.og', [
+        'ogType' => 'article',
+        'ogTitle' => $post->user->name.' - '.__('وصال'),
+        'ogDescription' => $post->body ?: __('بوست من :name على وصال', ['name' => $post->user->name]),
+        'ogImage' => $post->imageUrl(),
+        'ogUrl' => route('posts.show', $post),
+    ])
+@endsection
+
 @section('content')
 <div class="space-y-5">
     @include('partials.post', ['post' => $post, 'showAll' => true])

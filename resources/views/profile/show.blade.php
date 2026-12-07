@@ -1,5 +1,15 @@
 @extends('layouts.app', ['title' => $profileUser->name.' - '.__('وصال')])
 
+@section('head')
+    @include('partials.og', [
+        'ogType' => 'profile',
+        'ogTitle' => $profileUser->name.' (@'.$profileUser->username.')',
+        'ogDescription' => $profileUser->bio ?: __('بروفايل :name على وصال', ['name' => $profileUser->name]),
+        'ogImage' => $profileUser->avatarUrl(),
+        'ogUrl' => route('profile.show', $profileUser),
+    ])
+@endsection
+
 @section('content')
 <div class="space-y-5">
     <div class="glass overflow-hidden">
