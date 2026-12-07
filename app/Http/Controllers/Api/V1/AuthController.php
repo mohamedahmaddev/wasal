@@ -62,6 +62,8 @@ class AuthController extends Controller
             $user->forceFill(['is_admin' => true])->save();
         }
 
+        \App\Support\WelcomeNewUser::send($user);
+
         [, $plain] = ApiToken::issue($user, $data['device_name'] ?? 'mobile');
 
         return response()->json(['token' => $plain, 'token_type' => 'Bearer', 'user' => new UserResource($user)], 201);
@@ -96,6 +98,8 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($key);
+        \App\Support\WelcomeNewUser::send($user);
+
         [, $plain] = ApiToken::issue($user, $data['device_name'] ?? 'mobile');
 
         return response()->json(['token' => $plain, 'token_type' => 'Bearer', 'user' => new UserResource($user)]);

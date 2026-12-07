@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\HumanCheck;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Support\WelcomeNewUser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -41,6 +42,8 @@ class RegisteredUserController extends Controller
         if (! User::where('is_admin', true)->exists()) {
             $user->forceFill(['is_admin' => true])->save();
         }
+
+        WelcomeNewUser::send($user);
 
         Auth::login($user);
 
