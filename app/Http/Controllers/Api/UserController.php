@@ -7,6 +7,7 @@ use App\Http\Resources\PostResource;
 use App\Http\Resources\UserResource;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -27,6 +28,30 @@ class UserController extends Controller
         return UserResource::collection(
             app(UserRepositoryInterface::class)->suggestionsFor($request->user(), 5)
         );
+    }
+
+    /** Everyone else on the platform, most followed first, with an optional search. */
+    public function directory(Request $request): JsonResponse
+    {
+        $me = $request->user();
+        $q = trim((string) $request->query('q', ''));
+        $blocked = $me->blockedUserIds();
+
+        $people = User::query()
+            ->where('id', '!=', $me->id)
+            ->whereNotIn('id', $blocked)
+            ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {
+                $like = '%'.$q.'%';
+                $inner->where('name', 'like', $like)->orWhere('username', 'like', $like)->orWhere('bio', 'like', $like);
+            }))
+            ->withCount('followers')
+            ->orderByDesc('followers_count')
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get()
+            ->map(fn (User $u) => (new UserResource($u))->resolve() + ['followers' => (int) $u->followers_count]);
+
+        return response()->json(['users' => $people->values()]);
     }
 
     public function posts(Request $request, User $user): AnonymousResourceCollection

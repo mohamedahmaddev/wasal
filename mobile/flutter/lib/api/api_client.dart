@@ -481,6 +481,16 @@ class ApiClient {
     });
   }
 
+  /// Everyone else on the platform, most followed first, with an optional search.
+  Future<List<Author>> people({String q = ''}) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/people', query: q.trim().isEmpty ? null : {'q': q.trim()}) as Map,
+    );
+    return ((body['users'] as List?) ?? const [])
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   /// Who follows this person (`followers`) or who they follow (`following`).
   Future<List<Author>> connections(String username, String kind) async {
     final body = Map<String, dynamic>.from(await _get('/users/$username/$kind') as Map);

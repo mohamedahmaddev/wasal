@@ -58,6 +58,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/', [FeedController::class, 'index'])->name('feed');
     Route::get('explore', [FeedController::class, 'explore'])->name('explore');
+    Route::get('people', \App\Http\Controllers\PeopleController::class)->name('people');
     Route::get('search', SearchController::class)->name('search');
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password')->middleware('throttle:5,1');

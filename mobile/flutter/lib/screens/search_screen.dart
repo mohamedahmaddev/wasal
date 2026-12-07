@@ -8,6 +8,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'group_screen.dart';
+import 'people_screen.dart';
 import 'hashtag_screen.dart';
 import 'page_screen.dart';
 import '../widgets/post_card.dart';
@@ -123,7 +124,25 @@ class _SearchScreenState extends State<SearchScreen> {
           : _error != null
               ? ErrorState(message: _error!, onRetry: () => _run(_controller.text))
               : empty
-                  ? EmptyState(icon: Icons.search_rounded, text: t('searchHint'))
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        EmptyState(icon: Icons.search_rounded, text: t('searchHint')),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 40),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                              ),
+                              icon: const Icon(Icons.groups_rounded, size: 18),
+                              label: Text(t('allPeople')),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
                   : ListView(
                       padding: const EdgeInsets.only(bottom: 24),
                       children: [
