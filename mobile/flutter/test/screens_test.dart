@@ -95,6 +95,27 @@ class _DemoApi extends ApiClient {
         hasMore: false,
       );
 
+  bool stepsHidden = false;
+
+  @override
+  Future<Map<String, dynamic>> firstSteps() async => {
+        'hidden': stepsHidden,
+        'done': 1,
+        'total': 4,
+        'complete': false,
+        'steps': [
+          {'key': 'photo', 'done': true},
+          {'key': 'bio', 'done': false},
+          {'key': 'people', 'done': false},
+          {'key': 'post', 'done': false},
+        ],
+      };
+
+  @override
+  Future<void> setFirstStepsHidden(bool hidden) async {
+    stepsHidden = hidden;
+  }
+
   @override
   Future<PostPage> explore({int page = 1}) => feed(page: page);
 
@@ -544,7 +565,7 @@ void main() {
     await state.load();
     state.me = _me;
     await _pumpApp(tester, state);
-    await tester.tap(find.textContaining('أول بوست').first);
+    await tester.tap(find.textContaining('أول بوست من تطبيق').first);
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/09-post.png'));
   });
@@ -667,4 +688,20 @@ void main() {
     await _pumpApp(tester, state);
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/07-login-en.png'));
   });
+  testWidgets('the first-steps card lists what is left and hides on request', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    expect(find.text('خطواتك الأولى'), findsOneWidget);
+    expect(find.text('تابع ٣ ناس يعنولك'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    expect(find.text('خطواتك الأولى'), findsNothing);
+    expect((state.api as _DemoApi).stepsHidden, isTrue);
+  });
+
 }

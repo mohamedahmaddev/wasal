@@ -831,29 +831,9 @@ class _ChatScreenState extends State<ChatScreen> {
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         titleSpacing: 0,
+        // Calls stay one tap away; everything else folds into the menu so the
+        // partner's name keeps its room on a narrow phone.
         actions: [
-          IconButton(
-            tooltip: t('pinChat'),
-            icon: Icon(_pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined),
-            onPressed: _togglePin,
-          ),
-          IconButton(
-            tooltip: t('muteChat'),
-            icon: Icon(_muted ? Icons.notifications_off_rounded : Icons.notifications_none_rounded),
-            onPressed: _toggleMute,
-          ),
-          IconButton(
-            tooltip: t('archiveChat'),
-            icon: const Icon(Icons.archive_outlined),
-            onPressed: _archiveChat,
-          ),
-          IconButton(
-            tooltip: T(AppScope.of(context).lang)('searchChat'),
-            icon: const Icon(Icons.search_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => ChatSearchScreen(partner: widget.partner)),
-            ),
-          ),
           IconButton(
             tooltip: 'مكالمة صوتية',
             icon: const Icon(Icons.call_rounded),
@@ -873,18 +853,76 @@ class _ChatScreenState extends State<ChatScreen> {
               avatar: widget.partner.avatar,
             ),
           ),
+          PopupMenuButton<String>(
+            tooltip: t('moreLabel'),
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (value) {
+              switch (value) {
+                case 'search':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => ChatSearchScreen(partner: widget.partner)),
+                  );
+                case 'pin':
+                  _togglePin();
+                case 'mute':
+                  _toggleMute();
+                case 'archive':
+                  _archiveChat();
+              }
+            },
+            itemBuilder: (menuContext) => [
+              PopupMenuItem(
+                value: 'search',
+                child: ListTile(
+                  leading: const Icon(Icons.search_rounded),
+                  title: Text(t('searchChat')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'pin',
+                child: ListTile(
+                  leading: Icon(_pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined),
+                  title: Text(t('pinChat')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'mute',
+                child: ListTile(
+                  leading: Icon(_muted ? Icons.notifications_off_rounded : Icons.notifications_none_rounded),
+                  title: Text(t('muteChat')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'archive',
+                child: ListTile(
+                  leading: const Icon(Icons.archive_outlined),
+                  title: Text(t('archiveChat')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
+          ),
         ],
+        // The bar carries back, calls and the menu; on a narrow phone the title
+        // has to give way instead of pushing the row past its edge.
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Avatar(author: widget.partner, size: 34),
-            const SizedBox(width: 10),
-            Expanded(
+            Avatar(author: widget.partner, size: 32),
+            const SizedBox(width: 8),
+            Flexible(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.partner.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text(widget.partner.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   Text(
                     _partnerTyping ? t('typing') : presenceText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: (_partnerTyping || _partnerOnline) ? scheme.primary : scheme.onSurface.withValues(alpha: 0.6),
                         ),

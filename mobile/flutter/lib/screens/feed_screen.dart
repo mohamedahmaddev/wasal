@@ -14,9 +14,12 @@ import '../widgets/common.dart';
 import '../widgets/trending_tags.dart';
 import '../widgets/post_card.dart';
 import '../widgets/story_bar.dart';
+import '../widgets/first_steps_card.dart';
 import '../widgets/suggested_people.dart';
 import 'groups_screen.dart';
 import 'pages_screen.dart';
+import 'people_screen.dart';
+import 'settings_screen.dart';
 import 'search_screen.dart';
 
 /// Scrollable, paginated list of posts. Owns loading, error and refresh state.
@@ -189,6 +192,8 @@ class FeedScreen extends StatefulWidget {
 
 class _FeedScreenState extends State<FeedScreen> {
   final _listKey = GlobalKey<PostListViewState>();
+  /// Bumped when a post lands so the first-steps card re-reads its steps.
+  int _stepsVersion = 0;
   String _sort = 'top';
 
   Future<void> _compose() async {
@@ -236,6 +241,7 @@ class _FeedScreenState extends State<FeedScreen> {
                       ? await state.api.createPost(body)
                       : await state.api.createPostWithImage(body, path);
                   _listKey.currentState?.prepend(post);
+                  if (mounted) setState(() => _stepsVersion++);
                 },
               );
             }
@@ -354,6 +360,16 @@ class _FeedScreenState extends State<FeedScreen> {
                       onTap: _compose,
                       hint: t('whatsUp'),
                       label: t('newPost'),
+                    ),
+                    FirstStepsCard(
+                      version: _stepsVersion,
+                      onWritePost: _compose,
+                      onFindPeople: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                      ),
+                      onOpenProfile: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                      ),
                     ),
                   ],
                 ),

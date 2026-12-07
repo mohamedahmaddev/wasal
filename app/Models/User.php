@@ -28,6 +28,7 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             'last_seen_at' => 'datetime',
             'onboarded_at' => 'datetime',
+            'first_steps_hidden_at' => 'datetime',
             'calls_seen_at' => 'datetime',
         ];
     }

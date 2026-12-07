@@ -70,6 +70,8 @@ Route::middleware('auth')->group(function () {
     Route::get('welcome', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('welcome');
     Route::post('welcome', [\App\Http\Controllers\OnboardingController::class, 'store'])->name('welcome.store')->middleware('throttle:20,1');
     Route::post('welcome/skip', [\App\Http\Controllers\OnboardingController::class, 'skip'])->name('welcome.skip')->middleware('throttle:20,1');
+    Route::post('first-steps/hide', [\App\Http\Controllers\FirstStepsController::class, 'hide'])->name('first-steps.hide')->middleware('throttle:20,1');
+    Route::post('first-steps/restore', [\App\Http\Controllers\FirstStepsController::class, 'restore'])->name('first-steps.restore')->middleware('throttle:20,1');
     Route::get('search', SearchController::class)->name('search');
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password')->middleware('throttle:5,1');

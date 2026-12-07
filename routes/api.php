@@ -58,6 +58,8 @@ Route::prefix('v1')->group(function () {
         Route::delete('pages/{slug}', [PageController::class, 'destroy'])->middleware('throttle:20,1');
         Route::get('search', [ContentController::class, 'search']);
         Route::post('me/update', [ContentController::class, 'updateMe'])->middleware('throttle:20,1');
+        Route::get('me/first-steps', [ContentController::class, 'firstSteps']);
+        Route::put('me/first-steps/hidden', [ContentController::class, 'setFirstStepsHidden'])->middleware('throttle:20,1');
         Route::put('posts/{post}', [ContentController::class, 'update'])->whereNumber('post')->middleware('throttle:20,1');
         Route::get('posts/{post}/revisions', [ContentController::class, 'revisions'])->whereNumber('post')->middleware('throttle:60,1');
         Route::post('posts/{post}/react', [ContentController::class, 'react'])->whereNumber('post')->middleware('throttle:120,1');

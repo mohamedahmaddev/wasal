@@ -78,6 +78,21 @@ class ContentController extends Controller
         ]);
     }
 
+    /** The first-steps checklist the app shows on the home feed. */
+    public function firstSteps(Request $request, \App\Services\FirstStepsService $steps): JsonResponse
+    {
+        return response()->json(['data' => $steps->for($request->user())]);
+    }
+
+    /** Hide or bring back that checklist from the app. */
+    public function setFirstStepsHidden(Request $request, \App\Services\FirstStepsService $steps): JsonResponse
+    {
+        $hidden = $request->boolean('hidden', true);
+        $hidden ? $steps->hide($request->user()) : $steps->restore($request->user());
+
+        return response()->json(['hidden' => $hidden]);
+    }
+
     public function feed(Request $request): JsonResponse
     {
         $user = $request->user();

@@ -22,6 +22,8 @@
         </form>
     </div>
 
+    @include('partials.first-steps')
+
     <div class="flex items-center gap-2" role="tablist" aria-label="{{ __('ترتيب الفيد') }}">
         <a href="{{ route('feed') }}" class="ab {{ ($sort ?? 'top') === 'top' ? 'grad' : '' }}" role="tab" aria-selected="{{ ($sort ?? 'top') === 'top' ? 'true' : 'false' }}">
             <x-icon name="sparkles" :size="16"/>{{ __('الأهم ليك') }}

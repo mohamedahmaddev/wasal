@@ -532,6 +532,17 @@ class ApiClient {
     await _post('/onboarding/complete');
   }
 
+  /// The first-steps checklist the home feed shows to a new account.
+  Future<Map<String, dynamic>> firstSteps() async {
+    final body = Map<String, dynamic>.from(await _get('/me/first-steps') as Map);
+    return Map<String, dynamic>.from((body['data'] as Map?) ?? const {});
+  }
+
+  /// Hide the checklist for good; the website writes the same flag.
+  Future<void> setFirstStepsHidden(bool hidden) async {
+    await _put('/me/first-steps/hidden', body: {'hidden': hidden});
+  }
+
   Future<bool> follow(String username) async {
     final body = Map<String, dynamic>.from(await _post('/users/$username/follow') as Map);
     return body['following'] == true;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use App\Repositories\Contracts\StoryRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\FirstStepsService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -14,6 +15,7 @@ class FeedController extends Controller
         private PostRepositoryInterface $posts,
         private StoryRepositoryInterface $stories,
         private UserRepositoryInterface $users,
+        private FirstStepsService $firstSteps,
     ) {}
 
     /**
@@ -37,7 +39,13 @@ class FeedController extends Controller
         // instead of a dead end.
         $suggest = $posts->isEmpty() ? $this->users->suggestionsFor($user, 5) : collect();
 
-        return view('feed.index', compact('posts', 'stories', 'sort', 'suggest'));
+        return view('feed.index', [
+            'posts' => $posts,
+            'stories' => $stories,
+            'sort' => $sort,
+            'suggest' => $suggest,
+            'firstSteps' => $this->firstSteps->for($user),
+        ]);
     }
 
     /** Explore: latest posts from everyone. */
