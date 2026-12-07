@@ -29,7 +29,8 @@ use Illuminate\Support\Facades\Route;
 // Which commit this instance is running: lets a deploy be verified from outside
 // without signing in. Public, read-only, no user data.
 // The Android build sat in /download with nothing on the site pointing at it.
-Route::get('app', fn () => view('app.index', [
+// Path is /mobile, not /app: nginx sends every /app* path to the Reverb socket.
+Route::get('mobile', fn () => view('app.index', [
     'apkUrl' => asset('download/wasal-flutter.apk'),
     'apkBytes' => @filesize(public_path('download/wasal-flutter.apk')) ?: 0,
 ]))->name('app.download');

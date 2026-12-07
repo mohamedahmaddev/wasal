@@ -16,11 +16,17 @@ class AppDownloadTest extends TestCase
 
     public function test_a_visitor_can_open_the_app_page_and_get_the_file(): void
     {
-        $res = $this->get('/app')->assertOk();
+        $res = $this->get('/mobile')->assertOk();
 
         $res->assertSee('تطبيق وصال للأندرويد', false);
         $res->assertSee(asset('download/wasal-flutter.apk'), false);
         $this->assertFileExists(public_path('download/wasal-flutter.apk'));
+    }
+
+    public function test_the_app_path_avoids_the_websocket_prefix(): void
+    {
+        // nginx proxies /app* to Reverb, so the page must not live there.
+        $this->assertSame('mobile', ltrim(route('app.download', [], false), '/'));
     }
 
     public function test_the_login_page_offers_the_app(): void
