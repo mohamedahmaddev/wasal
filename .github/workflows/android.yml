@@ -1,0 +1,64 @@
+name: android-apk
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/flutter/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build release APK
+        run: |
+          cd mobile/flutter
+          printf 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g\norg.gradle.workers.max=2\n' >> android/gradle.properties
+          flutter pub get
+          flutter build apk --release
+
+      - name: Strip debug signature for local signing
+        run: |
+          cd mobile/flutter/build/app/outputs/flutter-apk
+          cp app-release.apk wasal-unsigned.apk
+          zip -d wasal-unsigned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.MF' || true
+          sha256sum wasal-unsigned.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasal-unsigned-apk
+          path: mobile/flutter/build/app/outputs/flutter-apk/wasal-unsigned.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd mobile/flutter/build/app/outputs/flutter-apk
+          tag="apk-${GITHUB_SHA::7}"
+          gh release create "$tag" wasal-unsigned.apk \
+            --title "APK build ${GITHUB_SHA::7}" \
+            --notes "Unsigned release build. The APK users download is signed and served from /download/wasal-flutter.apk." \
+            || gh release upload "$tag" wasal-unsigned.apk --clobber
