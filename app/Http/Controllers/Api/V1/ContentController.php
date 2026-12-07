@@ -438,6 +438,7 @@ class ContentController extends Controller
             'following' => $user->following()->count(),
             'is_me' => $me->id === $user->id,
             'followed_by_me' => $me->id !== $user->id && $me->following()->where('users.id', $user->id)->exists(),
+            'mutual' => $user->mutualFollowersCount($me),
         ]]);
     }
 

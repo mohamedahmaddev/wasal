@@ -28,6 +28,7 @@ class ProfileController extends Controller
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),
             'posts' => $posts,
             'highlights' => $user->highlights()->with('stories')->get(),
+            'mutual' => $user->mutualFollowersCount($me),
         ]);
     }
 

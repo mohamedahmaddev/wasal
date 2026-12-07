@@ -53,6 +53,9 @@
             <h1 class="text-2xl font-bold mt-3 truncate">{{ $profileUser->name }}</h1>
             <div class="muted text-sm"><span dir="ltr">{{ '@'.$profileUser->username }}</span></div>
             @if($profileUser->bio)<p class="mt-3 muted leading-7">{{ $profileUser->bio }}</p>@endif
+            @if(($mutual ?? 0) > 0)
+                <p class="mt-2 text-xs" style="color:var(--acc)"><x-icon name="users" :size="14"/> {{ __('متابَع من :n من اللي بتتابعهم', ['n' => $mutual]) }}</p>
+            @endif
             @if(auth()->id() === $profileUser->id && (blank($profileUser->bio) || blank($profileUser->avatar)))
                 {{-- A brand new account looks empty to everyone else. Nudge him to fill it. --}}
                 <a href="{{ route('profile.edit') }}" class="glass glass-hover p-4 mt-4 flex items-center gap-3">

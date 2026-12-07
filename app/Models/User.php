@@ -221,6 +221,20 @@ class User extends Authenticatable
             : __('آخر ظهور').' '.$this->last_seen_at->diffForHumans(short: true);
     }
 
+    /**
+     * How many people the viewer follows who also follow this person. It is
+     * the cheapest social proof a profile can show: "you two know the same
+     * crowd", which is exactly what someone deciding to follow wants to know.
+     */
+    public function mutualFollowersCount(User $viewer): int
+    {
+        if ($viewer->id === $this->id) {
+            return 0;
+        }
+
+        return $this->followers()->whereIn('users.id', $viewer->following()->pluck('users.id'))->count();
+    }
+
     /** Can this user send messages to $user? */
     public function canMessage(User $user): bool
     {
