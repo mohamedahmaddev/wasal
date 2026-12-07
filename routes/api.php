@@ -43,6 +43,7 @@ Route::prefix('v1')->group(function () {
         Route::get('posts/{post}', [ContentController::class, 'show'])->whereNumber('post');
         Route::post('posts/{post}/like', [ContentController::class, 'like'])->whereNumber('post');
         Route::get('posts/{post}/likes', [ContentController::class, 'likers'])->whereNumber('post');
+        Route::post('posts/{post}/pin', [ContentController::class, 'pinPost'])->whereNumber('post')->middleware('throttle:20,1');
         Route::post('posts/{post}/save', [ContentController::class, 'toggleSave'])->whereNumber('post');
         Route::get('saved', [ContentController::class, 'saved']);
         Route::get('pages', [PageController::class, 'index']);

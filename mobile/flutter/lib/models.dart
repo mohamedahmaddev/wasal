@@ -97,7 +97,7 @@ class Post {
   bool likedByMe;
   Reactions reactions;
   bool savedByMe;
-  final bool pinned;
+  bool pinned;
   final bool edited;
   final DateTime? createdAt;
 

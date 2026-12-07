@@ -24,6 +24,7 @@ class PostResource extends JsonResource
             'liked_by_me' => $this->isLikedBy($request->user()),
             'repost_of' => new PostResource($this->whenLoaded('repostOf')),
             'comments' => CommentResource::collection($this->whenLoaded('comments')),
+            'pinned' => (bool) $this->pinned_at,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

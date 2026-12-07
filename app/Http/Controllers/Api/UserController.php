@@ -24,7 +24,9 @@ class UserController extends Controller
     {
         abort_if($request->user()->hasBlocked($user) || $user->hasBlocked($request->user()), 403);
 
-        $posts = $user->posts()->with(['user', 'comments.user'])->withCount(['likes', 'comments'])->latest()->paginate(10);
+        // The pinned post leads the profile, exactly like the website.
+        $posts = $user->posts()->with(['user', 'comments.user'])->withCount(['likes', 'comments'])
+            ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')->latest()->paginate(10);
 
         return PostResource::collection($posts);
     }

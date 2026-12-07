@@ -374,6 +374,12 @@ class ApiClient {
     );
   }
 
+  /// Pin or unpin my own post at the top of my profile.
+  Future<bool> pinPost(int id) async {
+    final body = Map<String, dynamic>.from(await _post('/posts/$id/pin') as Map);
+    return body['pinned'] == true;
+  }
+
   /// Everyone who liked a post, for the sheet under the post.
   Future<List<Author>> postLikers(int id) async {
     final body = Map<String, dynamic>.from(await _get('/posts/$id/likes') as Map);

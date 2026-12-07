@@ -38,6 +38,13 @@ Future<void> showPostMenu(
             children: [
               if (mine)
                 _MenuTile(icon: Icons.edit_outlined, label: t('edit'), value: 'edit', onPick: (v) => Navigator.of(ctx).pop(v)),
+              if (mine)
+                _MenuTile(
+                  icon: post.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                  label: post.pinned ? t('unpinPost') : t('pinPost'),
+                  value: 'pin',
+                  onPick: (v) => Navigator.of(ctx).pop(v),
+                ),
               _MenuTile(
                 icon: Icons.link_rounded,
                 label: t('copyLink'),
@@ -105,6 +112,17 @@ Future<void> showPostMenu(
         text: post.body,
         onToast: toast,
       );
+      break;
+
+    case 'pin':
+      try {
+        final pinned = await state.api.pinPost(post.id);
+        post.pinned = pinned;
+        toast(pinned ? t('postPinned') : t('postUnpinned'));
+        onChanged?.call();
+      } catch (e) {
+        toast('$e');
+      }
       break;
 
     case 'save':

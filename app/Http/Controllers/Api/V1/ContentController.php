@@ -97,6 +97,24 @@ class ContentController extends Controller
         return response()->json(['data' => self::post($post, $request->user())]);
     }
 
+    /** Pin or unpin my own post at the top of my profile. One pin at a time, like the website. */
+    public function pinPost(Request $request, Post $post): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($post->user_id === $me->id && ! $post->repost_of_id && ! $post->group_id && ! $post->page_id, 403);
+
+        if ($post->pinned_at) {
+            $post->forceFill(['pinned_at' => null])->save();
+
+            return response()->json(['pinned' => false]);
+        }
+
+        Post::where('user_id', $me->id)->whereNotNull('pinned_at')->update(['pinned_at' => null]);
+        $post->forceFill(['pinned_at' => now()])->save();
+
+        return response()->json(['pinned' => true]);
+    }
+
     /** Everyone who liked this post, newest first. The app shows them in a sheet. */
     public function likers(Request $request, Post $post): JsonResponse
     {
@@ -294,7 +312,12 @@ class ContentController extends Controller
         $me = $request->user();
         abort_if($me->hasBlocked($user) || $user->hasBlocked($me), 404);
 
-        return $this->page($user->posts()->with('user')->latest('id')->paginate(15), $request);
+        // The pinned post leads the profile, exactly like the website.
+        $posts = $user->posts()->with('user')
+            ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')
+            ->latest('id')->paginate(15);
+
+        return $this->page($posts, $request);
     }
 
     public function follow(Request $request, User $user, InteractionService $interactions): JsonResponse
