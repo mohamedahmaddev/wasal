@@ -374,7 +374,8 @@ class ApiClient {
     );
   }
 
-  Future<PostPage> saved({int page = 1}) => _get('/saved', query: {'page': '$page'}).then(_posts);
+  Future<PostPage> saved({int page = 1, String q = ''}) =>
+      _get('/saved', query: {'page': '$page', if (q.trim().isNotEmpty) 'q': q.trim()}).then(_posts);
 
   /// One hashtag's posts, paged like the feed.
   Future<PostPage> hashtagPosts(String name, {int page = 1}) =>

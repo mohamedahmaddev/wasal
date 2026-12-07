@@ -106,12 +106,17 @@ class PostController extends Controller
     /** Everything this person saved, newest save first. */
     public function saved(Request $request): \Illuminate\View\View
     {
+        $q = trim((string) $request->query('q', ''));
+
         $posts = $request->user()->savedPosts()
             ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+            // lower() on both sides so the search behaves the same on Postgres and SQLite.
+            ->when($q !== '', fn ($query) => $query->whereRaw('lower(posts.body) like ?', ['%'.mb_strtolower($q).'%']))
             ->orderByDesc('saved_posts.created_at')
-            ->paginate(15);
+            ->paginate(15)
+            ->appends(['q' => $q]);
 
-        return view('posts.saved', compact('posts'));
+        return view('posts.saved', ['posts' => $posts, 'q' => $q]);
     }
 
     public function destroy(Request $request, Post $post, PostService $posts): RedirectResponse

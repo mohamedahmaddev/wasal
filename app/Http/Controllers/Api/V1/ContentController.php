@@ -386,8 +386,12 @@ class ContentController extends Controller
 
     public function saved(Request $request): JsonResponse
     {
+        $q = trim((string) $request->query('q', ''));
+
         $rows = $request->user()->savedPosts()
             ->with('user')
+            // lower() on both sides so the search behaves the same on Postgres and SQLite.
+            ->when($q !== '', fn ($query) => $query->whereRaw('lower(posts.body) like ?', ['%'.mb_strtolower($q).'%']))
             ->orderByDesc('saved_posts.created_at')
             ->paginate(15);
 
