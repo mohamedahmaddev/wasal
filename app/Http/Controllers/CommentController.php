@@ -7,6 +7,7 @@ use App\Events\CommentPosted;
 use App\Events\PostEngagement;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Services\InteractionService;
 use App\Services\MediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -98,6 +99,20 @@ class CommentController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json(['deleted' => true, 'count' => $post?->comments()->count() ?? 0]);
+        }
+
+        return back();
+    }
+
+    /** Tap a reaction on a comment from the web page; the app calls the API twin. */
+    public function react(Request $request, Comment $comment, InteractionService $interactions): RedirectResponse|JsonResponse
+    {
+        $emoji = (string) $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
+
+        $summary = $interactions->toggleReaction($comment, $request->user(), $emoji);
+
+        if ($request->wantsJson()) {
+            return response()->json($summary);
         }
 
         return back();

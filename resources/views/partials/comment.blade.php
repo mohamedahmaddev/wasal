@@ -21,6 +21,7 @@
             <span>{{ $comment->created_at->diffForHumans() }}<span data-edited-mark>@if($comment->edited_at) · {{ __('معدّل') }}@endif</span></span>
             <button type="button" data-reply-btn data-parent="{{ $comment->id }}" @if(auth()->id() !== $comment->user_id) data-mention="{{ $comment->user->username }}" @endif class="font-bold hover:opacity-70" title="{{ __('رد') }}" aria-label="{{ __('رد على التعليق') }}" style="display:inline-flex;align-items:center;gap:4px"><x-icon name="reply" :size="14"/>{{ __('رد') }}</button>
         </div>
+        @include('partials.comment-reactions', ['comment' => $comment])
     </div>
     @if(auth()->id() === $comment->user_id && ! $comment->audio)
         <button type="button" data-comment-edit data-url="{{ route('comments.update', $comment) }}" data-body="{{ $comment->body }}" class="muted hover:opacity-70" title="{{ __('تعديل') }}" aria-label="{{ __('تعديل التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none"><x-icon name="edit" :size="14"/></button>
