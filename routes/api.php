@@ -37,6 +37,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['api.token', 'throttle:120,1'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::post('auth/logout-all', [AuthController::class, 'logoutEverywhere']);
 
         Route::get('feed', [ContentController::class, 'feed']);
         Route::get('explore', [ContentController::class, 'explore']);

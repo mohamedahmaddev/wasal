@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ApiToken;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -36,6 +39,27 @@ class SettingsController extends Controller
     }
 
     /** Settings: blocked accounts, plus who sees your stories. */
+    /**
+     * A phone left in a taxi, or a laptop signed in at a friend's place: this
+     * signs the account out of every app token and every browser session.
+     */
+    public function logoutEverywhere(Request $request): RedirectResponse
+    {
+        $me = $request->user();
+
+        ApiToken::where('user_id', $me->id)->delete();
+
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $me->id)->delete();
+        }
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('status', __('خرجت من كل الأجهزة.'));
+    }
+
     public function index(Request $request): View
     {
         $me = $request->user();

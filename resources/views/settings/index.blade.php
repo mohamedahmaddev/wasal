@@ -38,6 +38,10 @@
             @error('password')<p class="text-xs" style="color:#fb7185">{{ $message }}</p>@enderror
             <button class="btn"><x-icon name="check" :size="18"/>{{ __('حفظ الباسورد') }}</button>
         </form>
+
+        <form method="POST" action="{{ route('settings.logoutAll') }}" class="mt-3" onsubmit="return confirm('{{ __('متأكد؟ هتخرج من كل الأجهزة والتطبيق.') }}')">@csrf
+            <button class="ab w-full justify-center" style="color:#fb7185"><x-icon name="logout" :size="16"/>{{ __('اخرج من كل الأجهزة') }}</button>
+        </form>
     </div>
 
     {{-- Only visible inside the Android app: device permissions and the system settings page. --}}

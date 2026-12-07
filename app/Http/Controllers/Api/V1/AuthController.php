@@ -147,6 +147,14 @@ class AuthController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Sign out of every device: all bearer tokens for this account go. */
+    public function logoutEverywhere(Request $request): JsonResponse
+    {
+        \App\Models\ApiToken::where('user_id', $request->user()->id)->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
     private function checkChallenge(string $encrypted, int $answer): void
     {
         try {
