@@ -181,6 +181,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('signedOut'))));
   }
 
+  /// The phone is gone or someone else has the account: cut every device off.
+  Future<void> _logoutEverywhere() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t('logoutEverywhere')),
+        content: Text(t('logoutEverywhereBody')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t('logoutEverywhere'))),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await state.api.logoutEverywhere();
+    await state.signOut();
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('signedOut'))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -258,6 +281,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       );
                                     },
                                   ),
+                                _row(
+                                  icon: Icons.devices_rounded,
+                                  title: t('logoutEverywhere'),
+                                  onTap: _logoutEverywhere,
+                                ),
                                 _row(
                                   icon: Icons.logout_rounded,
                                   title: t('logout'),

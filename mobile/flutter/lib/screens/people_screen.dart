@@ -6,6 +6,8 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
+import 'package:share_plus/share_plus.dart';
+
 import '../widgets/common.dart';
 import 'profile_screen.dart';
 
@@ -83,6 +85,34 @@ class _PeopleScreenState extends State<PeopleScreen> {
       body: Column(
         children: [
           SafeArea(bottom: false, child: ScreenHeader(title: t('allPeople'))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: GlassCard(
+              radius: 22,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(t('inviteFriends'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(t('inviteFriendsBody'), style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.share_rounded),
+                    tooltip: t('inviteFriends'),
+                    onPressed: () => SharePlus.instance.share(
+                      ShareParams(text: t('inviteFriendsBody') + ' https://wasal-45zl.onrender.com/people'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
             child: GlassCard(

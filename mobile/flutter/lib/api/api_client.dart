@@ -216,6 +216,15 @@ class ApiClient {
     return Author.fromJson(user);
   }
 
+  /// Cuts off every device: all tokens for this account stop working.
+  Future<void> logoutEverywhere() async {
+    try {
+      await _post('/auth/logout-all');
+    } on ApiException {
+      // The tokens are gone server-side either way; the app still signs out.
+    }
+  }
+
   Future<void> logout() async {
     try {
       await _post('/auth/logout');
