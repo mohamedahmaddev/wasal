@@ -304,3 +304,10 @@
 - مش بيظهر على بروفايلك انت، ولا لو مفيش حد مشترك.
 - الويب: `User::mutualFollowersCount()` + سطر في `profile/show.blade.php`. الـ API: حقل `mutual` في `GET /api/v1/users/{username}`، والتطبيق بيعرضه تحت البايو.
 - اختبارات: `tests/Feature/MutualFollowersTest.php` (٤) + `mobile/flutter/test/profile_model_test.dart` (٢).
+
+## كل الهاشتاجات في صفحة واحدة
+- الكارت في الجنب كان بياخد ٨ هاشتاجات بس، فالهاشتاج القديم كان يضيع. دلوقتي فيه لينك «كل الهاشتاجات» في آخر الكارت بيفتح `/hashtags`: كل التاجات اللي عليها بوستات، الأكتر بوستات الأول، وفوقهم مربع بحث.
+- التاجات اللي من غير بوستات مش بتظهر خالص، والبحث اللي مفيش فيه نتيجة بيقول «مفيش نتائج» بدل صفحة فاضية.
+- الويب: `HashtagController::index()` + `resources/views/hashtags/index.blade.php` + اللينك في `layouts/app.blade.php`. الـ API: `GET /api/v1/hashtags` بقى بياخد `q` و`limit` (أقصى ٥٠).
+- التطبيق: شاشة «كل الهاشتاجات» بتتفتح من زرار «الكل» جنب شريط الهاشتاجات في استكشف.
+- اختبارات: `tests/Feature/HashtagsIndexTest.php` (٤) + `mobile/flutter/test/hashtags_screen_test.dart` (٣).

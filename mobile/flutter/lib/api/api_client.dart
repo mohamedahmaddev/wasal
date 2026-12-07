@@ -443,8 +443,14 @@ class ApiClient {
       _get('/hashtags/${Uri.encodeComponent(name)}', query: {'page': '$page'}).then(_posts);
 
   /// The tags people are using most, for the Explore row.
-  Future<List<({String name, int count})>> trendingHashtags() async {
-    final body = Map<String, dynamic>.from(await _get('/hashtags') as Map);
+  Future<List<({String name, int count})>> trendingHashtags({String q = '', int limit = 20}) async {
+    final query = <String, String>{
+      if (q.trim().isNotEmpty) 'q': q.trim(),
+      if (limit != 20) 'limit': '$limit',
+    };
+    final body = Map<String, dynamic>.from(
+      await _get('/hashtags', query: query.isEmpty ? null : query) as Map,
+    );
     return ((body['hashtags'] as List?) ?? const [])
         .map((e) => (name: '${(e as Map)['name']}', count: (e['posts'] as num?)?.toInt() ?? 0))
         .toList();

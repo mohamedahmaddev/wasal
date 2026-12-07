@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../screens/hashtag_screen.dart';
+import '../screens/hashtags_screen.dart';
 import '../strings.dart';
 
 /// The tags people are using most, as a strip above the explore feed.
@@ -45,8 +46,25 @@ class _TrendingTagsState extends State<TrendingTags> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-          child: Text(t('hashtags'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: muted)),
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(t('hashtags'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: muted)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HashtagsScreen()),
+                ),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(t('allHashtags'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
         ),
         SizedBox(
           height: 40,
