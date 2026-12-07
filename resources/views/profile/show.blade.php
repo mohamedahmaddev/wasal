@@ -21,7 +21,7 @@
                 </label>
             @endif
             <button type="button" class="ib" title="{{ __('شارك البروفايل') }}" aria-label="{{ __('شارك البروفايل') }}"
-                    style="position:absolute;inset-inline-start:12px;bottom:12px;background:rgba(0,0,0,.45);color:#fff;backdrop-filter:blur(4px)"
+                    style="position:absolute;inset-inline-start:12px;top:12px;background:rgba(0,0,0,.45);color:#fff;backdrop-filter:blur(4px)"
                     data-share-url="{{ route('profile.show', $profileUser) }}"
                     data-share-title="{{ $profileUser->name }}"
                     onclick="var u=this.dataset.shareUrl,t=this.dataset.shareTitle,me=this;if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else{navigator.clipboard.writeText(u);me.title='{{ __('اتنسخ اللينك') }}'}"><x-icon name="send" :size="18"/></button>
