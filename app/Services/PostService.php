@@ -36,6 +36,10 @@ class PostService
     /** Fix a typo in your own post. The interactions stay; only the words change. */
     public function update(Post $post, string $body): Post
     {
+        if ((string) $post->body !== $body) {
+            $post->recordRevision();
+        }
+
         $post->update(['body' => $body, 'edited_at' => now()]);
 
         $this->posts->syncHashtags($post, Post::extractHashtags($body));

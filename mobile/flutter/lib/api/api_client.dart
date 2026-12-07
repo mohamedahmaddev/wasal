@@ -323,6 +323,17 @@ class ApiClient {
     await _post('/posts/$postId/report', body: {'category': category, 'reason': reason});
   }
 
+  Future<List<({String body, DateTime? at})>> postRevisions(int postId) async {
+    final body = Map<String, dynamic>.from(await _get('/posts/$postId/revisions') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) {
+          final row = Map<String, dynamic>.from(e as Map);
+          final at = row['at'] == null ? null : DateTime.tryParse(row['at'].toString());
+          return (body: (row['body'] ?? '').toString(), at: at);
+        })
+        .toList();
+  }
+
   Future<void> reportComment(int commentId, {String category = 'other', String? reason}) async {
     await _post('/comments/$commentId/report', body: {'category': category, 'reason': reason});
   }

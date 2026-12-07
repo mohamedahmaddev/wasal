@@ -195,9 +195,26 @@ class ContentController extends Controller
         abort_unless($post->user_id === $request->user()->id, 403);
         $body = (string) $request->validate(['body' => ['required', 'string', 'max:2000']])['body'];
 
+        if ((string) $post->body !== $body) {
+            $post->recordRevision();
+        }
+
         $post->update(['body' => $body, 'edited_at' => now()]);
 
         return response()->json(['data' => self::post($post->load('user'), $request->user())]);
+    }
+
+    /** What the post said before each edit, newest first. */
+    public function revisions(Request $request, Post $post): JsonResponse
+    {
+        abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
+
+        return response()->json([
+            'data' => $post->revisions()->limit(20)->get()->map(fn (\App\Models\PostRevision $r) => [
+                'body' => $r->body,
+                'at' => $r->created_at?->toIso8601String(),
+            ])->values(),
+        ]);
     }
 
     public function updateComment(Request $request, Post $post, Comment $comment): JsonResponse

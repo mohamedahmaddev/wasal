@@ -4,6 +4,21 @@
 <div class="space-y-5">
     @include('partials.post', ['post' => $post, 'showAll' => true])
 
+    @if($post->original()->edited_at && $post->original()->revisions()->exists())
+        <div class="glass p-4">
+            <div class="flex items-center gap-2 mb-2">
+                <x-icon name="edit" :size="18"/>
+                <span class="font-bold">{{ __('سجل التعديلات') }}</span>
+            </div>
+            @foreach($post->original()->revisions()->limit(5)->get() as $revision)
+                <div class="glass p-3 mb-2" style="font-size:.9rem">
+                    <div class="muted" style="font-size:.75rem">{{ $revision->created_at?->diffForHumans() }}</div>
+                    <div style="white-space:pre-wrap;word-break:break-word">{{ $revision->body }}</div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     @if(($chats ?? collect())->isNotEmpty())
         <div class="glass p-4">
             <form method="POST" action="{{ route('posts.share', $post->original()) }}" class="flex flex-wrap items-center gap-2">

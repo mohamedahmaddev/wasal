@@ -57,6 +57,7 @@ Route::prefix('v1')->group(function () {
         Route::get('search', [ContentController::class, 'search']);
         Route::post('me/update', [ContentController::class, 'updateMe'])->middleware('throttle:20,1');
         Route::put('posts/{post}', [ContentController::class, 'update'])->whereNumber('post')->middleware('throttle:20,1');
+        Route::get('posts/{post}/revisions', [ContentController::class, 'revisions'])->whereNumber('post')->middleware('throttle:60,1');
         Route::post('posts/{post}/react', [ContentController::class, 'react'])->whereNumber('post')->middleware('throttle:120,1');
         Route::post('posts/{post}/hide', [ContentController::class, 'hide'])->whereNumber('post')->middleware('throttle:60,1');
         Route::post('posts/{post}/report', [ContentController::class, 'report'])->whereNumber('post')->middleware('throttle:20,1');

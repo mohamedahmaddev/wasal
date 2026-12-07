@@ -58,6 +58,13 @@ Future<void> showPostMenu(
                 value: 'share',
                 onPick: (v) => Navigator.of(ctx).pop(v),
               ),
+              if (post.edited)
+                _MenuTile(
+                  icon: Icons.history_rounded,
+                  label: t('editHistory'),
+                  value: 'history',
+                  onPick: (v) => Navigator.of(ctx).pop(v),
+                ),
               _MenuTile(
                 icon: Icons.send_outlined,
                 label: t('sendToChat'),
@@ -150,6 +157,57 @@ Future<void> showPostMenu(
       } catch (e) {
         toast('$e');
       }
+      break;
+
+    case 'history':
+      final api = AppScope.of(context).api;
+      List<({String body, DateTime? at})> rows;
+      try {
+        rows = await api.postRevisions(post.id);
+      } catch (e) {
+        toast('$e');
+        return;
+      }
+      if (!context.mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: GlassCard(
+              radius: 26,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                    child: Text(t('editHistory'), style: Theme.of(ctx).textTheme.titleMedium),
+                  ),
+                  if (rows.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(t('noHistory'), style: Theme.of(ctx).textTheme.bodySmall),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: rows.length,
+                        itemBuilder: (_, i) => ListTile(
+                          dense: true,
+                          title: Text(rows[i].body, style: const TextStyle(fontSize: 13, height: 1.4)),
+                          subtitle: rows[i].at == null ? null : Text(timeAgo(t, rows[i].at)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
       break;
 
     case 'toChat':

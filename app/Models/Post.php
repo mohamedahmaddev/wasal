@@ -21,6 +21,22 @@ class Post extends Model
         return ['edited_at' => 'datetime', 'pinned_at' => 'datetime'];
     }
 
+    /** @return HasMany<PostRevision, $this> */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(PostRevision::class)->latest('id');
+    }
+
+    /** Keep the old text before an edit replaces it. */
+    public function recordRevision(): void
+    {
+        PostRevision::create([
+            'post_id' => $this->id,
+            'body' => (string) $this->body,
+            'created_at' => now(),
+        ]);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
