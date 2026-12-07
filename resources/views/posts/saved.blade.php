@@ -8,7 +8,6 @@
     </div>
 
     <form method="GET" action="{{ route('posts.saved') }}" class="glass p-2 flex items-center gap-2">
-        <x-icon name="search" :size="18" class="muted"/>
         <input name="q" value="{{ $q }}" autocomplete="off" class="flex-1" style="border-radius:999px" placeholder="{{ __('دوّر في المحفوظات...') }}" aria-label="{{ __('دوّر في المحفوظات') }}">
         @if($q !== '')
             <a href="{{ route('posts.saved') }}" class="ib" style="width:36px;height:36px" title="{{ __('إغلاق') }}"><x-icon name="x" :size="16"/></a>
