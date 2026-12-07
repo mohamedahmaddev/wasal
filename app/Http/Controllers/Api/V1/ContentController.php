@@ -97,6 +97,19 @@ class ContentController extends Controller
         return response()->json(['data' => self::post($post, $request->user())]);
     }
 
+    /** Everyone who liked this post, newest first. The app shows them in a sheet. */
+    public function likers(Request $request, Post $post): JsonResponse
+    {
+        abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
+
+        $rows = $post->likes()->with('user')->latest()->limit(100)->get();
+
+        return response()->json([
+            'count' => $post->likes()->count(),
+            'data' => $rows->map(fn ($like) => $like->user ? self::user($like->user) : null)->filter()->values(),
+        ]);
+    }
+
     public function store(Request $request, PostService $service): JsonResponse
     {
         $data = $request->validate([

@@ -374,6 +374,14 @@ class ApiClient {
     );
   }
 
+  /// Everyone who liked a post, for the sheet under the post.
+  Future<List<Author>> postLikers(int id) async {
+    final body = Map<String, dynamic>.from(await _get('/posts/$id/likes') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   Future<PostPage> saved({int page = 1, String q = ''}) =>
       _get('/saved', query: {'page': '$page', if (q.trim().isNotEmpty) 'q': q.trim()}).then(_posts);
 

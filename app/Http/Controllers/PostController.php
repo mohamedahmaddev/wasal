@@ -25,7 +25,10 @@ class PostController extends Controller
     {
         $post->load(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts']);
 
-        return view('posts.show', compact('post'));
+        // A few faces under the post, newest first, so the page shows who liked it.
+        $likers = $post->original()->likes()->with('user')->latest()->limit(24)->get();
+
+        return view('posts.show', ['post' => $post, 'likers' => $likers]);
     }
 
     public function edit(Request $request, Post $post): \Illuminate\View\View

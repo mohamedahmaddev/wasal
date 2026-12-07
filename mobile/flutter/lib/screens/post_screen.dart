@@ -209,6 +209,44 @@ class _PostScreenState extends State<PostScreen> {
     }
   }
 
+  /// Who liked the post: a sheet with a face and a name per person.
+  Future<void> _showLikers(Post post) async {
+    final t = T(AppScope.of(context).lang);
+    final api = AppScope.of(context).api;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SizedBox(
+        height: 380,
+        child: FutureBuilder<List<Author>>(
+          future: api.postLikers(post.id),
+          builder: (ctx, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final rows = snap.data ?? const <Author>[];
+            if (rows.isEmpty) return Center(child: Text(t('noLikes')));
+            return ListView.builder(
+              itemCount: rows.length,
+              itemBuilder: (ctx, i) {
+                final u = rows[i];
+                return ListTile(
+                  leading: Avatar(author: u, size: 36),
+                  title: Text(u.name),
+                  subtitle: Text('@${u.username}', textDirection: TextDirection.ltr),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _openProfile(u.username);
+                  },
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   void _openProfile(String? username) {
     if (username == null || username.isEmpty) return;
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(username: username)));
@@ -370,6 +408,29 @@ class _PostScreenState extends State<PostScreen> {
                                         ],
                                       ),
                                     ],
+                                  ),
+                                ),
+                              ),
+                            if (post != null && post.likes > 0)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(start: 14, end: 14),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () => _showLikers(post),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.favorite_rounded, size: 15, color: scheme.primary),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '${t('likedBy')} ${post.likes}',
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Icon(Icons.chevron_left_rounded, size: 16, color: scheme.onSurface.withValues(alpha: 0.5)),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
