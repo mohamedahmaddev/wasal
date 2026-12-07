@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'share_sheet.dart';
+import 'common.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -55,6 +56,12 @@ Future<void> showPostMenu(
                 icon: Icons.share_outlined,
                 label: t('share'),
                 value: 'share',
+                onPick: (v) => Navigator.of(ctx).pop(v),
+              ),
+              _MenuTile(
+                icon: Icons.send_outlined,
+                label: t('sendToChat'),
+                value: 'toChat',
                 onPick: (v) => Navigator.of(ctx).pop(v),
               ),
               _MenuTile(
@@ -140,6 +147,69 @@ Future<void> showPostMenu(
         await state.api.hidePost(post.id);
         toast(t('postHidden'));
         onDeleted?.call();
+      } catch (e) {
+        toast('$e');
+      }
+      break;
+
+    case 'toChat':
+      final api = AppScope.of(context).api;
+      List<Conversation> chats;
+      try {
+        chats = await api.conversations();
+      } catch (e) {
+        toast('$e');
+        return;
+      }
+      if (!context.mounted) return;
+      final picked = await showModalBottomSheet<Author>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: GlassCard(
+              radius: 26,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                    child: Text(t('pickChat'), style: Theme.of(ctx).textTheme.titleMedium),
+                  ),
+                  if (chats.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(t('noChatsYet'), style: Theme.of(ctx).textTheme.bodySmall),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: chats.length > 12 ? 12 : chats.length,
+                        itemBuilder: (_, i) {
+                          final partner = chats[i].partner;
+                          return ListTile(
+                            dense: true,
+                            leading: Avatar(author: partner, size: 32),
+                            title: Text(partner.name),
+                            subtitle: Text('@${partner.username}'),
+                            onTap: () => Navigator.of(ctx).pop(partner),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      if (picked == null) return;
+      try {
+        await api.send(picked.username, link, clientId: 'share-${post.id}-${DateTime.now().microsecondsSinceEpoch}');
+        toast(t('postShared'));
       } catch (e) {
         toast('$e');
       }

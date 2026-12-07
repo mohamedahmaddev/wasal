@@ -4,6 +4,22 @@
 <div class="space-y-5">
     @include('partials.post', ['post' => $post, 'showAll' => true])
 
+    @if(($chats ?? collect())->isNotEmpty())
+        <div class="glass p-4">
+            <form method="POST" action="{{ route('posts.share', $post->original()) }}" class="flex flex-wrap items-center gap-2">
+                @csrf
+                <x-icon name="send" :size="18"/>
+                <span class="font-bold">{{ __('ابعت البوست في محادثة') }}</span>
+                <select name="username" class="glass px-2 py-1" style="border-radius:10px;background:transparent;color:inherit">
+                    @foreach($chats as $partner)
+                        <option value="{{ $partner->username }}">{{ $partner->name }}</option>
+                    @endforeach
+                </select>
+                <button class="btn" style="padding:.45rem 1.1rem">{{ __('ابعت') }}</button>
+            </form>
+        </div>
+    @endif
+
     @if($likers->isNotEmpty())
         <div class="glass p-4">
             <div class="flex items-center gap-2 mb-3">

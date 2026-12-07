@@ -5,7 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StorePostRequest;
 use App\Data\CreatePostData;
 use App\Services\PostService;
+use App\Services\ChatService;
+use App\Data\SendMessageData;
+use App\Repositories\Contracts\MessageRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Models\Post;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,14 +26,41 @@ class PostController extends Controller
         return back()->with('status', __('البوست اتنشر ✅'));
     }
 
-    public function show(Post $post): \Illuminate\View\View
-    {
+    public function show(
+        Post $post,
+        MessageRepositoryInterface $messages,
+        UserRepositoryInterface $users,
+    ): \Illuminate\View\View {
         $post->load(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts']);
 
         // A few faces under the post, newest first, so the page shows who liked it.
         $likers = $post->original()->likes()->with('user')->latest()->limit(24)->get();
 
-        return view('posts.show', ['post' => $post, 'likers' => $likers]);
+        // "Send this post to a chat": the people I already talk to, newest first.
+        $me = auth()->user();
+        $chats = $me
+            ? $users->byIds($messages->partnerIds($me)->all())
+                ->sortByDesc(fn (User $partner) => $messages->lastBetween($me, $partner)?->created_at)
+                ->take(12)
+                ->values()
+            : collect();
+
+        return view('posts.show', ['post' => $post, 'likers' => $likers, 'chats' => $chats]);
+    }
+
+    /** Send this post into one of my conversations as a link. */
+    public function share(Request $request, Post $post, ChatService $chat): RedirectResponse
+    {
+        $data = $request->validate(['username' => ['required', 'string', 'max:40']]);
+        $me = $request->user();
+        $to = User::where('username', $data['username'])->firstOrFail();
+
+        abort_if($me->id === $to->id, 404);
+        abort_unless($me->canMessage($to), 403);
+
+        $chat->send($me, $to, new SendMessageData(body: route('posts.show', $post->original())));
+
+        return redirect()->route('chat.show', $to)->with('status', __('البوست اتبعت في المحادثة ✅'));
     }
 
     public function edit(Request $request, Post $post): \Illuminate\View\View
