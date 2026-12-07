@@ -76,6 +76,7 @@ class GroupController extends Controller
         $group->load('owner');
         $isMember = $group->isMember($me);
         $canSee = $group->privacy === 'public' || $isMember;
+        $q = trim((string) $request->query('q', ''));
 
         return view('groups.show', [
             'group' => $group,
@@ -83,8 +84,12 @@ class GroupController extends Controller
             'isOwner' => $group->isOwner($me),
             // A private group still shows its name and who runs it, but not the wall.
             'posts' => $canSee
-                ? $group->posts()->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf'])->paginate(15)
+                ? $group->posts()
+                    ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf'])
+                    ->when($q !== '', fn ($query) => $query->whereRaw('lower(body) like ?', ['%'.mb_strtolower($q).'%']))
+                    ->paginate(15)
                 : null,
+            'q' => $q,
             'members' => $canSee ? $group->members()->orderByDesc('group_members.role')->limit(12)->get() : collect(),
             'membersCount' => $group->members()->count(),
             'myRequest' => $group->requestFrom($me),

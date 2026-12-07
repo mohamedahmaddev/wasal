@@ -111,10 +111,24 @@
             {{ __('الجروب ده مقفول. انضم عشان تشوف اللي فيه.') }}
         </div>
     @else
+        <form method="GET" action="{{ route('groups.show', $group) }}" class="glass p-2 mb-3" style="display:flex;gap:.5rem;align-items:center">
+            <x-icon name="search" :size="18" class="muted"/>
+            <input type="search" name="q" value="{{ $q ?? '' }}" placeholder="{{ __('دوّر في بوستات الجروب...') }}"
+                   style="flex:1;background:transparent;border:0;outline:0;color:inherit;padding:.35rem">
+            <button class="btn" style="padding:.4rem 1rem">{{ __('بحث') }}</button>
+        </form>
+        @if(($q ?? '') !== '')
+            <div class="glass p-3 mb-3 muted" style="font-size:.9rem">
+                {{ __('نتايج البحث عن') }}: <strong>{{ $q }}</strong>
+                <a href="{{ route('groups.show', $group) }}" style="margin-inline-start:.5rem">{{ __('امسح') }}</a>
+            </div>
+        @endif
         @forelse($posts as $post)
             @include('partials.post', ['post' => $post])
         @empty
-            <div class="glass p-8 text-center muted">{{ __('لسه مفيش بوستات في الجروب.') }}</div>
+            <div class="glass p-8 text-center muted">
+                {{ ($q ?? '') !== '' ? __('مفيش بوست في الجروب بالكلمة دي.') : __('لسه مفيش بوستات في الجروب.') }}
+            </div>
         @endforelse
 
         {{ $posts->withQueryString()->links() }}

@@ -31,6 +31,8 @@ class _GroupScreenState extends State<GroupScreen> {
   bool _busy = false;
   bool _started = false;
   final _composer = TextEditingController();
+  final _search = TextEditingController();
+  String _q = '';
 
   @override
   void didChangeDependencies() {
@@ -43,13 +45,14 @@ class _GroupScreenState extends State<GroupScreen> {
   @override
   void dispose() {
     _composer.dispose();
+    _search.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     final api = AppScope.of(context).api;
     try {
-      final g = await api.group(widget.slug);
+      final g = await api.group(widget.slug, q: _q);
       if (!mounted) return;
       setState(() {
         _group = g.group;
@@ -436,6 +439,45 @@ class _GroupScreenState extends State<GroupScreen> {
             ),
           ),
         ],
+        if (_canSee) ...[
+          const SizedBox(height: 12),
+          GlassCard(
+            radius: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            child: Row(
+              children: [
+                Icon(Icons.search_rounded, size: 18, color: muted),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: TextField(
+                    controller: _search,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(border: InputBorder.none, hintText: t('searchGroupPosts')),
+                    onSubmitted: (value) {
+                      setState(() => _q = value.trim());
+                      _load();
+                    },
+                  ),
+                ),
+                if (_q.isNotEmpty)
+                  IconButton(
+                    onPressed: () {
+                      _search.clear();
+                      setState(() => _q = '');
+                      _load();
+                    },
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    tooltip: t('cancel'),
+                  ),
+              ],
+            ),
+          ),
+          if (_q.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: 8, start: 4),
+              child: Text('${t('searchResultsFor')}: $_q', style: TextStyle(fontSize: 12, color: muted)),
+            ),
+        ],
         const SizedBox(height: 12),
         if (!_canSee)
           Padding(
@@ -451,7 +493,7 @@ class _GroupScreenState extends State<GroupScreen> {
         else if (_posts.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 26),
-            child: Center(child: Text(t('noPosts'), style: TextStyle(color: muted))),
+            child: Center(child: Text(_q.isEmpty ? t('noPosts') : t('noGroupMatch'), style: TextStyle(color: muted))),
           )
         else
           for (final post in _posts) PostCard(post: post, onChanged: _load),

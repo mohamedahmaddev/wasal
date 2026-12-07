@@ -74,8 +74,14 @@ class GroupController extends Controller
         $isMember = $group->isMember($me);
         $canSee = $group->privacy === 'public' || $isMember;
 
+        $q = trim((string) $request->query('q', ''));
+
         $posts = $canSee
-            ? $group->posts()->with('user')->withCount(['likes', 'comments'])->limit(20)->get()
+            ? $group->posts()
+                ->with('user')
+                ->withCount(['likes', 'comments'])
+                ->when($q !== '', fn ($query) => $query->whereRaw('lower(body) like ?', ['%'.mb_strtolower($q).'%']))
+                ->limit(20)->get()
                 ->map(fn (Post $p) => ContentController::post($p, $me))->values()
             : collect();
 

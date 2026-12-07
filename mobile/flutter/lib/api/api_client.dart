@@ -871,8 +871,10 @@ class ApiClient {
     return Map<String, dynamic>.from(body['page'] as Map);
   }
 
-  Future<({Map<String, dynamic> group, bool canSee, List<Post> posts, List<Author> members, List<Map<String, dynamic>> requests})> group(String slug) async {
-    final body = Map<String, dynamic>.from(await _get('/groups/$slug') as Map);
+  Future<({Map<String, dynamic> group, bool canSee, List<Post> posts, List<Author> members, List<Map<String, dynamic>> requests})> group(String slug, {String q = ''}) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/groups/$slug', query: q.trim().isEmpty ? null : {'q': q.trim()}) as Map,
+    );
     return (
       group: Map<String, dynamic>.from(body['group'] as Map),
       canSee: body['can_see'] == true,

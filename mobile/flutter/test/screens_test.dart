@@ -156,7 +156,7 @@ class _DemoApi extends ApiClient {
   Future<bool> togglePageFollow(String slug) async => true;
 
   @override
-  Future<({Map<String, dynamic> group, bool canSee, List<Post> posts, List<Author> members, List<Map<String, dynamic>> requests})> group(String slug) async => (
+  Future<({Map<String, dynamic> group, bool canSee, List<Post> posts, List<Author> members, List<Map<String, dynamic>> requests})> group(String slug, {String q = ''}) async => (
         group: {
           ..._groupRow(slug == 'books' ? 'نادي الكتاب' : 'عشاق العربيات', slug, 42, 'public'),
           'is_member': true,
