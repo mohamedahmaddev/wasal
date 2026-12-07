@@ -189,6 +189,7 @@ Route::get('lang/{locale}', function (string $locale) {
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('users', [DashboardController::class, 'users'])->name('users');
+    Route::post('users/{user}/password', [DashboardController::class, 'issuePassword'])->name('users.password');
     Route::post('users/{user}/toggle-admin', [DashboardController::class, 'toggleAdmin'])->name('users.toggle-admin');
     Route::delete('users/{user}', [DashboardController::class, 'destroyUser'])->name('users.destroy');
     Route::get('posts', [DashboardController::class, 'posts'])->name('posts');

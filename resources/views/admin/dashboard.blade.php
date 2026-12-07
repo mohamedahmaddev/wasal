@@ -35,6 +35,32 @@
         </div>
     </div>
 
+    @if(session('temp_password'))
+        <div class="glass p-4" style="border:1px solid var(--acc)">
+            <div class="font-bold mb-1">{{ __('باسورد مؤقت لـ') }} <span dir="ltr">{{ '@'.session('temp_user') }}</span></div>
+            <div dir="ltr" style="font-family:monospace;font-size:1.05rem">{{ session('temp_password') }}</div>
+            <p class="text-xs muted mt-2">{{ __('انسخه وابعته لصاحبه دلوقتي — مش هيتعرض تاني.') }}</p>
+        </div>
+    @endif
+
+    @if($resetRequests->count())
+        <div class="glass p-4">
+            <h2 class="font-bold mb-1 flex items-center gap-2"><x-icon name="lock" :size="18"/>{{ __('طلبات استعادة باسورد') }}</h2>
+            <p class="text-xs muted mb-3">{{ __('الموقع مش بيبعت إيميلات، فدي طلبات ناس نسيت باسوردها. اعملهم باسورد مؤقت وابعتهولهم.') }}</p>
+            @foreach($resetRequests as $r)
+                <div class="flex items-center gap-3 py-2">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-semibold truncate">{{ $r->user?->name ?? __('حساب محذوف') }}</div>
+                        <div class="text-xs muted truncate" dir="ltr">{{ '@'.$r->identifier }} · {{ $r->created_at->diffForHumans() }}</div>
+                    </div>
+                    @if($r->user)
+                        <form method="POST" action="{{ route('admin.users.password', $r->user) }}">@csrf<button class="ab"><x-icon name="lock" :size="15"/>{{ __('باسورد مؤقت') }}</button></form>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     <div class="glass p-4">
         <h2 class="font-bold mb-3">{{ __('أحدث المستخدمين') }}</h2>
         <div class="space-y-2">

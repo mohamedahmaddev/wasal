@@ -6,7 +6,11 @@
     <div class="text-center mb-6">
         <span class="grad inline-flex w-16 h-16 rounded-3xl items-center justify-center mb-3"><x-icon name="lock" :size="32"/></span>
         <h1 class="text-2xl font-bold">{{ __('نسيت الباسورد؟') }}</h1>
-        <p class="muted mt-1 text-sm">{{ __('اكتب إيميلك وهنبعتلك لينك تعيّن منه باسورد جديد.') }}</p>
+        @if(config('mail.default') === 'log')
+            <p class="muted mt-1 text-sm">{{ __('اكتب إيميلك وهنبعت طلبك للإدارة، وهنعملك باسورد مؤقت ونبعتهولك.') }}</p>
+        @else
+            <p class="muted mt-1 text-sm">{{ __('اكتب إيميلك وهنبعتلك لينك تعيّن منه باسورد جديد.') }}</p>
+        @endif
     </div>
 
     <form method="POST" action="{{ route('password.email') }}" class="space-y-3">
@@ -20,7 +24,7 @@
         <div class="field-wrap"><x-icon name="shield" :size="20"/><input name="captcha" required inputmode="numeric" pattern="[0-9]*" dir="ltr" class="field" placeholder="{{ __('تحقق بشري: كام') }} {{ $captchaQuestion }} = {{ app()->getLocale() === 'ar' ? '؟' : '?' }}"></div>
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
         <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="auto"></div>
-        <button class="btn w-full" style="padding:.95rem"><x-icon name="send" :size="20"/>{{ __('ابعتلي لينك') }}</button>
+        <button class="btn w-full" style="padding:.95rem"><x-icon name="send" :size="20"/>{{ config('mail.default') === 'log' ? __('ابعت الطلب للإدارة') : __('ابعتلي لينك') }}</button>
     </form>
 
     <p class="text-center text-sm muted mt-5">

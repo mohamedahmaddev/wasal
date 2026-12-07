@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\PasswordResetRequest;
+use App\Models\User;
 use App\Support\HumanCheck;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +25,23 @@ class PasswordResetLinkController extends Controller
         $request->validate([
             'email' => ['required', 'email'],
         ]);
+
+        // The free plan has no mailer, so a reset link would go nowhere and the
+        // person would sit waiting for an email that never comes. Record the ask
+        // instead and let the admin hand out a temporary password.
+        if (config('mail.default') === 'log') {
+            $user = User::where('email', $request->input('email'))->first();
+
+            if ($user) {
+                PasswordResetRequest::create([
+                    'user_id' => $user->id,
+                    'identifier' => $user->username,
+                    'ip' => $request->ip(),
+                ]);
+            }
+
+            return back()->with('status', __('وصلنا طلبك. مفيش إيميل بيتبعت من الموقع دلوقتي، فالإدارة هتعملك باسورد مؤقت وتبعتلك به.')); 
+        }
 
         // Always answer the same way, so the page cannot be used to discover
         // which addresses have accounts on wasal.

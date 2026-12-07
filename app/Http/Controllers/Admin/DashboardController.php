@@ -22,6 +22,7 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'stats' => $this->queries->stats(),
             'latestUsers' => $this->queries->latestUsers(),
+            'resetRequests' => \App\Models\PasswordResetRequest::open(),
         ]);
     }
 
@@ -30,6 +31,23 @@ class DashboardController extends Controller
         $q = (string) $request->query('q', '');
 
         return view('admin.users', ['users' => $this->queries->users($q), 'q' => trim($q)]);
+    }
+
+    /**
+     * Hand a locked-out person a new password. The site has no mailer, so the
+     * admin reads it here once and passes it on; it is never stored in clear.
+     */
+    public function issuePassword(Request $request, User $user): RedirectResponse
+    {
+        $plain = \Illuminate\Support\Str::password(12, symbols: false);
+
+        $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($plain)])->save();
+
+        \App\Models\PasswordResetRequest::where('user_id', $user->id)->whereNull('handled_at')->update(['handled_at' => now()]);
+
+        return back()
+            ->with('temp_password', $plain)
+            ->with('temp_user', $user->username);
     }
 
     public function toggleAdmin(Request $request, User $user): RedirectResponse
