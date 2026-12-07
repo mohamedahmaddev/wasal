@@ -6,6 +6,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
+import 'people_screen.dart';
 
 class ChatsScreen extends StatefulWidget {
   const ChatsScreen({super.key});
@@ -103,10 +104,36 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
   }
 
+  Widget _emptyChats(BuildContext context, T t) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EmptyState(icon: Icons.forum_outlined, text: t('noChats')),
+            const SizedBox(height: 6),
+            Text(t('startFromPeople'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
+              icon: const Icon(Icons.people_outline_rounded),
+              label: Text(t('findPeople')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildList(BuildContext context, T t, ColorScheme scheme) {
     final rows = _matching();
     if (rows.isEmpty) {
-      return EmptyState(icon: Icons.forum_outlined, text: _q.isEmpty ? t('noChats') : t('noChatMatch'));
+      // Nobody to talk to yet is not a dead end: the people list is one tap away.
+      if (_q.isNotEmpty) {
+        return EmptyState(icon: Icons.forum_outlined, text: t('noChatMatch'));
+      }
+      return _emptyChats(context, t);
     }
     return RefreshIndicator(
       onRefresh: _load,

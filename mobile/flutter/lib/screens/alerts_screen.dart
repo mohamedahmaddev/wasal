@@ -7,6 +7,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'people_screen.dart';
 
 class AlertsScreen extends StatefulWidget {
   const AlertsScreen({super.key});
@@ -75,6 +76,28 @@ class _AlertsScreenState extends State<AlertsScreen> {
     }
   }
 
+  Widget _emptyAlerts(T t) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EmptyState(icon: Icons.notifications_none_rounded, text: t('noAlerts')),
+            const SizedBox(height: 6),
+            Text(t('followFromPeople'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
+              icon: const Icon(Icons.people_outline_rounded),
+              label: Text(t('findPeople')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
@@ -96,7 +119,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           : _items == null
               ? const Center(child: CircularProgressIndicator())
               : _items!.isEmpty
-                  ? EmptyState(icon: Icons.notifications_none_rounded, text: t('noAlerts'))
+                  ? _emptyAlerts(t)
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(

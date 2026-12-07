@@ -37,7 +37,17 @@
             @if($conversation['unread'])<span class="grad rounded-full text-xs font-bold px-2 py-0.5">{{ $conversation['unread'] }}</span>@endif
         </a>
     @empty
-        <div class="glass p-8 text-center muted">{{ ($q ?? '') !== '' ? __('مفيش محادثة بالاسم ده.') : __('مفيش محادثات لسه.') . ' ' . __('ابدأ محادثة من بروفايل أي حد.') }}</div>
+        @if(($q ?? '') !== '')
+            <div class="glass p-8 text-center muted">{{ __('مفيش محادثة بالاسم ده.') }}</div>
+        @else
+            {{-- No conversations yet is not a dead end: the people list is one tap away. --}}
+            <div class="glass p-10 text-center">
+                <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:var(--soft);color:var(--muted)"><x-icon name="chat" :size="26"/></div>
+                <div class="font-bold mb-1">{{ __('مفيش محادثات لسه.') }}</div>
+                <div class="text-sm muted mb-5">{{ __('اختار حد من الناس وابعتله أول رسالة.') }}</div>
+                <a href="{{ route('people') }}" class="btn"><x-icon name="users" :size="18"/>{{ __('شوف الناس') }}</a>
+            </div>
+        @endif
     @endforelse
 </div>
 @push('scripts')
