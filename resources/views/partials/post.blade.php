@@ -74,7 +74,9 @@
         @php
             $allComments = $post->original()->comments;
             $replies = $allComments->whereNotNull('parent_id')->sortBy('created_at')->groupBy('parent_id');
-            $topComments = $allComments->whereNull('parent_id');
+            // A pinned comment sits at the top of the thread, everything else keeps its order.
+            $topComments = $allComments->whereNull('parent_id')
+                ->sortBy(fn ($c) => [$c->pinned_at ? 0 : 1, $c->id]);
         @endphp
         @foreach((($showAll ?? false) ? $topComments : $topComments->take(3)) as $comment)
             @include('partials.comment', ['comment' => $comment, 'post' => $post->original(), 'replies' => $replies])

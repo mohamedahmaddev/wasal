@@ -287,6 +287,27 @@ class _PostScreenState extends State<PostScreen> {
     }
   }
 
+  /// Pin a comment to the top of my own post, or take the pin off.
+  Future<void> _pinComment(Comment comment) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    try {
+      final pinned = await state.api.pinComment(comment.id);
+      if (!mounted) return;
+      setState(() => comment.pinned = pinned);
+      // Reload so the pinned comment really moves to the top, the same order the API returns.
+      final rows = await state.api.comments(widget.postId, sort: _sort);
+      if (!mounted) return;
+      setState(() => _comments = rows);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(pinned ? t('pinnedDone') : t('unpinnedDone'))));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _reportComment(Comment comment) async {
     final state = AppScope.of(context);
     final t = T(state.lang);
@@ -475,8 +496,10 @@ class _PostScreenState extends State<PostScreen> {
                                     tree: tree,
                                     depth: 0,
                                     me: me?.username,
+                                    canPin: me != null && _post?.author?.username == me.username,
                                     onDelete: _deleteComment,
                                     onEdit: _editComment,
+                                    onPin: _pinComment,
                                     onReact: _reactComment,
                                     onOpenProfile: _openProfile,
                                     onReply: (target) => setState(() => _replyTo = target),
@@ -568,8 +591,10 @@ class _CommentNode extends StatelessWidget {
     required this.tree,
     required this.depth,
     required this.me,
+    this.canPin = false,
     required this.onDelete,
     required this.onEdit,
+    required this.onPin,
     required this.onReact,
     required this.onOpenProfile,
     required this.onReply,
@@ -580,8 +605,10 @@ class _CommentNode extends StatelessWidget {
   final Map<int?, List<Comment>> tree;
   final int depth;
   final String? me;
+  final bool canPin;
   final Future<void> Function(Comment) onDelete;
   final Future<void> Function(Comment) onEdit;
+  final Future<void> Function(Comment) onPin;
   final Future<void> Function(Comment, String) onReact;
   final void Function(String?) onOpenProfile;
   final void Function(Comment) onReply;
@@ -637,7 +664,26 @@ class _CommentNode extends StatelessWidget {
                             const SizedBox(width: 6),
                             Text(t('edited'), style: Theme.of(context).textTheme.bodySmall),
                           ],
+                          if (comment.pinned) ...[
+                            const SizedBox(width: 6),
+                            Icon(Icons.push_pin_rounded, size: 13, color: scheme.primary),
+                            const SizedBox(width: 2),
+                            Text(t('pinned'),
+                                style: TextStyle(fontSize: 11, color: scheme.primary, fontWeight: FontWeight.w700)),
+                          ],
                           const Spacer(),
+                          if (canPin && comment.parentId == null)
+                            InkWell(
+                              onTap: () => onPin(comment),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(
+                                  comment.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                                  size: 16,
+                                  color: comment.pinned ? scheme.primary : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
                           if (isMine) ...[
                             InkWell(
                               onTap: () => onEdit(comment),
@@ -716,8 +762,10 @@ class _CommentNode extends StatelessWidget {
                 tree: tree,
                 depth: depth + 1,
                 me: me,
+                canPin: false,
                 onDelete: onDelete,
                 onEdit: onEdit,
+                onPin: onPin,
                 onReact: onReact,
                 onOpenProfile: onOpenProfile,
                 onReply: onReply,

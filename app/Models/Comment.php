@@ -8,12 +8,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'post_id', 'parent_id', 'body', 'audio', 'edited_at'])]
+#[Fillable(['user_id', 'post_id', 'parent_id', 'body', 'audio', 'edited_at', 'pinned_at'])]
 class Comment extends Model
 {
     protected function casts(): array
     {
-        return ['edited_at' => 'datetime'];
+        return ['edited_at' => 'datetime', 'pinned_at' => 'datetime'];
     }
 
     /** Body with clickable @names, safe for {!! !!} output. */

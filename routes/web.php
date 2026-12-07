@@ -146,6 +146,7 @@ Route::middleware('auth')->group(function () {
     Route::post('posts/{post}/comments', [CommentController::class, 'store'])->name('posts.comments.store')->middleware('throttle:30,1');
     Route::put('comments/{comment}', [CommentController::class, 'update'])->name('comments.update')->middleware('throttle:30,1');
     Route::post('comments/{comment}/react', [CommentController::class, 'react'])->name('comments.react')->middleware('throttle:120,1');
+    Route::post('comments/{comment}/pin', [CommentController::class, 'pin'])->name('comments.pin')->middleware('throttle:30,1');
     Route::post('posts/{post}/pin', [PostController::class, 'pin'])->name('posts.pin')->middleware('throttle:20,1');
     Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 

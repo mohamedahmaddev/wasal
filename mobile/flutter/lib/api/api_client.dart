@@ -393,6 +393,12 @@ class ApiClient {
     );
   }
 
+  /// Pin or unpin a comment on my own post (the post's owner only).
+  Future<bool> pinComment(int commentId) async {
+    final body = Map<String, dynamic>.from(await _post('/comments/$commentId/pin') as Map);
+    return body['pinned'] == true;
+  }
+
   /// Pin or unpin my own post at the top of my profile.
   Future<bool> pinPost(int id) async {
     final body = Map<String, dynamic>.from(await _post('/posts/$id/pin') as Map);

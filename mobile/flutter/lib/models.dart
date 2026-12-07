@@ -126,6 +126,7 @@ class Comment {
     this.replyTo,
     this.author,
     this.edited = false,
+    this.pinned = false,
     this.createdAt,
     this.reactions = const Reactions(),
   });
@@ -139,6 +140,9 @@ class Comment {
   final String? replyTo;
   final Author? author;
   final bool edited;
+
+  /// The post's owner stuck this comment at the top of the thread.
+  bool pinned;
   final DateTime? createdAt;
   Reactions reactions;
 
@@ -150,6 +154,7 @@ class Comment {
         replyTo: _str(j['reply_to']),
         author: j['author'] is Map ? Author.fromJson(Map<String, dynamic>.from(j['author'] as Map)) : null,
         edited: j['edited'] == true,
+        pinned: j['pinned'] == true,
         createdAt: _date(j['created_at']),
         reactions: Reactions.fromJson(j['reactions']),
       );

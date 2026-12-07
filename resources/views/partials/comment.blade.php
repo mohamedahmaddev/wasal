@@ -12,6 +12,9 @@
     <img src="{{ $comment->user->avatarUrl() }}" class="w-6 h-6 rounded-full object-cover" alt="">
     <div class="flex-1">
         <a href="{{ route('profile.show', $comment->user) }}" class="font-bold" style="color:var(--text)">{{ $comment->user->name }}</a>
+        @if($comment->pinned_at)
+            <span class="text-xs font-bold" style="color:var(--acc);display:inline-flex;align-items:center;gap:3px;margin-inline-start:6px"><x-icon name="pin" :size="12"/>{{ __('مثبت') }}</span>
+        @endif
         @if($comment->audio)
             <audio controls preload="none" src="{{ $comment->audioUrl() }}" style="height:32px;max-width:220px;vertical-align:middle"></audio>
         @else
@@ -28,6 +31,12 @@
     @endif
     @if(auth()->id() !== $comment->user_id)
         <button type="button" data-report-open data-report-url="{{ route('comments.report', $comment) }}" class="muted hover:opacity-70" title="{{ __('إبلاغ') }}" aria-label="{{ __('إبلاغ عن التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none"><x-icon name="flag" :size="14"/></button>
+    @endif
+    @if(auth()->id() === $post->user_id && ! $comment->parent_id)
+        <form method="POST" action="{{ route('comments.pin', $comment) }}">
+            @csrf
+            <button class="hover:opacity-70" title="{{ $comment->pinned_at ? __('شيل التثبيت') : __('ثبت التعليق') }}" aria-label="{{ $comment->pinned_at ? __('شيل التثبيت') : __('ثبت التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none;color:{{ $comment->pinned_at ? 'var(--acc)' : 'var(--muted)' }}"><x-icon name="pin" :size="14"/></button>
+        </form>
     @endif
     @if(auth()->id() === $comment->user_id || auth()->id() === $post->user_id)
         <form method="POST" action="{{ route('comments.destroy', $comment) }}" data-comment-delete data-confirm="{{ __('تمسح التعليق؟') }}" data-confirm-text="{{ __('مش هتقدر ترجّعه تاني.') }}">

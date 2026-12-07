@@ -61,6 +61,7 @@ class ContentController extends Controller
             'audio' => \App\Services\MediaService::signedUrlFor($c->audio),
             'author' => $c->user ? self::user($c->user) : null,
             'edited' => (bool) $c->edited_at,
+            'pinned' => (bool) $c->pinned_at,
             'reactions' => \App\Support\ReactionSummary::for($c, auth()->user()),
             'created_at' => $c->created_at?->toIso8601String(),
         ];
@@ -155,7 +156,9 @@ class ContentController extends Controller
 
         $q = $post->comments()
             ->with(['user', 'parent.user', 'reactions.user'])
-            ->withCount(['replies', 'reactions']);
+            ->withCount(['replies', 'reactions'])
+            // A pinned comment always leads, whatever sort the app asked for.
+            ->orderByRaw('case when pinned_at is null then 1 else 0 end');
 
         // Relevance and engagement read the real reaction counts now that
         // comments carry reactions, with replies as the tie-breaker.
@@ -180,6 +183,29 @@ class ContentController extends Controller
         $emoji = (string) $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
 
         return response()->json($interactions->toggleReaction($post, $request->user(), $emoji));
+    }
+
+    /** The post's owner pins a comment to the top of the thread, or unpins it. */
+    public function pinComment(Request $request, Comment $comment): JsonResponse
+    {
+        $post = $comment->post;
+        abort_if($post === null, 404);
+        abort_unless($post->user_id === $request->user()->id, 403);
+        abort_if($comment->parent_id !== null, 422);
+
+        $pinned = $comment->pinned_at === null;
+
+        if ($pinned) {
+            $post->comments()->whereNotNull('pinned_at')->where('id', '!=', $comment->id)
+                ->update(['pinned_at' => null]);
+        }
+
+        $comment->update(['pinned_at' => $pinned ? now() : null]);
+
+        return response()->json([
+            'data' => self::comment($comment->load(['user', 'parent.user', 'reactions.user'])),
+            'pinned' => $pinned,
+        ]);
     }
 
     public function reactComment(Request $request, Post $post, Comment $comment, InteractionService $interactions): JsonResponse

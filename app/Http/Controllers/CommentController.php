@@ -117,4 +117,29 @@ class CommentController extends Controller
 
         return back();
     }
+
+    /** The post's owner pins a comment to the top of the thread, or unpins it. */
+    public function pin(Request $request, Comment $comment): RedirectResponse|JsonResponse
+    {
+        $post = $comment->post;
+        abort_if($post === null, 404);
+        abort_unless($post->user_id === $request->user()->id, 403);
+        abort_if($comment->parent_id !== null, 422);
+
+        $pinned = $comment->pinned_at === null;
+
+        // One pinned comment per post: pinning another one takes the old badge off.
+        if ($pinned) {
+            $post->comments()->whereNotNull('pinned_at')->where('id', '!=', $comment->id)
+                ->update(['pinned_at' => null]);
+        }
+
+        $comment->update(['pinned_at' => $pinned ? now() : null]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['pinned' => $pinned, 'id' => $comment->id]);
+        }
+
+        return back();
+    }
 }
