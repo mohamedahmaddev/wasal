@@ -1,0 +1,36 @@
+@extends('layouts.app', ['title' => __('تطبيق وصال للأندرويد')])
+
+@section('content')
+<div class="space-y-4">
+    <div class="glass p-6 text-center fade-up">
+        <span class="grad inline-flex w-16 h-16 rounded-3xl items-center justify-center mb-3"><x-icon name="chat" :size="32"/></span>
+        <h1 class="text-2xl font-bold">{{ __('تطبيق وصال للأندرويد') }}</h1>
+        <p class="muted mt-2">{{ __('نفس حسابك ونفس الناس، بس التطبيق بيشتغل أسرع وبيرن عليك لما حد يعمل حاجة.') }}</p>
+        <a href="{{ $apkUrl }}" download class="btn w-full mt-5" style="padding:1rem">
+            <x-icon name="send" :size="20"/>{{ __('نزّل التطبيق') }}
+        </a>
+        @if($apkBytes)
+            <p class="muted text-xs mt-2">{{ __('حجم الملف') }}: {{ number_format($apkBytes / 1048576, 1) }} {{ __('ميجا') }}</p>
+        @endif
+    </div>
+
+    <div class="glass p-5">
+        <h2 class="font-bold mb-3">{{ __('إزاي تثبته') }}</h2>
+        <ol class="space-y-3 text-sm">
+            <li class="flex gap-3"><span class="grad w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0">1</span><span>{{ __('دوس «نزّل التطبيق» فوق واستنى الملف ينزل.') }}</span></li>
+            <li class="flex gap-3"><span class="grad w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0">2</span><span>{{ __('لو الموبايل قال إن التثبيت من مصدر غير معروف ممنوع، افتح الإعدادات واسمح للتطبيق إنه يثبّت.') }}</span></li>
+            <li class="flex gap-3"><span class="grad w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0">3</span><span>{{ __('افتح الملف اللي نزّلته ودوس تثبيت، وبعدها ادخل بإيميلك وباسوردك زي الموقع.') }}</span></li>
+        </ol>
+    </div>
+
+    <div class="glass p-5">
+        <h2 class="font-bold mb-2">{{ __('إيه اللي في التطبيق') }}</h2>
+        <ul class="space-y-2 text-sm muted">
+            <li>{{ __('• البوستات والستوري والريلز زي الموقع بالظبط.') }}</li>
+            <li>{{ __('• شات ومكالمات صوت وفيديو.') }}</li>
+            <li>{{ __('• إشعارات على الموبايل أول ما حد يعمل حاجة.') }}</li>
+            <li>{{ __('• بيشتغل على أندرويد ٧ وأحدث.') }}</li>
+        </ul>
+    </div>
+</div>
+@endsection

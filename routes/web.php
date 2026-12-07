@@ -28,6 +28,12 @@ use Illuminate\Support\Facades\Route;
 
 // Which commit this instance is running: lets a deploy be verified from outside
 // without signing in. Public, read-only, no user data.
+// The Android build sat in /download with nothing on the site pointing at it.
+Route::get('app', fn () => view('app.index', [
+    'apkUrl' => asset('download/wasal-flutter.apk'),
+    'apkBytes' => @filesize(public_path('download/wasal-flutter.apk')) ?: 0,
+]))->name('app.download');
+
 Route::get('version', fn () => response()->json([
     'commit' => config('app.commit'),
     'at' => now()->toIso8601String(),

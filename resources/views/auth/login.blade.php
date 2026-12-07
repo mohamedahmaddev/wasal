@@ -29,6 +29,9 @@
     <p class="text-center text-sm muted mt-5">
         {{ __('لسه معندكش حساب؟') }} <a href="{{ route('register') }}" class="font-bold" style="color:var(--acc)">{{ __('سجّل دلوقتي') }}</a>
     </p>
+    <p class="text-center text-xs muted mt-3">
+        <a href="{{ route('app.download') }}" style="color:var(--acc)">{{ __('حمّل تطبيق وصال للأندرويد') }}</a>
+    </p>
 </div>
 </div>
 @endsection
