@@ -76,6 +76,8 @@ Route::prefix('v1')->group(function () {
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);
+        Route::get('users/{user:username}/followers', [ContentController::class, 'followers']);
+        Route::get('users/{user:username}/following', [ContentController::class, 'following']);
 
         Route::get('drafts/post', [DraftController::class, 'show']);
         Route::put('drafts/post', [DraftController::class, 'save'])->middleware('throttle:60,1');

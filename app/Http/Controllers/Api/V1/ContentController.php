@@ -396,6 +396,37 @@ class ContentController extends Controller
         return response()->json(['data' => self::comment($comment->load(['user', 'parent.user'])), 'count' => $post->comments()->count()], 201);
     }
 
+    /**
+     * The follower/following counts on the web profile open a list. The app showed
+     * the numbers but had nothing to tap, so who follows whom was invisible there.
+     */
+    public function followers(Request $request, User $user): JsonResponse
+    {
+        return $this->connections($request, $user, 'followers');
+    }
+
+    public function following(Request $request, User $user): JsonResponse
+    {
+        return $this->connections($request, $user, 'following');
+    }
+
+    private function connections(Request $request, User $user, string $relation): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->hasBlocked($user) || $user->hasBlocked($me), 404);
+
+        $blocked = $me->blockedUserIds();
+
+        $users = $user->{$relation}()
+            ->whereNotIn('users.id', $blocked)
+            ->orderByDesc('follows.created_at')
+            ->limit(50)
+            ->get()
+            ->map(fn (User $u) => self::user($u));
+
+        return response()->json(['users' => $users->values(), 'total' => $user->{$relation}()->count()]);
+    }
+
     public function profile(Request $request, User $user): JsonResponse
     {
         $me = $request->user();

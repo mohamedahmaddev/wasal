@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import '../widgets/post_menu.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
+import 'connections_screen.dart';
 import 'settings_screen.dart';
 import 'feed_screen.dart';
 import 'highlights_screen.dart';
@@ -349,9 +350,21 @@ class _ProfileHeader extends StatelessWidget {
                             children: [
                               _Stat(value: profile.posts, label: t('posts')),
                               Container(width: 1, height: 26, color: scheme.onSurface.withValues(alpha: 0.08)),
-                              _Stat(value: profile.followers, label: t('followers')),
+                              InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (_) => ConnectionsScreen(username: profile.author.username, kind: 'followers'),
+                                )),
+                                child: _Stat(value: profile.followers, label: t('followers')),
+                              ),
                               Container(width: 1, height: 26, color: scheme.onSurface.withValues(alpha: 0.08)),
-                              _Stat(value: profile.following, label: t('followingCount')),
+                              InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (_) => ConnectionsScreen(username: profile.author.username, kind: 'following'),
+                                )),
+                                child: _Stat(value: profile.following, label: t('followingCount')),
+                              ),
                             ],
                           ),
                         ),
