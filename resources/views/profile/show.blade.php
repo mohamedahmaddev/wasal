@@ -53,6 +53,19 @@
             <h1 class="text-2xl font-bold mt-3 truncate">{{ $profileUser->name }}</h1>
             <div class="muted text-sm"><span dir="ltr">{{ '@'.$profileUser->username }}</span></div>
             @if($profileUser->bio)<p class="mt-3 muted leading-7">{{ $profileUser->bio }}</p>@endif
+            @if(auth()->id() === $profileUser->id && (blank($profileUser->bio) || blank($profileUser->avatar)))
+                {{-- A brand new account looks empty to everyone else. Nudge him to fill it. --}}
+                <a href="{{ route('profile.edit') }}" class="glass glass-hover p-4 mt-4 flex items-center gap-3">
+                    <x-icon name="edit" :size="20"/>
+                    <span class="text-sm flex-1 text-start">
+                        <strong class="block">{{ __('خلّي بروفايلك يبان أحسن') }}</strong>
+                        <span class="muted text-xs">
+                            {{ blank($profileUser->avatar) ? __('ضيف صورة') : '' }}{{ blank($profileUser->avatar) && blank($profileUser->bio) ? ' · ' : '' }}{{ blank($profileUser->bio) ? __('اكتب نبذة عنك') : '' }}
+                        </span>
+                    </span>
+                    <x-icon name="chev-l" :size="18"/>
+                </a>
+            @endif
 
             <div class="grid grid-cols-3 gap-3 mt-5 text-center">
                 <div class="glass py-3" style="border-radius:20px"><div class="font-bold text-xl">{{ $profileUser->posts_count }}</div><div class="muted text-xs flex items-center justify-center gap-1"><x-icon name="image" :size="14"/>{{ __('بوستات') }}</div></div>

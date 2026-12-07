@@ -336,6 +336,39 @@ class _ProfileHeader extends StatelessWidget {
                           ),
                         ),
                       ],
+                      if (profile.isMe && ((profile.author.bio ?? '').isEmpty || (profile.author.avatar ?? '').isEmpty)) ...[
+                        const SizedBox(height: 12),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: onEdit,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.auto_fix_high_rounded, size: 20, color: Theme.of(context).colorScheme.primary),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(t('profileNudgeTitle'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                                        Text(t('profileNudgeBody'), style: Theme.of(context).textTheme.bodySmall),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_left_rounded, size: 18),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
