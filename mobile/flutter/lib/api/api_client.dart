@@ -382,13 +382,35 @@ class ApiClient {
     await _delete('/chats/$username/messages/$messageId');
   }
 
-  Future<({List<Author> users, List<Post> posts, List<({String name, int count})> hashtags})> search(String q) async {
+  Future<({
+    List<Author> users,
+    List<Post> posts,
+    List<({String name, int count})> hashtags,
+    List<({String slug, String name, int count, String? subtitle})> groups,
+    List<({String slug, String name, int count, String? subtitle})> pages,
+  })> search(String q) async {
     final body = Map<String, dynamic>.from(await _get('/search', query: {'q': q}) as Map);
     return (
       users: ((body['users'] as List?) ?? const []).map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
       posts: ((body['posts'] as List?) ?? const []).map((e) => Post.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
       hashtags: ((body['hashtags'] as List?) ?? const [])
           .map((e) => (name: '${(e as Map)['name']}', count: ((e['posts'] as num?) ?? 0).toInt()))
+          .toList(),
+      groups: ((body['groups'] as List?) ?? const [])
+          .map((e) => (
+                slug: '${(e as Map)['slug']}',
+                name: '${e['name']}',
+                count: ((e['members'] as num?) ?? 0).toInt(),
+                subtitle: e['privacy'] == 'private' ? 'خاص' : null,
+              ))
+          .toList(),
+      pages: ((body['pages'] as List?) ?? const [])
+          .map((e) => (
+                slug: '${(e as Map)['slug']}',
+                name: '${e['name']}',
+                count: ((e['followers'] as num?) ?? 0).toInt(),
+                subtitle: e['category'] == null ? null : '${e['category']}',
+              ))
           .toList(),
     );
   }

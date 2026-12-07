@@ -458,7 +458,7 @@ class ContentController extends Controller
         $me = $request->user();
 
         if (mb_strlen($q) < 2) {
-            return response()->json(['users' => [], 'posts' => [], 'hashtags' => []]);
+            return response()->json(['users' => [], 'posts' => [], 'hashtags' => [], 'groups' => [], 'pages' => []]);
         }
 
         $blocked = $me->blockedUserIds();
@@ -488,7 +488,41 @@ class ContentController extends Controller
             ->get()
             ->map(fn ($h) => ['name' => $h->name, 'posts' => $h->posts_count]);
 
-        return response()->json(['users' => $users->values(), 'posts' => $posts->values(), 'hashtags' => $hashtags->values()]);
+        // Groups and pages were searchable on the web but invisible in the app,
+        // so something he just created could not be found again from the phone.
+        $groups = \App\Models\Group::query()
+            ->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
+            ->withCount('members')
+            ->orderByDesc('members_count')
+            ->limit(10)
+            ->get()
+            ->map(fn ($g) => [
+                'slug' => $g->slug,
+                'name' => $g->name,
+                'members' => (int) $g->members_count,
+                'privacy' => $g->privacy,
+            ]);
+
+        $pages = \App\Models\Page::query()
+            ->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('about', 'like', "%{$q}%"))
+            ->withCount('followers')
+            ->orderByDesc('followers_count')
+            ->limit(10)
+            ->get()
+            ->map(fn ($p) => [
+                'slug' => $p->slug,
+                'name' => $p->name,
+                'category' => $p->category,
+                'followers' => (int) $p->followers_count,
+            ]);
+
+        return response()->json([
+            'users' => $users->values(),
+            'posts' => $posts->values(),
+            'hashtags' => $hashtags->values(),
+            'groups' => $groups->values(),
+            'pages' => $pages->values(),
+        ]);
     }
 
     /** One hashtag's posts, the same list the website shows at /hashtags/{name}. */

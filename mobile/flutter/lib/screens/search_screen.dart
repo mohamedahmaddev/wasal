@@ -7,7 +7,9 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'group_screen.dart';
 import 'hashtag_screen.dart';
+import 'page_screen.dart';
 import '../widgets/post_card.dart';
 import 'profile_screen.dart';
 
@@ -26,6 +28,8 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Author> _users = const [];
   List<Post> _posts = const [];
   List<({String name, int count})> _hashtags = const [];
+  List<({String slug, String name, int count, String? subtitle})> _groups = const [];
+  List<({String slug, String name, int count, String? subtitle})> _pages = const [];
 
   @override
   void dispose() {
@@ -45,6 +49,8 @@ class _SearchScreenState extends State<SearchScreen> {
         _users = const [];
         _posts = const [];
         _hashtags = const [];
+        _groups = const [];
+        _pages = const [];
         _error = null;
       });
       return;
@@ -60,6 +66,8 @@ class _SearchScreenState extends State<SearchScreen> {
         _users = res.users;
         _posts = res.posts;
         _hashtags = res.hashtags;
+        _groups = res.groups;
+        _pages = res.pages;
         _loading = false;
       });
     } catch (e) {
@@ -74,7 +82,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
-    final empty = _users.isEmpty && _posts.isEmpty && _hashtags.isEmpty;
+    final empty = _users.isEmpty && _posts.isEmpty && _hashtags.isEmpty && _groups.isEmpty && _pages.isEmpty;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -144,6 +152,30 @@ class _SearchScreenState extends State<SearchScreen> {
                             trailing: const Icon(Icons.chevron_left_rounded),
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(builder: (_) => ProfileScreen(username: u.username)),
+                            ),
+                          ),
+                        ),
+                        if (_groups.isNotEmpty) SectionTitle(t('groups')),
+                        ..._groups.map(
+                          (g) => ListTile(
+                            leading: const Icon(Icons.groups_rounded),
+                            title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: Text(g.subtitle == null ? '${g.count} عضو' : '${g.count} عضو · ${g.subtitle}'),
+                            trailing: const Icon(Icons.chevron_left_rounded),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => GroupScreen(slug: g.slug, name: g.name)),
+                            ),
+                          ),
+                        ),
+                        if (_pages.isNotEmpty) SectionTitle(t('pages')),
+                        ..._pages.map(
+                          (p) => ListTile(
+                            leading: const Icon(Icons.flag_rounded),
+                            title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: Text(p.subtitle == null ? '${p.count} متابع' : '${p.count} متابع · ${p.subtitle}'),
+                            trailing: const Icon(Icons.chevron_left_rounded),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => PageScreen(slug: p.slug, name: p.name)),
                             ),
                           ),
                         ),
