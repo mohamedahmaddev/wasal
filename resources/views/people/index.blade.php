@@ -15,6 +15,16 @@
         <button class="ab"><x-icon name="search" :size="16"/>{{ __('بحث') }}</button>
     </form>
 
+    @php($inviteLink = route('profile.show', auth()->user()))
+    <div class="glass p-4">
+        <h2 class="font-bold mb-1 flex items-center gap-2"><x-icon name="users" :size="18"/>{{ __('مفيش أصحابك هنا؟') }}</h2>
+        <p class="text-xs muted mb-3">{{ __('ابعتلهم لينك وصال وابدأوا تتابعوا بعض.') }}</p>
+        <div class="flex gap-2">
+            <a class="ab flex-1 justify-center" target="_blank" rel="noopener" href="https://wa.me/?text={{ rawurlencode(__('تعالى على وصال، هتلاقيني هنا: ').$inviteLink) }}"><x-icon name="send" :size="15"/>{{ __('ابعتها واتساب') }}</a>
+            <button type="button" class="ab justify-center" data-copy="{{ $inviteLink }}" onclick="navigator.clipboard.writeText(this.dataset.copy)"><x-icon name="hash" :size="15"/>{{ __('انسخ اللينك') }}</button>
+        </div>
+    </div>
+
     @forelse($people as $person)
         <div class="glass p-4 flex items-center gap-3">
             <a href="{{ route('profile.show', $person) }}" class="flex items-center gap-3 flex-1 min-w-0">
