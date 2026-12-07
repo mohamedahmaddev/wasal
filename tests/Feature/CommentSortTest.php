@@ -47,7 +47,7 @@ class CommentSortTest extends TestCase
 
         // A pinned comment still leads whatever the sort is.
         $old->update(['pinned_at' => now()]);
-        [$a] = $order('?sort=newest');
+        [$a, $b, $c] = $order('?sort=newest');
         $this->assertTrue($a < $b && $a < $c, 'pinned comment stays on top');
     }
 }

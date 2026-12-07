@@ -17,20 +17,44 @@ class SeederTest extends TestCase
     {
         parent::setUp();
 
-        putenv('ADMIN_EMAIL=mohamed.ahmad.dev@gmail.com');
-        putenv('ADMIN_USERNAME=mohamed');
-        putenv('ADMIN_NAME=Mohamed Ahmad');
-        putenv('ADMIN_PASSWORD=secret-from-env');
-        putenv('DEMO_CONTENT=true');
+        // Laravel's env() reads $_ENV/$_SERVER, not putenv, so putenv alone
+        // left the seeder reading the machine's own environment.
+        $this->setEnv([
+            'ADMIN_EMAIL' => 'mohamed.ahmad.dev@gmail.com',
+            'ADMIN_USERNAME' => 'mohamed',
+            'ADMIN_NAME' => 'Mohamed Ahmad',
+            'ADMIN_PASSWORD' => 'secret-from-env',
+            'DEMO_CONTENT' => 'true',
+        ]);
     }
 
     protected function tearDown(): void
     {
-        foreach (['ADMIN_EMAIL', 'ADMIN_USERNAME', 'ADMIN_NAME', 'ADMIN_PASSWORD', 'DEMO_CONTENT'] as $key) {
-            putenv($key);
-        }
+        $this->setEnv([
+            'ADMIN_EMAIL' => null,
+            'ADMIN_USERNAME' => null,
+            'ADMIN_NAME' => null,
+            'ADMIN_PASSWORD' => null,
+            'DEMO_CONTENT' => null,
+        ]);
 
         parent::tearDown();
+    }
+
+    private function setEnv(array $values): void
+    {
+        foreach ($values as $key => $value) {
+            if ($value === null) {
+                unset($_ENV[$key], $_SERVER[$key]);
+                putenv($key);
+
+                continue;
+            }
+
+            $_ENV[$key] = $value;
+            $_SERVER[$key] = $value;
+            putenv("$key=$value");
+        }
     }
 
     public function test_it_recreates_the_admin_with_the_password_from_the_environment(): void
@@ -75,7 +99,7 @@ class SeederTest extends TestCase
 
     public function test_demo_content_can_be_switched_off(): void
     {
-        putenv('DEMO_CONTENT=false');
+        $this->setEnv(['DEMO_CONTENT' => 'false']);
 
         $this->seed(DatabaseSeeder::class);
 

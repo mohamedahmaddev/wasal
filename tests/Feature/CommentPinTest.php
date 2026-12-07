@@ -23,6 +23,14 @@ class CommentPinTest extends TestCase
         return [$owner, $guest, $post, $first, $second];
     }
 
+    /** The app talks to the API with a bearer token, not a session. */
+    private function asApp(User $user): array
+    {
+        [, $plain] = \App\Models\ApiToken::issue($user);
+
+        return ['Authorization' => "Bearer $plain"];
+    }
+
     public function test_the_post_owner_pins_a_comment_and_it_leads_the_thread(): void
     {
         [$owner, $guest, $post, $first, $second] = $this->thread();
@@ -57,19 +65,19 @@ class CommentPinTest extends TestCase
     {
         [$owner, $guest, $post, $first, $second] = $this->thread();
 
-        $this->actingAs($owner)->postJson("/api/v1/comments/{$second->id}/pin")
+        $this->withHeaders($this->asApp($owner))->postJson("/api/v1/comments/{$second->id}/pin")
             ->assertOk()
             ->assertJsonPath('pinned', true)
             ->assertJsonPath('data.pinned', true);
 
-        $rows = $this->actingAs($guest)->getJson("/api/v1/posts/{$post->id}/comments")
+        $rows = $this->withHeaders($this->asApp($guest))->getJson("/api/v1/posts/{$post->id}/comments")
             ->assertOk()
             ->json('data');
 
         $this->assertSame($second->id, $rows[0]['id']);
         $this->assertTrue($rows[0]['pinned']);
 
-        $this->actingAs($guest)->postJson("/api/v1/comments/{$first->id}/pin")->assertForbidden();
+        $this->withHeaders($this->asApp($guest))->postJson("/api/v1/comments/{$first->id}/pin")->assertForbidden();
     }
 
     public function test_a_reply_cannot_be_pinned(): void
@@ -77,7 +85,7 @@ class CommentPinTest extends TestCase
         [$owner, $guest, $post, $first] = $this->thread();
         $reply = Comment::create(['post_id' => $post->id, 'user_id' => $guest->id, 'parent_id' => $first->id, 'body' => 'رد']);
 
-        $this->actingAs($owner)->postJson("/api/v1/comments/{$reply->id}/pin")->assertStatus(422);
+        $this->withHeaders($this->asApp($owner))->postJson("/api/v1/comments/{$reply->id}/pin")->assertStatus(422);
     }
 
     public function test_pinning_tells_the_comment_author_once(): void

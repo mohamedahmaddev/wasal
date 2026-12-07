@@ -20,6 +20,7 @@ class SocialActivity extends Notification
         public string $message,
         public string $url,
         public ?string $kind = null,
+        public ?int $actorId = null,
     ) {}
 
     /**
@@ -28,11 +29,26 @@ class SocialActivity extends Notification
      */
     public static function whereKind($query, string $kind)
     {
-        $path = DB::connection()->getDriverName() === 'sqlite'
-            ? "json_extract(data, '$.kind')"
-            : "data::json->>'kind'";
+        return $query->whereRaw(static::jsonPath('kind').' = ?', [$kind]);
+    }
 
-        return $query->whereRaw($path.' = ?', [$kind]);
+    /** Narrow a notifications query to one page (the post, profile or chat). */
+    public static function whereUrl($query, string $url)
+    {
+        return $query->whereRaw(static::jsonPath('url').' = ?', [$url]);
+    }
+
+    /** Narrow a notifications query to the person who did the thing. */
+    public static function whereActor($query, int $actorId)
+    {
+        return $query->whereRaw(static::jsonPath('actor_id').' = ?', [$actorId]);
+    }
+
+    private static function jsonPath(string $key): string
+    {
+        return DB::connection()->getDriverName() === 'sqlite'
+            ? "json_extract(data, '$.$key')"
+            : "data::json->>'$key'";
     }
 
     public function via(object $notifiable): array
@@ -46,6 +62,7 @@ class SocialActivity extends Notification
             'message' => $this->message,
             'url' => $this->url,
             'kind' => $this->kind,
+            'actor_id' => $this->actorId,
         ], fn ($value) => $value !== null);
     }
 }

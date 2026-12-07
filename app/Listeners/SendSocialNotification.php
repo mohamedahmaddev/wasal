@@ -95,7 +95,18 @@ class SendSocialNotification implements ShouldQueue
             return;
         }
 
-        $owner->notify(new SocialActivity(message: $message, url: $url, kind: $kind));
+        // One bell entry per person per thing: taking a reaction back and putting
+        // it on again used to leave two, and the owner cannot tell them apart.
+        $already = SocialActivity::whereActor(
+            SocialActivity::whereUrl(SocialActivity::whereKind($owner->unreadNotifications(), $kind), $url),
+            $actor->id,
+        )->exists();
+
+        if ($already) {
+            return;
+        }
+
+        $owner->notify(new SocialActivity(message: $message, url: $url, kind: $kind, actorId: $actor->id));
 
         NotificationCreated::dispatch($owner->id, $message, $url, $owner->unreadNotifications()->count());
     }
