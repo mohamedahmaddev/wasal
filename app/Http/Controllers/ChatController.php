@@ -29,6 +29,7 @@ class ChatController extends Controller
     {
         $me = $request->user();
 
+        $q = trim((string) $request->query('q', ''));
         $pinned = \App\Models\ChatPin::idsFor($me);
 
         $conversations = $this->users->byIds($this->messages->partnerIds($me)->all())
@@ -40,12 +41,16 @@ class ChatController extends Controller
             ->sortByDesc(fn (array $c) => $c['last']?->created_at)
             // Pinned conversations sit on top; the newest still leads inside each group.
             ->sortBy(fn (array $c) => in_array($c['partner']->id, $pinned, true) ? 0 : 1)
+            // A name box on top: typing narrows the list to the people it matches.
+            ->when($q !== '', fn ($all) => $all->filter(fn (array $c) => mb_stripos($c['partner']->name, $q) !== false
+                || mb_stripos((string) $c['partner']->username, $q) !== false))
             ->values();
 
         return view('chat.index', [
             'conversations' => $conversations,
             'mutedIds' => \App\Models\ChatMute::idsFor($me),
             'pinnedIds' => $pinned,
+            'q' => $q,
         ]);
     }
 

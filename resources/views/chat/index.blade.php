@@ -4,6 +4,14 @@
 <div class="space-y-3" id="conv-list">
     <h2 class="text-xl font-bold flex items-center gap-2"><x-icon name="chat" :size="22"/>{{ __('الرسائل') }}</h2>
 
+    <form method="GET" action="{{ route('chat.index') }}" class="glass p-2 flex items-center gap-2">
+        <input name="q" value="{{ $q ?? '' }}" autocomplete="off" class="flex-1" style="border-radius:999px" placeholder="{{ __('دوّر على محادثة بالاسم...') }}" aria-label="{{ __('دوّر على محادثة') }}">
+        @if(($q ?? '') !== '')
+            <a href="{{ route('chat.index') }}" class="ib" style="width:36px;height:36px" title="{{ __('إغلاق') }}"><x-icon name="x" :size="16"/></a>
+        @endif
+        <button class="ib" style="width:36px;height:36px" title="{{ __('دوّر') }}" aria-label="{{ __('دوّر') }}"><x-icon name="search" :size="16"/></button>
+    </form>
+
     @forelse($conversations as $conversation)
         <a href="{{ route('chat.show', $conversation['partner']) }}" class="glass glass-hover flex items-center gap-3 p-4">
             <img src="{{ $conversation['partner']->avatarUrl() }}" class="w-12 h-12 rounded-full object-cover" alt="">
@@ -29,7 +37,7 @@
             @if($conversation['unread'])<span class="grad rounded-full text-xs font-bold px-2 py-0.5">{{ $conversation['unread'] }}</span>@endif
         </a>
     @empty
-        <div class="glass p-8 text-center muted">{{ __('مفيش محادثات لسه.') }} {{ __('ابدأ محادثة من بروفايل أي حد.') }}</div>
+        <div class="glass p-8 text-center muted">{{ ($q ?? '') !== '' ? __('مفيش محادثة بالاسم ده.') : __('مفيش محادثات لسه.') . ' ' . __('ابدأ محادثة من بروفايل أي حد.') }}</div>
     @endforelse
 </div>
 @push('scripts')
