@@ -46,8 +46,18 @@ class ChatController extends Controller
                 || mb_stripos((string) $c['partner']->username, $q) !== false))
             ->values();
 
+        // An archived conversation stays out of the list until they restore it or
+        // the other person writes something new.
+        $archivedAt = \App\Models\ChatArchive::mapFor($me);
+        $isArchived = fn (array $c) => isset($archivedAt[$c['partner']->id])
+            && ($c['last'] === null || $c['last']->created_at->lte($archivedAt[$c['partner']->id]));
+
+        $archivedConversations = $conversations->filter($isArchived)->values();
+        $conversations = $conversations->reject($isArchived)->values();
+
         return view('chat.index', [
             'conversations' => $conversations,
+            'archivedConversations' => $archivedConversations,
             'mutedIds' => \App\Models\ChatMute::idsFor($me),
             'pinnedIds' => $pinned,
             'q' => $q,

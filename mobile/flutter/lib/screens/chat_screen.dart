@@ -115,6 +115,20 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _archiveChat() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    try {
+      await state.api.setChatArchived(widget.partner.username, true);
+      messenger.showSnackBar(SnackBar(content: Text(t('chatArchived'))));
+      nav.pop(true);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _toggleMute() async {
     final state = AppScope.of(context);
     final t = T(state.lang);
@@ -827,6 +841,11 @@ class _ChatScreenState extends State<ChatScreen> {
             tooltip: t('muteChat'),
             icon: Icon(_muted ? Icons.notifications_off_rounded : Icons.notifications_none_rounded),
             onPressed: _toggleMute,
+          ),
+          IconButton(
+            tooltip: t('archiveChat'),
+            icon: const Icon(Icons.archive_outlined),
+            onPressed: _archiveChat,
           ),
           IconButton(
             tooltip: T(AppScope.of(context).lang)('searchChat'),

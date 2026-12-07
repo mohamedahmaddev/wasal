@@ -49,6 +49,23 @@
             </div>
         @endif
     @endforelse
+
+    @if(($archivedConversations ?? collect())->isNotEmpty())
+        <div class="glass p-4">
+            <h2 class="font-bold mb-2 flex items-center gap-2"><x-icon name="archive" :size="18"/>{{ __('المحادثات المؤرشفة') }} ({{ $archivedConversations->count() }})</h2>
+            <p class="muted text-xs mb-2">{{ __('مش بتظهر في الليستة، وترجع لوحدها أول ما حد يبعتلك رسالة جديدة.') }}</p>
+            @foreach($archivedConversations as $conversation)
+                <div class="flex items-center gap-3 py-2">
+                    <img src="{{ $conversation['partner']->avatarUrl() }}" class="w-9 h-9 rounded-full object-cover" alt="">
+                    <a href="{{ route('chat.show', $conversation['partner']) }}" class="flex-1 truncate">{{ $conversation['partner']->name }}</a>
+                    <form method="POST" action="{{ route('chat.unarchive', $conversation['partner']) }}">
+                        @csrf
+                        <button class="ab">{{ __('رجّعها') }}</button>
+                    </form>
+                </div>
+            @endforeach
+        </div>
+    @endif
 </div>
 @push('scripts')
 <script>

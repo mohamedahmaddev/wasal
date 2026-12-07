@@ -20,6 +20,7 @@
             <button type="button" class="ib" data-call="video" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة فيديو') }}" aria-label="{{ __('مكالمة فيديو') }}"><x-icon name="video" :size="20"/></button>
             <button type="button" class="ib {{ \App\Models\ChatPin::has(auth()->user(), $partner) ? 'grad' : '' }}" id="pin-btn" data-pinned="{{ \App\Models\ChatPin::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.pin', $partner) }}" title="{{ __('تثبيت المحادثة') }}" aria-label="{{ __('تثبيت المحادثة') }}"><x-icon name="pin" :size="20"/></button>
             <button type="button" class="ib {{ \App\Models\ChatMute::has(auth()->user(), $partner) ? 'grad' : '' }}" id="mute-btn" data-muted="{{ \App\Models\ChatMute::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.mute', $partner) }}" title="{{ __('كتم المحادثة') }}" aria-label="{{ __('كتم المحادثة') }}"><x-icon name="bell" :size="20"/></button>
+            <button type="button" class="ib" id="archive-btn" data-url="{{ route('chat.archive', $partner) }}" title="{{ __('أرشفة المحادثة') }}" aria-label="{{ __('أرشفة المحادثة') }}"><x-icon name="archive" :size="20"/></button>
             <button type="button" class="ib" id="search-btn" title="{{ __('دوّر في المحادثة') }}" aria-label="{{ __('دوّر في المحادثة') }}"><x-icon name="search" :size="20"/></button>
         </div>
     </div>
@@ -1063,6 +1064,20 @@ else document.addEventListener('DOMContentLoaded', startTyping);
 @push('scripts')
 <script>
 (function () {
+    const archiveBtn = document.getElementById('archive-btn');
+    if (archiveBtn) {
+        const csrf = document.querySelector('input[name=_token]').value;
+        archiveBtn.addEventListener('click', function () {
+            fetch(archiveBtn.dataset.url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': csrf}
+            }).then(function (r) {
+                if (r.ok) location.href = '{{ route('chat.index') }}';
+            });
+        });
+    }
+
     const mute = document.getElementById('mute-btn');
     if (mute) {
         const token = document.querySelector('input[name=_token]').value;

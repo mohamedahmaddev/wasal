@@ -742,6 +742,14 @@ class ApiClient {
     }
   }
 
+  Future<void> setChatArchived(String username, bool archived) async {
+    if (archived) {
+      await _put('/chats/$username/archive');
+    } else {
+      await _delete('/chats/$username/archive');
+    }
+  }
+
   Future<bool> chatPinned(String username) async {
     final body = Map<String, dynamic>.from(await _get('/chats/$username/pin') as Map);
     return body['pinned'] == true;

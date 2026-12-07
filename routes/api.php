@@ -131,6 +131,9 @@ Route::prefix('v1')->group(function () {
         Route::get('chats/{user:username}/pin', [\App\Http\Controllers\ChatPinController::class, 'state']);
         Route::put('chats/{user:username}/pin', [\App\Http\Controllers\ChatPinController::class, 'pin']);
         Route::delete('chats/{user:username}/pin', [\App\Http\Controllers\ChatPinController::class, 'unpin']);
+        Route::get('chats/{user:username}/archive', [\App\Http\Controllers\ChatArchiveController::class, 'state']);
+        Route::put('chats/{user:username}/archive', [\App\Http\Controllers\ChatArchiveController::class, 'archive']);
+        Route::delete('chats/{user:username}/archive', [\App\Http\Controllers\ChatArchiveController::class, 'unarchive']);
         Route::get('chats/{user:username}/search', [InboxController::class, 'search'])->middleware('throttle:60,1');
         Route::get('chats/{user:username}/messages', [InboxController::class, 'messages']);
         Route::post('chats/{user:username}/messages', [InboxController::class, 'send'])->middleware('throttle:30,1');
