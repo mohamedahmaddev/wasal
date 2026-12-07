@@ -108,6 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
           captcha: answer,
         );
       }
+      if (_signUp) state.pendingOnboarding = true;
       await state.signedInAs(user);
     } on ApiException catch (e) {
       if (!mounted) return;

@@ -513,6 +513,10 @@ class ApiClient {
         .toList();
   }
 
+  Future<void> completeOnboarding() async {
+    await _post('/onboarding/complete');
+  }
+
   Future<bool> follow(String username) async {
     final body = Map<String, dynamic>.from(await _post('/users/$username/follow') as Map);
     return body['following'] == true;

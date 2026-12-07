@@ -25,6 +25,9 @@ class AppState extends ChangeNotifier {
   int unreadMessages = 0;
   int unreadAlerts = 0;
   int missedCalls = 0;
+
+  /// Set right after a sign-up so the shell can show the welcome screen once.
+  bool pendingOnboarding = false;
   SharedPreferences? _prefs;
 
   bool get signedIn => api.token != null && me != null;
@@ -73,6 +76,11 @@ class AppState extends ChangeNotifier {
   Future<void> setSound(bool value) async {
     soundOn = value;
     await _prefs?.setBool(_kSound, value);
+    notifyListeners();
+  }
+
+  void setMe(Author user) {
+    me = user;
     notifyListeners();
   }
 

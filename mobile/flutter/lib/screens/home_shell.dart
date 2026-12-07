@@ -10,6 +10,7 @@ import 'alerts_screen.dart';
 import 'calls_screen.dart';
 import 'chats_screen.dart';
 import 'feed_screen.dart';
+import 'onboarding_screen.dart';
 import 'profile_screen.dart';
 
 class HomeShell extends StatefulWidget {
@@ -32,6 +33,15 @@ class _HomeShellState extends State<HomeShell> {
     _started = true;
     final state = AppScope.of(context);
     state.refreshCounts();
+
+    // A brand new account gets the welcome screen once, on top of the shell.
+    if (state.pendingOnboarding) {
+      state.pendingOnboarding = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OnboardingScreen(), fullscreenDialog: true));
+      });
+    }
     _timer = Timer.periodic(const Duration(seconds: 12), (_) => state.refreshCounts());
   }
 
