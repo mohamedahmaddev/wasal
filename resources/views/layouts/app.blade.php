@@ -94,7 +94,7 @@
         </div>
         <div class="glass p-4">
             <h3 class="font-bold mb-2 flex items-center gap-2"><x-icon name="chat" :size="18"/>{{ __('وصال على الموبايل') }}</h3>
-            <p class="muted text-sm mb-3">{{ __('نفس حسابك، بس التطبيق بيرن عليك أول ما حد يعمل حاجة.') }}</p>
+            <p class="muted text-sm mb-3">{{ __('نفس حسابك، والإشعارات بتوصلك جوه التطبيق أول ما حد يعمل حاجة.') }}</p>
             <a href="{{ route('app.download') }}" class="ab w-full justify-center"><x-icon name="send" :size="15"/>{{ __('حمّل تطبيق الأندرويد') }}</a>
         </div>
     </aside>

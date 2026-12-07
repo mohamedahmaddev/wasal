@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -177,6 +178,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: const Icon(Icons.flag_outlined),
               tooltip: t('reportAccount'),
             ),
+          IconButton(
+            onPressed: () {
+              final base = state.api.baseUrl.replaceAll(RegExp(r'/api/v1$'), '');
+              final url = '$base/@${profile.author.username}';
+              SharePlus.instance.share(ShareParams(text: '${t('shareProfileText')} $url'));
+            },
+            icon: const Icon(Icons.ios_share_rounded),
+            tooltip: t('shareProfile'),
+          ),
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: t('retry')),
         ],
       ),

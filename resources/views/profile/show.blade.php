@@ -58,6 +58,10 @@
                         </form>
                         <button type="button" class="ib" title="{{ __('إبلاغ') }}" data-report-open data-report-url="{{ route('users.report', $profileUser) }}"><x-icon name="flag" :size="20"/></button>
                     @endif
+                    <button type="button" class="ib" title="{{ __('شارك البروفايل') }}" aria-label="{{ __('شارك البروفايل') }}"
+                            data-share-url="{{ route('profile.show', $profileUser) }}"
+                            data-share-title="{{ $profileUser->name }}"
+                            onclick="var u=this.dataset.shareUrl,t=this.dataset.shareTitle,me=this;if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else{navigator.clipboard.writeText(u);me.title='{{ __('اتنسخ اللينك') }}'}"><x-icon name="send" :size="20"/></button>
                 </div>
             </div>
             <h1 class="text-2xl font-bold mt-3 truncate">{{ $profileUser->name }}</h1>
