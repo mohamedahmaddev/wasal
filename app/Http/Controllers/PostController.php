@@ -176,4 +176,21 @@ class PostController extends Controller
 
         return back()->with('status', __('البوست اتمسح.'));
     }
+
+    /** "مش مهتم": take this post out of my feed, or put it back. */
+    public function hide(Request $request, Post $post): RedirectResponse
+    {
+        $me = $request->user();
+        $row = \App\Models\HiddenPost::where('user_id', $me->id)->where('post_id', $post->id)->first();
+
+        if ($row !== null) {
+            $row->delete();
+
+            return back()->with('status', __('رجّعنا البوست للفيد'));
+        }
+
+        \App\Models\HiddenPost::create(['user_id' => $me->id, 'post_id' => $post->id]);
+
+        return back()->with('status', __('مش هتشوف البوست ده في الفيد تاني'));
+    }
 }

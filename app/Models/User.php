@@ -109,6 +109,13 @@ class User extends Authenticatable
     }
 
     /** IDs of users blocked in either direction (for feed filtering). */
+    /** Posts this user asked not to see in their feed. */
+    public function hiddenPostIds(): \Illuminate\Support\Collection
+    {
+        return \Illuminate\Support\Facades\DB::table('hidden_posts')
+            ->where('user_id', $this->id)->pluck('post_id');
+    }
+
     public function blockedUserIds(): \Illuminate\Support\Collection
     {
         return \Illuminate\Support\Facades\DB::table('blocks')

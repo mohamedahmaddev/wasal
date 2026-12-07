@@ -68,6 +68,13 @@
         @else
             <span class="ab" style="opacity:.6;cursor:default"><x-icon name="repeat" :size="18"/><span class="count">{{ $post->original()->reposts->count() }}</span></span>
         @endif
+        @if(auth()->check() && auth()->id() !== $post->original()->user_id)
+            {{-- "مش مهتم": same toggle the app has, it just takes the post out of my own feed. --}}
+            <form method="POST" action="{{ route('posts.hide', $post->original()) }}">
+                @csrf
+                <button class="ab" style="opacity:.7" title="{{ __('مش مهتم') }}" aria-label="{{ __('مش مهتم') }}"><x-icon name="eyeOff" :size="18"/></button>
+            </form>
+        @endif
     </div>
 
     @if($showAll ?? false)

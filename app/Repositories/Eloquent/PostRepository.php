@@ -69,13 +69,18 @@ class PostRepository implements PostRepositoryInterface
     {
         $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds());
 
-        return Post::with(self::FEED_RELATIONS)->whereIn('user_id', $authorIds)->latest()->paginate($perPage);
+        return Post::with(self::FEED_RELATIONS)
+            ->whereIn('user_id', $authorIds)
+            // "مش مهتم" takes a post out of the feed for the person who hid it.
+            ->whereNotIn('id', $user->hiddenPostIds())
+            ->latest()->paginate($perPage);
     }
 
     public function exploreFor(User $user, int $perPage = 10): LengthAwarePaginator
     {
         return Post::with(self::FEED_RELATIONS)
             ->whereNotIn('user_id', $user->blockedUserIds())
+            ->whereNotIn('id', $user->hiddenPostIds())
             ->latest()->paginate($perPage);
     }
 
@@ -149,6 +154,7 @@ class PostRepository implements PostRepositoryInterface
             ->select('id', 'user_id', 'body', 'image', 'repost_of_id', 'created_at')
             ->withCount(['likes', 'comments', 'reposts'])
             ->whereNotIn('user_id', $blocked)
+            ->whereNotIn('id', $user->hiddenPostIds())
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
             ->latest()
             ->limit($limit)
