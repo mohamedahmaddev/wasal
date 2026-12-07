@@ -10,7 +10,7 @@
             <x-icon name="send" :size="20"/>{{ __('نزّل التطبيق') }}
         </a>
         @if($apkBytes)
-            <p class="muted text-xs mt-2">{{ __('حجم الملف') }}: {{ number_format($apkBytes / 1048576, 1) }} {{ __('ميجا') }}</p>
+            <p class="muted text-xs mt-2">{{ __('حجم الملف') }}: {{ number_format($apkBytes / 1048576, 1) }} {{ __('ميجا') }}@if($apkAt) · {{ __('آخر تحديث') }}: {{ \Illuminate\Support\Carbon::createFromTimestamp($apkAt)->locale(app()->getLocale())->translatedFormat('j F Y') }}@endif</p>
         @endif
     </div>
 
@@ -28,7 +28,7 @@
         <ul class="space-y-2 text-sm muted">
             <li>{{ __('• البوستات والستوري والريلز زي الموقع بالظبط.') }}</li>
             <li>{{ __('• شات ومكالمات صوت وفيديو.') }}</li>
-            <li>{{ __('• إشعارات على الموبايل أول ما حد يعمل حاجة.') }}</li>
+            <li>{{ __('• الإشعارات والجرس جوه التطبيق، وبيتحدّثوا كل شوية وانت فاتحه.') }}</li>
             <li>{{ __('• بيشتغل على أندرويد ٧ وأحدث.') }}</li>
         </ul>
     </div>

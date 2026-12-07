@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('mobile', fn () => view('app.index', [
     'apkUrl' => asset('download/wasal-flutter.apk'),
     'apkBytes' => @filesize(public_path('download/wasal-flutter.apk')) ?: 0,
+    'apkAt' => @filemtime(public_path('download/wasal-flutter.apk')) ?: null,
 ]))->name('app.download');
 
 Route::get('version', fn () => response()->json([
