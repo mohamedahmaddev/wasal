@@ -449,6 +449,14 @@ class ApiClient {
   Future<Profile> profile(String username) async =>
       Profile.fromJson(Map<String, dynamic>.from((await _get('/users/$username') as Map)['data'] as Map));
 
+  /// People to follow, for an account that has not followed anyone yet.
+  Future<List<Author>> suggestedUsers() async {
+    final body = Map<String, dynamic>.from(await _get('/users/suggested') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   Future<bool> follow(String username) async {
     final body = Map<String, dynamic>.from(await _post('/users/$username/follow') as Map);
     return body['following'] == true;

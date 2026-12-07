@@ -14,13 +14,14 @@ import '../widgets/common.dart';
 import '../widgets/trending_tags.dart';
 import '../widgets/post_card.dart';
 import '../widgets/story_bar.dart';
+import '../widgets/suggested_people.dart';
 import 'groups_screen.dart';
 import 'pages_screen.dart';
 import 'search_screen.dart';
 
 /// Scrollable, paginated list of posts. Owns loading, error and refresh state.
 class PostListView extends StatefulWidget {
-  const PostListView({super.key, required this.load, this.cached, this.header, this.emptyIcon = Icons.dynamic_feed_rounded});
+  const PostListView({super.key, required this.load, this.cached, this.header, this.emptyIcon = Icons.dynamic_feed_rounded, this.emptyExtra});
 
   final Future<PostPage> Function(int page) load;
 
@@ -28,6 +29,9 @@ class PostListView extends StatefulWidget {
   final Future<PostPage> Function()? cached;
   final Widget? header;
   final IconData emptyIcon;
+
+  /// Shown under the empty state, for a feed that has nothing to show yet.
+  final Widget? emptyExtra;
 
   @override
   State<PostListView> createState() => PostListViewState();
@@ -149,9 +153,14 @@ class PostListViewState extends State<PostListView> {
             i -= 1;
           }
           if (_posts.isEmpty) {
-            return SizedBox(
-              height: MediaQuery.of(context).size.height * 0.6,
-              child: EmptyState(icon: widget.emptyIcon, text: t('noPosts')),
+            return Column(
+              children: [
+                SizedBox(
+                  height: MediaQuery.of(context).size.height * (widget.emptyExtra == null ? 0.6 : 0.3),
+                  child: EmptyState(icon: widget.emptyIcon, text: t('noPosts')),
+                ),
+                if (widget.emptyExtra != null) widget.emptyExtra!,
+              ],
             );
           }
           if (i >= _posts.length) {
@@ -336,6 +345,7 @@ class _FeedScreenState extends State<FeedScreen> {
             Expanded(
               child: PostListView(
                 key: _listKey,
+                emptyExtra: const SuggestedPeople(),
                 header: Column(
                   children: [
                     const StoryBar(),

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Repositories\Contracts\PostRepositoryInterface;
 use App\Repositories\Contracts\StoryRepositoryInterface;
+use App\Repositories\Contracts\UserRepositoryInterface;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -12,6 +13,7 @@ class FeedController extends Controller
     public function __construct(
         private PostRepositoryInterface $posts,
         private StoryRepositoryInterface $stories,
+        private UserRepositoryInterface $users,
     ) {}
 
     /**
@@ -31,7 +33,11 @@ class FeedController extends Controller
             ->filter(fn ($story) => $user->canViewStory($story))
             ->groupBy('user_id');
 
-        return view('feed.index', compact('posts', 'stories', 'sort'));
+        // A brand new account sees an empty feed; the page offers people to follow
+        // instead of a dead end.
+        $suggest = $posts->isEmpty() ? $this->users->suggestionsFor($user, 5) : collect();
+
+        return view('feed.index', compact('posts', 'stories', 'sort', 'suggest'));
     }
 
     /** Explore: latest posts from everyone. */

@@ -71,6 +71,7 @@ Route::prefix('v1')->group(function () {
         Route::post('posts/{post}/comments', [ContentController::class, 'storeComment'])->whereNumber('post')->middleware('throttle:30,1');
         Route::delete('posts/{post}', [ContentController::class, 'destroy'])->whereNumber('post');
         Route::delete('posts/{post}/comments/{comment}', [ContentController::class, 'destroyComment'])->whereNumber('post')->whereNumber('comment');
+        Route::get('users/suggested', [\App\Http\Controllers\Api\UserController::class, 'suggested'])->middleware('throttle:60,1');
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);

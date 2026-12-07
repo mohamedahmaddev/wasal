@@ -39,6 +39,20 @@
             {{ __('الفيد فاضي لسه.') }}
             <a href="{{ route('explore') }}" class="font-bold" style="color:var(--acc)">{{ __('استكشاف') }}</a>
         </div>
+        @if(($suggest ?? collect())->count())
+            <div class="glass p-4">
+                <h3 class="font-bold mb-2 flex items-center gap-2"><x-icon name="users" :size="18"/>{{ __('ابدأ بمتابعة ناس') }}</h3>
+                @foreach($suggest as $s)
+                    <div class="flex items-center gap-3 py-2">
+                        <a href="{{ route('profile.show', $s) }}" class="flex items-center gap-3 min-w-0 flex-1">
+                            <img src="{{ $s->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
+                            <div class="min-w-0"><div class="text-sm font-semibold truncate">{{ $s->name }}</div><div class="text-xs muted truncate" dir="ltr">{{ '@'.$s->username }}</div></div>
+                        </a>
+                        <form method="POST" data-follow action="{{ route('users.follow', $s) }}">@csrf<button class="ib" data-icon style="width:34px;height:34px" title="{{ __('متابعة') }}"><x-icon name="plus" :size="16"/></button></form>
+                    </div>
+                @endforeach
+            </div>
+        @endif
     @endforelse
 
     {{ $posts->withQueryString()->links() }}
