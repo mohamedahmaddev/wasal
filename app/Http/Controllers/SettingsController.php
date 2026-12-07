@@ -4,11 +4,37 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
+    /**
+     * Changing the password while signed in. The admin hands out temporary
+     * passwords, and until now there was nowhere to replace one.
+     */
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        if (! Hash::check($data['current_password'], $request->user()->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => __('الباسورد الحالي مش مظبوط.'),
+            ]);
+        }
+
+        $request->user()->password = $data['password'];
+        $request->user()->save();
+
+        return back()->with('status', __('تم تغيير الباسورد.'));
+    }
+
     /** Settings: blocked accounts, plus who sees your stories. */
     public function index(Request $request): View
     {

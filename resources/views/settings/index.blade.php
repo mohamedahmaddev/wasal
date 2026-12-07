@@ -24,6 +24,22 @@
         </div>
     </div>
 
+    <div class="glass p-5">
+        <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="lock" :size="20"/>{{ __('تغيير الباسورد') }}</h2>
+        <p class="muted text-xs mb-4">{{ __('لو الإدارة عملتلك باسورد مؤقت، غيّره من هنا لباسورد بتاعك.') }}</p>
+        @if(session('status'))
+            <p class="text-sm mb-3" style="color:#34d399">{{ session('status') }}</p>
+        @endif
+        <form method="POST" action="{{ route('settings.password') }}" class="space-y-3">@csrf
+            <div class="field-wrap"><x-icon name="lock" :size="20"/><input type="password" name="current_password" required dir="ltr" autocomplete="current-password" placeholder="{{ __('الباسورد الحالي') }}" class="field"></div>
+            @error('current_password')<p class="text-xs" style="color:#fb7185">{{ $message }}</p>@enderror
+            <div class="field-wrap"><x-icon name="lock" :size="20"/><input type="password" name="password" required dir="ltr" autocomplete="new-password" placeholder="{{ __('الباسورد الجديد (8 حروف على الأقل)') }}" class="field"></div>
+            <div class="field-wrap"><x-icon name="lock" :size="20"/><input type="password" name="password_confirmation" required dir="ltr" autocomplete="new-password" placeholder="{{ __('الباسورد الجديد مرة تانية') }}" class="field"></div>
+            @error('password')<p class="text-xs" style="color:#fb7185">{{ $message }}</p>@enderror
+            <button class="btn"><x-icon name="check" :size="18"/>{{ __('حفظ الباسورد') }}</button>
+        </form>
+    </div>
+
     {{-- Only visible inside the Android app: device permissions and the system settings page. --}}
     <div class="glass p-5" id="app-permissions" style="display:none">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="shield" :size="20"/>{{ __('أذونات التطبيق') }}</h2>

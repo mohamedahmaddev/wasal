@@ -111,6 +111,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('settings', [SettingsController::class, 'show']);
         Route::post('settings', [SettingsController::class, 'update'])->middleware('throttle:30,1');
+        Route::post('settings/password', [SettingsController::class, 'updatePassword'])->middleware('throttle:5,1');
         Route::post('settings/close/{user:username}', [SettingsController::class, 'toggleClose'])->middleware('throttle:60,1');
         Route::post('settings/hidden/{user:username}', [SettingsController::class, 'toggleHidden'])->middleware('throttle:60,1');
         Route::post('users/{user:username}/block', [SettingsController::class, 'toggleBlock'])->middleware('throttle:30,1');

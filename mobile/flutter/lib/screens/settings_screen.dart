@@ -125,6 +125,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// The admin hands out temporary passwords, so there has to be a way to put
+  /// a real one in place. Same rule as the web: the old password comes first.
+  Future<void> _changePassword() async {
+    final t = T(AppScope.of(context).lang);
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final again = TextEditingController();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('changePassword')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: current, obscureText: true, decoration: InputDecoration(labelText: t('currentPassword'))),
+            TextField(controller: next, obscureText: true, decoration: InputDecoration(labelText: t('newPassword'))),
+            TextField(controller: again, obscureText: true, decoration: InputDecoration(labelText: t('newPasswordAgain'))),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('save'))),
+        ],
+      ),
+    );
+
+    if (save != true) return;
+    if (next.text.length < 8) {
+      messenger.showSnackBar(SnackBar(content: Text(t('passwordTooShort'))));
+      return;
+    }
+    if (next.text != again.text) {
+      messenger.showSnackBar(SnackBar(content: Text(t('passwordsDiffer'))));
+      return;
+    }
+
+    try {
+      await AppScope.of(context).api.changePassword(current: current.text, next: next.text);
+      messenger.showSnackBar(SnackBar(content: Text(t('passwordChanged'))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _logout() async {
     final state = AppScope.of(context);
     final t = T(state.lang);
@@ -179,6 +225,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     );
                                     if (changed == true) _load();
                                   },
+                                ),
+                                _row(
+                                  icon: Icons.lock_outline_rounded,
+                                  title: t('changePassword'),
+                                  onTap: _changePassword,
                                 ),
                                 _row(
                                   icon: Icons.bookmark_border_rounded,

@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 /**
@@ -15,6 +16,25 @@ use Illuminate\Validation\Rule;
  */
 class SettingsController extends Controller
 {
+    /** Same rule as the website: the old password has to be right first. */
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        if (! Hash::check($data['current_password'], $request->user()->password)) {
+            return response()->json(['message' => __('الباسورد الحالي مش مظبوط.')], 422);
+        }
+
+        $me = $request->user();
+        $me->password = $data['password'];
+        $me->save();
+
+        return response()->json(['ok' => true]);
+    }
+
     public function show(Request $request): JsonResponse
     {
         $me = $request->user();

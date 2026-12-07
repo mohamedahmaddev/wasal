@@ -471,6 +471,16 @@ class ApiClient {
   Future<Profile> profile(String username) async =>
       Profile.fromJson(Map<String, dynamic>.from((await _get('/users/$username') as Map)['data'] as Map));
 
+  /// Replace the password, after proving the old one. The API answers 422 when
+  /// the current password is wrong.
+  Future<void> changePassword({required String current, required String next}) async {
+    await _post('/settings/password', body: {
+      'current_password': current,
+      'password': next,
+      'password_confirmation': next,
+    });
+  }
+
   /// Who follows this person (`followers`) or who they follow (`following`).
   Future<List<Author>> connections(String username, String kind) async {
     final body = Map<String, dynamic>.from(await _get('/users/$username/$kind') as Map);
