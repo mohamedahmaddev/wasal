@@ -15,7 +15,11 @@ import 'package:wasal_app/models.dart';
 import 'package:wasal_app/upload_queue.dart';
 
 const _fontDir = '/usr/share/fonts/truetype/noto';
-const _iconFont = '/downloads/flutter-dev/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+const _iconFonts = [
+  '/downloads/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  '/downloads/flutter-dev/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+];
 
 Future<void> _loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
@@ -41,7 +45,7 @@ Future<void> _loadFonts() async {
     '$_fontDir/NotoSansArabic-SemiBold.ttf',
     '$_fontDir/NotoSansArabic-Bold.ttf',
   ]);
-  await _loadFont('MaterialIcons', [_iconFont]);
+  await _loadFont('MaterialIcons', _iconFonts);
 }
 
 final _me = const Author(id: 1, name: 'محمد أحمد', username: 'mohamed', bio: 'بابني وصل وبتعلم كل يوم.');
