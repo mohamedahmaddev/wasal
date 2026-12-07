@@ -59,6 +59,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [FeedController::class, 'index'])->name('feed');
     Route::get('explore', [FeedController::class, 'explore'])->name('explore');
     Route::get('people', \App\Http\Controllers\PeopleController::class)->name('people');
+    Route::get('welcome', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('welcome');
+    Route::post('welcome', [\App\Http\Controllers\OnboardingController::class, 'store'])->name('welcome.store')->middleware('throttle:20,1');
+    Route::post('welcome/skip', [\App\Http\Controllers\OnboardingController::class, 'skip'])->name('welcome.skip')->middleware('throttle:20,1');
     Route::get('search', SearchController::class)->name('search');
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password')->middleware('throttle:5,1');

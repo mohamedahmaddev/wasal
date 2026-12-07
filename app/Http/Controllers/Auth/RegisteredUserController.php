@@ -47,6 +47,8 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('feed')->with('status', __('أهلاً بيك في وصال! 🎉'));
+        // A fresh account has an empty feed. The welcome screen is where it gets
+        // a photo, a bio and a few people to follow before the feed makes sense.
+        return redirect()->route('welcome');
     }
 }

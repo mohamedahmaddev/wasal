@@ -27,6 +27,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'last_seen_at' => 'datetime',
+            'onboarded_at' => 'datetime',
             'calls_seen_at' => 'datetime',
         ];
     }

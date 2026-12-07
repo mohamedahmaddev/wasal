@@ -130,4 +130,17 @@ class SettingsController extends Controller
 
         return response()->json(['blocked' => $blocked, 'message' => $message]);
     }
+
+    /** The app's welcome screen finished, so the web one stays out of the way. */
+    public function completeOnboarding(Request $request): JsonResponse
+    {
+        $me = $request->user();
+
+        if ($me->onboarded_at === null) {
+            $me->forceFill(['onboarded_at' => now()])->save();
+        }
+
+        return response()->json(['data' => ['onboarded' => true]]);
+    }
+
 }
