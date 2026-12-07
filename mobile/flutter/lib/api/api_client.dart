@@ -449,6 +449,12 @@ class ApiClient {
   Future<Profile> profile(String username) async =>
       Profile.fromJson(Map<String, dynamic>.from((await _get('/users/$username') as Map)['data'] as Map));
 
+  /// Ask the admin for a new password when the old one is gone.
+  Future<String> requestPasswordReset(String login) async {
+    final body = Map<String, dynamic>.from(await _post('/auth/password-request', body: {'login': login}) as Map);
+    return (body['message'] as String?) ?? '';
+  }
+
   /// People to follow, for an account that has not followed anyone yet.
   Future<List<Author>> suggestedUsers() async {
     final body = Map<String, dynamic>.from(await _get('/users/suggested') as Map);

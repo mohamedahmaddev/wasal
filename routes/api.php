@@ -32,6 +32,7 @@ Route::prefix('v1')->group(function () {
     Route::get('auth/challenge', [AuthController::class, 'challenge'])->middleware('throttle:30,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+    Route::post('auth/password-request', [AuthController::class, 'passwordRequest'])->middleware('throttle:5,1');
 
     Route::middleware(['api.token', 'throttle:120,1'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);

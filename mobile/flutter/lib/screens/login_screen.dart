@@ -134,6 +134,38 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  /// There is no mailer on the free plan, so a forgotten password asks the admin
+  /// for a temporary one instead of promising an email that never arrives.
+  Future<void> _forgotPassword() async {
+    final controller = TextEditingController();
+    final asked = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(T(AppScope.of(context).lang)('forgotPassword')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: T(AppScope.of(context).lang)('forgotHint')),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(T(AppScope.of(context).lang)('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(T(AppScope.of(context).lang)('sendRequest'))),
+        ],
+      ),
+    );
+
+    if (asked == null || asked.isEmpty || !mounted) return;
+
+    try {
+      final message = await AppScope.of(context).api.requestPasswordReset(asked);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -307,6 +339,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: _busy ? null : _switchMode,
                             child: Text(_signUp ? t('haveAccount') : t('noAccount')),
                           ),
+                          if (!_signUp)
+                            TextButton(
+                              onPressed: _busy ? null : _forgotPassword,
+                              child: Text(t('forgotPassword')),
+                            ),
                         ],
                       ),
                   ),

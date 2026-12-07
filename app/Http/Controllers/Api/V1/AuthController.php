@@ -69,6 +69,36 @@ class AuthController extends Controller
         return response()->json(['token' => $plain, 'token_type' => 'Bearer', 'user' => new UserResource($user)], 201);
     }
 
+    /**
+     * The app has no mailer either, so a forgotten password becomes a request the
+     * admin answers with a temporary password. The answer never says whether the
+     * account exists.
+     */
+    public function passwordRequest(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'login' => ['required', 'string', 'max:255'],
+            'website' => ['nullable', 'string'],       // honeypot
+        ]);
+
+        abort_if(filled($data['website'] ?? null), 422);
+
+        $user = \App\Models\User::where('email', $data['login'])->orWhere('username', $data['login'])->first();
+
+        if ($user) {
+            \App\Models\PasswordResetRequest::create([
+                'user_id' => $user->id,
+                'identifier' => $user->username,
+                'ip' => $request->ip(),
+            ]);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => __('وصلنا طلبك. الإدارة هتعملك باسورد مؤقت وتبعتهولك.'),
+        ]);
+    }
+
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
