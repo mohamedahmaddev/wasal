@@ -79,4 +79,23 @@ class CommentPinTest extends TestCase
 
         $this->actingAs($owner)->postJson("/api/v1/comments/{$reply->id}/pin")->assertStatus(422);
     }
+
+    public function test_pinning_tells_the_comment_author_once(): void
+    {
+        [$owner, $guest, $post, $first] = $this->thread();
+
+        $this->actingAs($owner)->post(route('comments.pin', $first))->assertRedirect();
+
+        $notes = $guest->fresh()->notifications;
+        $this->assertSame(1, $notes->count());
+        $this->assertStringContainsString('ثبّت تعليقك', $notes->first()->data['message']);
+
+        // Taking the pin off says nothing, and pinning my own comment says nothing either.
+        $this->actingAs($owner)->post(route('comments.pin', $first))->assertRedirect();
+        $this->assertSame(1, $guest->fresh()->notifications()->count());
+
+        $mine = Comment::create(['post_id' => $post->id, 'user_id' => $owner->id, 'body' => 'تعليقي أنا']);
+        $this->actingAs($owner)->post(route('comments.pin', $mine))->assertRedirect();
+        $this->assertSame(0, $owner->fresh()->notifications()->count());
+    }
 }

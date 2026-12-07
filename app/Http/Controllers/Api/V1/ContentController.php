@@ -202,6 +202,10 @@ class ContentController extends Controller
 
         $comment->update(['pinned_at' => $pinned ? now() : null]);
 
+        if ($pinned) {
+            \App\Support\NotifyCommentPinned::send($post, $comment, $request->user());
+        }
+
         return response()->json([
             'data' => self::comment($comment->load(['user', 'parent.user', 'reactions.user'])),
             'pinned' => $pinned,

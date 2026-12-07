@@ -70,13 +70,25 @@
         @endif
     </div>
 
+    @if($showAll ?? false)
+        @php $activeSort = $commentSort ?? 'oldest'; @endphp
+        <div class="mt-3 flex items-center gap-2" data-comment-sort style="font-size:.82rem">
+            <span class="muted">{{ __('ترتيب التعليقات') }}</span>
+            @foreach(['oldest' => __('الأقدم'), 'newest' => __('الأحدث'), 'relevant' => __('الأكثر تفاعلًا')] as $key => $label)
+                <a href="{{ route('posts.show', $post->original()) }}?sort={{ $key }}"
+                   class="px-2 py-1"
+                   style="border-radius:999px;border:1px solid {{ $activeSort === $key ? 'var(--acc)' : 'var(--line)' }};color:{{ $activeSort === $key ? 'var(--acc)' : 'var(--muted)' }};background:var(--soft)">{{ $label }}</a>
+            @endforeach
+        </div>
+    @endif
+
     <div class="mt-4 space-y-2">
         @php
             $allComments = $post->original()->comments;
             $replies = $allComments->whereNotNull('parent_id')->sortBy('created_at')->groupBy('parent_id');
-            // A pinned comment sits at the top of the thread, everything else keeps its order.
+            // A pinned comment sits at the top; the rest keep whatever order the page asked for.
             $topComments = $allComments->whereNull('parent_id')
-                ->sortBy(fn ($c) => [$c->pinned_at ? 0 : 1, $c->id]);
+                ->sortBy(fn ($c) => $c->pinned_at ? 0 : 1);
         @endphp
         @foreach((($showAll ?? false) ? $topComments : $topComments->take(3)) as $comment)
             @include('partials.comment', ['comment' => $comment, 'post' => $post->original(), 'replies' => $replies])

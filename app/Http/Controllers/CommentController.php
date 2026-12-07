@@ -136,6 +136,10 @@ class CommentController extends Controller
 
         $comment->update(['pinned_at' => $pinned ? now() : null]);
 
+        if ($pinned) {
+            \App\Support\NotifyCommentPinned::send($post, $comment, $request->user());
+        }
+
         if ($request->wantsJson()) {
             return response()->json(['pinned' => $pinned, 'id' => $comment->id]);
         }

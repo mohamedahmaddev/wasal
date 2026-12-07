@@ -31,7 +31,21 @@ class PostController extends Controller
         MessageRepositoryInterface $messages,
         UserRepositoryInterface $users,
     ): \Illuminate\View\View {
-        $post->load(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts']);
+        // The thread can be read oldest first, newest first, or by how much
+        // people reacted; a pinned comment always leads, whatever the sort.
+        $sort = (string) request()->query('sort', 'oldest');
+        $sort = in_array($sort, ['oldest', 'newest', 'relevant'], true) ? $sort : 'oldest';
+
+        $order = match ($sort) {
+            'newest' => fn ($q) => $q->orderByDesc('id'),
+            'relevant' => fn ($q) => $q->orderByDesc('reactions_count')->orderBy('id'),
+            default => fn ($q) => $q->orderBy('id'),
+        };
+
+        $post->load([
+            'user', 'likes', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts',
+            'comments' => fn ($q) => $order($q->with('user')->withCount('reactions')->orderByRaw('case when pinned_at is null then 1 else 0 end')),
+        ]);
 
         // A few faces under the post, newest first, so the page shows who liked it.
         $likers = $post->original()->likes()->with('user')->latest()->limit(24)->get();
@@ -45,7 +59,7 @@ class PostController extends Controller
                 ->values()
             : collect();
 
-        return view('posts.show', ['post' => $post, 'likers' => $likers, 'chats' => $chats]);
+        return view('posts.show', ['post' => $post, 'likers' => $likers, 'chats' => $chats, 'commentSort' => $sort]);
     }
 
     /** Send this post into one of my conversations as a link. */
