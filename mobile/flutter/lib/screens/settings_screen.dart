@@ -243,7 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   icon: Icons.phone_android_rounded,
                                   title: t('shareApp'),
                                   onTap: () => SharePlus.instance.share(ShareParams(
-                                    text: '${t('shareAppText')} https://wasal-45zl.onrender.com/app',
+                                    text: t('shareAppText') + ' https://wasal-45zl.onrender.com/mobile',
                                   )),
                                 ),
                                 if (me?.isAdmin == true)
