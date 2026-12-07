@@ -40,6 +40,6 @@ class ProfileShareTest extends TestCase
         $res = $this->get('/mobile')->assertOk();
 
         $res->assertDontSee('بيرن عليك', false);
-        $res->assertSee('الإشعارات بتوصلك جوه التطبيق', false);
+        $res->assertSee('الإشعارات بتظهرلك جوه التطبيق', false);
     }
 }

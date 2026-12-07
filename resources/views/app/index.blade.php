@@ -5,7 +5,7 @@
     <div class="glass p-6 text-center fade-up">
         <span class="grad inline-flex w-16 h-16 rounded-3xl items-center justify-center mb-3"><x-icon name="chat" :size="32"/></span>
         <h1 class="text-2xl font-bold">{{ __('تطبيق وصال للأندرويد') }}</h1>
-        <p class="muted mt-2">{{ __('نفس حسابك ونفس الناس، بس أسرع في إيدك. الإشعارات بتوصلك جوه التطبيق أول ما حد يعمل حاجة، ولو التطبيق مقفول هتلاقيها مستنياك لما تفتحه.') }}</p>
+        <p class="muted mt-2">{{ __('نفس حسابك ونفس الناس، بس أسرع في إيدك. الإشعارات بتظهرلك جوه التطبيق على طول، ولو التطبيق مقفول هتلاقيها مستنياك لما تفتحه.') }}</p>
         <a href="{{ $apkUrl }}" download class="btn w-full mt-5" style="padding:1rem">
             <x-icon name="send" :size="20"/>{{ __('نزّل التطبيق') }}
         </a>
