@@ -336,6 +336,13 @@ class _ProfileHeader extends StatelessWidget {
                           ),
                         ),
                       ],
+                      if (profile.mutual > 0) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          t('mutualFollow').replaceAll(':n', '${profile.mutual}'),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.primary),
+                        ),
+                      ],
                       if (profile.isMe && ((profile.author.bio ?? '').isEmpty || (profile.author.avatar ?? '').isEmpty)) ...[
                         const SizedBox(height: 12),
                         Padding(

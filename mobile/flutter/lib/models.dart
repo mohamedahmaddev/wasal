@@ -161,7 +161,7 @@ class Comment {
 }
 
 class Profile {
-  Profile({required this.author, this.posts = 0, this.followers = 0, this.following = 0, this.isMe = false, this.followedByMe = false});
+  Profile({required this.author, this.posts = 0, this.followers = 0, this.following = 0, this.isMe = false, this.followedByMe = false, this.mutual = 0});
 
   final Author author;
   final int posts;
@@ -169,6 +169,7 @@ class Profile {
   final int following;
   final bool isMe;
   bool followedByMe;
+  final int mutual;
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
         author: Author.fromJson(j),
@@ -176,6 +177,7 @@ class Profile {
         followers: _int(j['followers']) ?? 0,
         following: _int(j['following']) ?? 0,
         isMe: j['is_me'] == true,
+        mutual: (j['mutual'] as num?)?.toInt() ?? 0,
         followedByMe: j['followed_by_me'] == true,
       );
 }
