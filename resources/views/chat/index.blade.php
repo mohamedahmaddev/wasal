@@ -39,6 +39,9 @@
     @empty
         @if(($q ?? '') !== '')
             <div class="glass p-8 text-center muted">{{ __('مفيش محادثة بالاسم ده.') }}</div>
+        @elseif(($archivedConversations ?? collect())->isNotEmpty())
+            {{-- The list is empty but the conversations are still here, one card below. --}}
+            <div class="glass p-6 text-center text-sm muted">{{ __('مفيش محادثات مفتوحة. المؤرشفة تحت.') }}</div>
         @else
             {{-- No conversations yet is not a dead end: the people list is one tap away. --}}
             <div class="glass p-10 text-center">

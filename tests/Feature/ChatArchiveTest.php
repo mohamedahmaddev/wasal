@@ -43,6 +43,19 @@ class ChatArchiveTest extends TestCase
         $this->actingAs($me)->get('/chat')->assertOk()->assertDontSee('المحادثات المؤرشفة');
     }
 
+    public function test_an_archived_only_list_does_not_claim_there_are_no_conversations(): void
+    {
+        [$me, $friend] = $this->pair();
+
+        $this->actingAs($me)->post(route('chat.archive', $friend))->assertRedirect();
+
+        $html = $this->actingAs($me)->get('/chat')->assertOk()->getContent();
+        $this->assertStringContainsString('المحادثات المؤرشفة', $html);
+        // The empty state would read as "you have no conversations at all".
+        $this->assertStringNotContainsString('مفيش محادثات لسه', $html);
+        $this->assertStringContainsString('مفيش محادثات مفتوحة', $html);
+    }
+
     public function test_a_new_message_brings_it_back_by_itself(): void
     {
         [$me, $friend] = $this->pair();
