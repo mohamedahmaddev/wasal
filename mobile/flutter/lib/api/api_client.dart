@@ -323,6 +323,14 @@ class ApiClient {
     await _post('/posts/$postId/report', body: {'category': category, 'reason': reason});
   }
 
+  Future<void> reportComment(int commentId, {String category = 'other', String? reason}) async {
+    await _post('/comments/$commentId/report', body: {'category': category, 'reason': reason});
+  }
+
+  Future<void> reportUser(String username, {String category = 'other', String? reason}) async {
+    await _post('/users/$username/report', body: {'category': category, 'reason': reason});
+  }
+
   Future<List<Author>> mentions(String q) async {
     final body = Map<String, dynamic>.from(
       await _get('/mentions', query: {'q': q}) as Map,

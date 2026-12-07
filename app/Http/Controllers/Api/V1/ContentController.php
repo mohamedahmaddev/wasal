@@ -9,6 +9,7 @@ use App\Events\PostEngagement;
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Models\Report;
 use App\Models\Hashtag;
 use App\Models\User;
 use App\Repositories\Contracts\PostRepositoryInterface;
@@ -239,6 +240,61 @@ class ContentController extends Controller
             'target_type' => 'post',
             'reason' => $data['reason'] ?? null,
             'snapshot' => mb_substr((string) $post->body, 0, 500),
+        ]);
+
+        return response()->json(['reported' => true]);
+    }
+
+    /** Report a comment from the app; same rules as the website. */
+    public function reportComment(Request $request, Comment $comment): JsonResponse
+    {
+        return $this->fileReport($request, (int) $comment->user_id, $comment->post_id, (int) $comment->id, 'comment', (string) $comment->body);
+    }
+
+    /** Report an account from the app. */
+    public function reportUser(Request $request, User $user): JsonResponse
+    {
+        return $this->fileReport($request, (int) $user->id, null, null, 'user', null);
+    }
+
+    /** One report per person per thing, and never about yourself. */
+    private function fileReport(Request $request, int $reportedId, ?int $postId, ?int $commentId, string $type, ?string $snapshot): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+            'category' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        $me = $request->user();
+
+        if ($me->id === $reportedId) {
+            return response()->json(['message' => 'مش هينفع تبلّغ عن نفسك.'], 422);
+        }
+
+        $already = Report::query()
+            ->where('reporter_id', $me->id)
+            ->where('reported_id', $reportedId)
+            ->where('post_id', $postId)
+            ->where('comment_id', $commentId)
+            ->exists();
+
+        if ($already) {
+            return response()->json([
+                'reported' => true,
+                'duplicate' => true,
+                'message' => 'انت بلّغت عن ده قبل كده، وهنراجعه.',
+            ]);
+        }
+
+        Report::create([
+            'reporter_id' => $me->id,
+            'reported_id' => $reportedId,
+            'post_id' => $postId,
+            'comment_id' => $commentId,
+            'category' => $data['category'] ?? 'other',
+            'target_type' => $type,
+            'reason' => $data['reason'] ?? null,
+            'snapshot' => $snapshot !== null ? mb_substr($snapshot, 0, 500) : null,
         ]);
 
         return response()->json(['reported' => true]);

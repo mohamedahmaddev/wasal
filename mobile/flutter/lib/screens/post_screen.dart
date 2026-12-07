@@ -287,6 +287,21 @@ class _PostScreenState extends State<PostScreen> {
     }
   }
 
+  Future<void> _reportComment(Comment comment) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final category = await pickReportCategory(context);
+    if (category == null) return;
+    try {
+      await state.api.reportComment(comment.id, category: category);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('reportSent'))));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
@@ -465,6 +480,7 @@ class _PostScreenState extends State<PostScreen> {
                                     onReact: _reactComment,
                                     onOpenProfile: _openProfile,
                                     onReply: (target) => setState(() => _replyTo = target),
+                                    onReport: _reportComment,
                                   )),
                           ],
                         ),
@@ -557,6 +573,7 @@ class _CommentNode extends StatelessWidget {
     required this.onReact,
     required this.onOpenProfile,
     required this.onReply,
+    required this.onReport,
   });
 
   final Comment comment;
@@ -568,6 +585,7 @@ class _CommentNode extends StatelessWidget {
   final Future<void> Function(Comment, String) onReact;
   final void Function(String?) onOpenProfile;
   final void Function(Comment) onReply;
+  final Future<void> Function(Comment) onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -635,7 +653,14 @@ class _CommentNode extends StatelessWidget {
                                 child: Icon(Icons.delete_outline_rounded, size: 16, color: scheme.error),
                               ),
                             ),
-                          ],
+                          ] else
+                            InkWell(
+                              onTap: () => onReport(comment),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(Icons.flag_outlined, size: 15, color: scheme.onSurfaceVariant),
+                              ),
+                            ),
                         ],
                       ),
                       if (comment.replyTo != null && comment.replyTo!.isNotEmpty)
@@ -696,6 +721,7 @@ class _CommentNode extends StatelessWidget {
                 onReact: onReact,
                 onOpenProfile: onOpenProfile,
                 onReply: onReply,
+                onReport: onReport,
               )),
         ],
       ),

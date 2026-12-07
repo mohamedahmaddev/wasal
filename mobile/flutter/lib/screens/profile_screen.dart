@@ -6,6 +6,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/post_menu.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
 import 'settings_screen.dart';
@@ -109,6 +110,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _reportProfile() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final profile = _profile;
+    if (profile == null || profile.isMe) return;
+    final category = await pickReportCategory(context);
+    if (category == null) return;
+    try {
+      await state.api.reportUser(profile.author.username, category: category);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('reportSent'))));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -151,6 +169,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
               icon: const Icon(Icons.edit_outlined),
               tooltip: t('editProfile'),
+            ),
+          if (!profile.isMe)
+            IconButton(
+              onPressed: _reportProfile,
+              icon: const Icon(Icons.flag_outlined),
+              tooltip: t('reportAccount'),
             ),
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: t('retry')),
         ],

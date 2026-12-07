@@ -261,3 +261,40 @@ class _MenuTile extends StatelessWidget {
     );
   }
 }
+
+/// The reason picker shared by every report action: posts, comments, accounts.
+/// Returns the category key, or null when the person backs out.
+Future<String?> pickReportCategory(BuildContext context) async {
+  final t = T(AppScope.of(context).lang);
+  const keys = ['reportSpam', 'reportHarass', 'reportHate', 'reportNudity', 'reportViolence', 'reportFake', 'reportOther'];
+  final picked = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: GlassCard(
+          radius: 26,
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final key in keys)
+                ListTile(dense: true, title: Text(t(key)), onTap: () => Navigator.of(ctx).pop(key)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  return switch (picked) {
+    'reportSpam' => 'spam',
+    'reportHarass' => 'harassment',
+    'reportHate' => 'hate',
+    'reportNudity' => 'nudity',
+    'reportViolence' => 'violence',
+    'reportFake' => 'fake',
+    'reportOther' => 'other',
+    _ => null,
+  };
+}

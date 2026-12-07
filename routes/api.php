@@ -60,6 +60,8 @@ Route::prefix('v1')->group(function () {
         Route::post('posts/{post}/react', [ContentController::class, 'react'])->whereNumber('post')->middleware('throttle:120,1');
         Route::post('posts/{post}/hide', [ContentController::class, 'hide'])->whereNumber('post')->middleware('throttle:60,1');
         Route::post('posts/{post}/report', [ContentController::class, 'report'])->whereNumber('post')->middleware('throttle:20,1');
+        Route::post('comments/{comment}/report', [ContentController::class, 'reportComment'])->whereNumber('comment')->middleware('throttle:20,1');
+        Route::post('users/{user:username}/report', [ContentController::class, 'reportUser'])->middleware('throttle:20,1');
         Route::get('mentions', [ContentController::class, 'mentions'])->middleware('throttle:120,1');
         Route::post('posts/{post}/comments/{comment}/react', [ContentController::class, 'reactComment'])->whereNumber('post')->whereNumber('comment')->middleware('throttle:120,1');
         Route::put('posts/{post}/comments/{comment}', [ContentController::class, 'updateComment'])->whereNumber('post')->whereNumber('comment')->middleware('throttle:30,1');
