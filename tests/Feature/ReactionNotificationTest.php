@@ -66,4 +66,19 @@ class ReactionNotificationTest extends TestCase
 
         $this->assertSame(1, $owner->fresh()->notifications()->count());
     }
+
+    public function test_two_people_reacting_are_two_bells(): void
+    {
+        $owner = User::factory()->create();
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+        $post = Post::create(['user_id' => $owner->id, 'body' => 'بوست']);
+        $service = app(InteractionService::class);
+
+        $service->toggleReaction($post, $first, '❤️');
+        $service->toggleReaction($post, $second, '😂');
+
+        $this->assertSame(2, $owner->fresh()->notifications()->count());
+    }
+
 }
