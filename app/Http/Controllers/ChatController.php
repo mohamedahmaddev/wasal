@@ -29,15 +29,24 @@ class ChatController extends Controller
     {
         $me = $request->user();
 
+        $pinned = \App\Models\ChatPin::idsFor($me);
+
         $conversations = $this->users->byIds($this->messages->partnerIds($me)->all())
             ->map(fn (User $partner) => [
                 'partner' => $partner,
                 'last' => $this->messages->lastBetween($me, $partner),
                 'unread' => $this->messages->unreadFrom($partner, $me),
             ])
-            ->sortByDesc(fn (array $c) => $c['last']?->created_at);
+            ->sortByDesc(fn (array $c) => $c['last']?->created_at)
+            // Pinned conversations sit on top; the newest still leads inside each group.
+            ->sortBy(fn (array $c) => in_array($c['partner']->id, $pinned, true) ? 0 : 1)
+            ->values();
 
-        return view('chat.index', ['conversations' => $conversations, 'mutedIds' => \App\Models\ChatMute::idsFor($me)]);
+        return view('chat.index', [
+            'conversations' => $conversations,
+            'mutedIds' => \App\Models\ChatMute::idsFor($me),
+            'pinnedIds' => $pinned,
+        ]);
     }
 
     public function show(Request $request, User $user): View

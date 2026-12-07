@@ -38,6 +38,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final List<ChatMessage> _messages = [];
   Timer? _poll;
   bool _muted = false;
+  bool _pinned = false;
   Timer? _presenceTimer;
   DateTime _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
   AudioRecorder? _recorder;
@@ -76,6 +77,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _load();
     _loadPresence();
     _loadMuted();
+    _loadPinned();
     _scroll.addListener(_maybeLoadOlder);
     _mentionFinder = MentionFinder(AppScope.of(context).api)..onChanged = () {
       if (mounted) setState(() {});
@@ -89,6 +91,28 @@ class _ChatScreenState extends State<ChatScreen> {
       final muted = await AppScope.of(context).api.chatMuted(widget.partner.username);
       if (mounted) setState(() => _muted = muted);
     } catch (_) {}
+  }
+
+  Future<void> _loadPinned() async {
+    try {
+      final pinned = await AppScope.of(context).api.chatPinned(widget.partner.username);
+      if (mounted) setState(() => _pinned = pinned);
+    } catch (_) {}
+  }
+
+  Future<void> _togglePin() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+    final next = !_pinned;
+    setState(() => _pinned = next);
+    try {
+      await state.api.setChatPinned(widget.partner.username, next);
+      messenger.showSnackBar(SnackBar(content: Text(next ? t('chatPinned') : t('chatUnpinned'))));
+    } catch (e) {
+      if (mounted) setState(() => _pinned = !next);
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 
   Future<void> _toggleMute() async {
@@ -794,6 +818,11 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         actions: [
+          IconButton(
+            tooltip: t('pinChat'),
+            icon: Icon(_pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined),
+            onPressed: _togglePin,
+          ),
           IconButton(
             tooltip: t('muteChat'),
             icon: Icon(_muted ? Icons.notifications_off_rounded : Icons.notifications_none_rounded),

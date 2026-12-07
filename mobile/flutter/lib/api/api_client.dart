@@ -616,6 +616,19 @@ class ApiClient {
     }
   }
 
+  Future<bool> chatPinned(String username) async {
+    final body = Map<String, dynamic>.from(await _get('/chats/$username/pin') as Map);
+    return body['pinned'] == true;
+  }
+
+  Future<void> setChatPinned(String username, bool pinned) async {
+    if (pinned) {
+      await _put('/chats/$username/pin');
+    } else {
+      await _delete('/chats/$username/pin');
+    }
+  }
+
   /// The unsent post, shared with the website. Null when there is none.
   Future<String?> postDraft() async {
     final body = Map<String, dynamic>.from(await _get('/drafts/post') as Map);

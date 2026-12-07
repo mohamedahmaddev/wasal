@@ -120,6 +120,8 @@ Route::middleware('auth')->group(function () {
     Route::get('chat/@{user:username}', [ChatController::class, 'show'])->name('chat.show');
     Route::put('chat/@{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'mute'])->name('chat.mute');
     Route::delete('chat/@{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'unmute'])->name('chat.unmute');
+    Route::put('chat/@{user:username}/pin', [\App\Http\Controllers\ChatPinController::class, 'pin'])->name('chat.pin');
+    Route::delete('chat/@{user:username}/pin', [\App\Http\Controllers\ChatPinController::class, 'unpin'])->name('chat.unpin');
     Route::get('chat/@{user:username}/search', [ChatController::class, 'search'])->name('chat.search')->middleware('throttle:60,1');
     Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages')->middleware('throttle:60,1');
     Route::post('chat/@{user:username}/messages/delete', [ChatController::class, 'destroyMany'])->name('chat.delete')->middleware('throttle:30,1');

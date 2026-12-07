@@ -89,10 +89,13 @@ class InboxController extends Controller
         $me = $request->user();
 
         $muted = \App\Models\ChatMute::idsFor($me);
+        $pinned = \App\Models\ChatPin::idsFor($me);
 
         $rows = $this->users->byIds($this->messages->partnerIds($me)->all())
             ->map(fn (User $u) => ['partner' => $u, 'last' => $this->messages->lastBetween($me, $u), 'unread' => $this->messages->unreadFrom($u, $me)])
             ->sortByDesc(fn ($c) => $c['last']?->created_at)
+            // Pinned conversations sit on top; the newest still leads inside each group.
+            ->sortBy(fn ($c) => in_array($c['partner']->id, $pinned, true) ? 0 : 1)
             ->values();
 
         return response()->json(['data' => $rows->map(fn ($c) => [
@@ -103,6 +106,7 @@ class InboxController extends Controller
             'last' => $c['last'] ? ['snippet' => $c['last']->snippet(), 'mine' => $c['last']->sender_id === $me->id, 'at' => $c['last']->created_at?->toIso8601String()] : null,
             'unread' => $c['unread'],
             'muted' => in_array($c['partner']->id, $muted, true),
+            'pinned' => in_array($c['partner']->id, $pinned, true),
         ])->values()]);
     }
 

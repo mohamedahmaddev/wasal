@@ -18,6 +18,7 @@
         <div class="flex items-center gap-1 ms-auto">
             <button type="button" class="ib" data-call="audio" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة صوتية') }}" aria-label="{{ __('مكالمة صوتية') }}"><x-icon name="phone" :size="20"/></button>
             <button type="button" class="ib" data-call="video" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة فيديو') }}" aria-label="{{ __('مكالمة فيديو') }}"><x-icon name="video" :size="20"/></button>
+            <button type="button" class="ib {{ \App\Models\ChatPin::has(auth()->user(), $partner) ? 'grad' : '' }}" id="pin-btn" data-pinned="{{ \App\Models\ChatPin::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.pin', $partner) }}" title="{{ __('تثبيت المحادثة') }}" aria-label="{{ __('تثبيت المحادثة') }}"><x-icon name="pin" :size="20"/></button>
             <button type="button" class="ib {{ \App\Models\ChatMute::has(auth()->user(), $partner) ? 'grad' : '' }}" id="mute-btn" data-muted="{{ \App\Models\ChatMute::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.mute', $partner) }}" title="{{ __('كتم المحادثة') }}" aria-label="{{ __('كتم المحادثة') }}"><x-icon name="bell" :size="20"/></button>
             <button type="button" class="ib" id="search-btn" title="{{ __('دوّر في المحادثة') }}" aria-label="{{ __('دوّر في المحادثة') }}"><x-icon name="search" :size="20"/></button>
         </div>
@@ -1075,6 +1076,24 @@ else document.addEventListener('DOMContentLoaded', startTyping);
                 if (!r.ok) return;
                 mute.dataset.muted = on ? '0' : '1';
                 mute.classList.toggle('grad', !on);
+            });
+        });
+    }
+})();
+(function () {
+    const pin = document.getElementById('pin-btn');
+    if (pin) {
+        const token = document.querySelector('input[name=_token]').value;
+        pin.addEventListener('click', function () {
+            const on = pin.dataset.pinned === '1';
+            fetch(pin.dataset.url, {
+                method: on ? 'DELETE' : 'PUT',
+                credentials: 'same-origin',
+                headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': token}
+            }).then(function (r) {
+                if (!r.ok) return;
+                pin.dataset.pinned = on ? '0' : '1';
+                pin.classList.toggle('grad', !on);
             });
         });
     }
