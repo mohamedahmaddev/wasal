@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Events\PostEngagement;
+use App\Events\ReactionGiven;
 use App\Events\PostLiked;
 use App\Events\UserFollowed;
 use App\Models\Post;
@@ -48,6 +49,10 @@ class InteractionService
             $existing->update(['emoji' => $emoji]);
         } else {
             $target->reactions()->create(['user_id' => $user->id, 'emoji' => $emoji]);
+
+            // Only a brand new reaction tells the author; taking one back or
+            // switching emoji is the same person again and would just be noise.
+            ReactionGiven::dispatch($target, $user, $emoji);
         }
 
         if ($target instanceof Post) {

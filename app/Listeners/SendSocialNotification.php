@@ -5,7 +5,10 @@ namespace App\Listeners;
 use App\Events\CommentPosted;
 use App\Events\PostLiked;
 use App\Events\PostReposted;
+use App\Events\ReactionGiven;
 use App\Events\UserFollowed;
+use App\Models\Comment;
+use App\Models\Post;
 use App\Events\NotificationCreated;
 use App\Models\User;
 use App\Notifications\SocialActivity;
@@ -19,7 +22,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  */
 class SendSocialNotification implements ShouldQueue
 {
-    public function handle(PostLiked|CommentPosted|PostReposted|UserFollowed $event): void
+    public function handle(PostLiked|CommentPosted|PostReposted|UserFollowed|ReactionGiven $event): void
     {
         match (true) {
             $event instanceof PostLiked => $this->notify(
@@ -33,6 +36,7 @@ class SendSocialNotification implements ShouldQueue
                 __(':name عمل ريبوست للبوست بتاعك 🔁', ['name' => $event->actor->name]),
                 route('posts.show', $event->post, false),
             ),
+            $event instanceof ReactionGiven => $this->reaction($event),
             $event instanceof UserFollowed => $this->notify(
                 $event->followed, $event->follower,
                 __(':name بدأ يتابعك ✨', ['name' => $event->follower->name]),
@@ -55,6 +59,31 @@ class SendSocialNotification implements ShouldQueue
         if (! $parentAuthor || $parentAuthor->id !== $comment->post->user_id) {
             $this->notify($comment->post->user, $event->actor, __(':name علّق على البوست بتاعك 💬', ['name' => $event->actor->name]), $url);
         }
+    }
+
+    /** An emoji on a post or a comment tells whoever wrote it. */
+    private function reaction(ReactionGiven $event): void
+    {
+        $target = $event->target;
+        $vars = ['name' => $event->actor->name, 'emoji' => $event->emoji];
+
+        if ($target instanceof Comment) {
+            $author = $target->user;
+            $url = $target->post ? route('posts.show', $target->post, false) : null;
+            $message = __(':name تفاعل :emoji مع تعليقك', $vars);
+        } elseif ($target instanceof Post) {
+            $author = $target->user;
+            $url = route('posts.show', $target, false);
+            $message = __(':name تفاعل :emoji مع البوست بتاعك', $vars);
+        } else {
+            return;
+        }
+
+        if ($author === null || $url === null) {
+            return;
+        }
+
+        $this->notify($author, $event->actor, $message, $url);
     }
 
     private function notify(User $owner, User $actor, string $message, string $url): void
