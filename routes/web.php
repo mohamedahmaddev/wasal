@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('version', fn () => response()->json([
     'commit' => config('app.commit'),
     'at' => now()->toIso8601String(),
-]))->name('version');
+])->header('Cache-Control', 'no-store, max-age=0'))->name('version');
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
