@@ -39,7 +39,46 @@
         <button id="sel-delete" type="button" class="ib" style="color:#fb7185" title="{{ __('مسح') }}"><x-icon name="trash" :size="20"/></button>
     </div>
 
-    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3">@include('partials.messages', ['messages' => $messages, 'me' => auth()->user()])</div>
+    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3">
+        @if($messages->isEmpty())
+            {{-- An empty thread is an invitation, not a dead end. --}}
+            <div class="h-full flex flex-col items-center justify-center text-center gap-3" id="first-message">
+                <img src="{{ $partner->avatarUrl() }}" class="w-16 h-16 rounded-full object-cover" alt="">
+                <div>
+                    <div class="font-bold">{{ __('لسه مفيش رسايل بينكم') }}</div>
+                    <div class="text-sm muted">{{ __('ابدأ بسؤال بسيط، أو دوس على واحدة من دي:') }}</div>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-center">
+                    @foreach([__('إزيك؟ 👋'), __('شفت البوست بتاعك وعجبني'), __('عامل إيه النهاردة؟')] as $opener)
+                        <button type="button" class="ab opener" data-text="{{ $opener }}">{{ $opener }}</button>
+                    @endforeach
+                </div>
+            </div>
+        @else
+            @include('partials.messages', ['messages' => $messages, 'me' => auth()->user()])
+        @endif
+    </div>
+    <script>
+    // An opener drops into the box; sending stays his call.
+    document.addEventListener('click', function (e) {
+        var chip = e.target.closest && e.target.closest('.opener');
+        if (!chip) return;
+        var box = document.querySelector('input[name="body"]');
+        if (!box) return;
+        box.value = chip.dataset.text || '';
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.focus();
+    });
+    // The invitation goes away the moment the first message lands.
+    (function () {
+        var box = document.getElementById('messages');
+        var empty = document.getElementById('first-message');
+        if (!box || !empty) return;
+        new MutationObserver(function () {
+            if (box.children.length > 1) empty.remove();
+        }).observe(box, { childList: true });
+    })();
+    </script>
 
     <button id="jump" type="button" class="ib grad hidden" style="position:absolute; inset-inline-end:16px; bottom:88px; width:36px; height:36px; color:var(--onacc); z-index:5" title="{{ __('أحدث الرسائل') }}"><x-icon name="down" :size="18"/></button>
 

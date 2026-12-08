@@ -821,6 +821,45 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  /// An empty thread is an invitation, not a dead end: one line and a few
+  /// openers that drop into the box, so sending stays his call.
+  Widget _firstMessageBox(T t, ColorScheme scheme) {
+    final openers = <String>[t('openerHi'), t('openerPost'), t('openerDay')];
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+      child: Column(
+        children: [
+          Avatar(author: widget.partner, size: 64, ring: false),
+          const SizedBox(height: 12),
+          Text(t('noMessagesYet'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          const SizedBox(height: 4),
+          Text(
+            t('startWithOpener'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: scheme.onSurface.withValues(alpha: 0.6)),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final opener in openers)
+                ActionChip(
+                  label: Text(opener),
+                  onPressed: () {
+                    _input.text = opener;
+                    _input.selection = TextSelection.collapsed(offset: opener.length);
+                    setState(() => _hasText = true);
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
@@ -942,7 +981,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 : _error != null
                     ? ErrorState(message: _error!, onRetry: _load)
                     : _messages.isEmpty
-                        ? EmptyState(icon: Icons.chat_bubble_outline_rounded, text: t('noChats'))
+                        ? _firstMessageBox(t, scheme)
                         : ListView.builder(
                             controller: _scroll,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),

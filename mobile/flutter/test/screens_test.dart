@@ -403,6 +403,12 @@ class _DemoApi extends ApiClient {
   Future<void> markCallsSeen() async {}
 }
 
+/// A thread nobody has written in yet.
+class _EmptyThreadApi extends _DemoApi {
+  @override
+  Future<List<ChatMessage>> messages(String username, {int after = 0}) async => const [];
+}
+
 Future<void> _pumpApp(WidgetTester tester, AppState state) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2.0;
@@ -702,6 +708,25 @@ void main() {
 
     expect(find.text('خطواتك الأولى'), findsNothing);
     expect((state.api as _DemoApi).stepsHidden, isTrue);
+  });
+
+  testWidgets('an empty thread offers openers he can tap', (tester) async {
+    final state = AppState(api: _EmptyThreadApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سارة أحمد'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('لسه مفيش رسايل بينكم'), findsOneWidget);
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/24-first-message.png'));
+
+    await tester.tap(find.text('إزيك؟ 👋'));
+    await tester.pumpAndSettle();
+    // The chip drops its words into the box; sending is still his call.
+    expect(find.text('إزيك؟ 👋'), findsNWidgets(2));
   });
 
 }
