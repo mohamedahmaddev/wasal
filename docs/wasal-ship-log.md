@@ -411,3 +411,9 @@
 - صفحة المناسبة بقى فيها تعليقات: أي حد شايف المناسبة يقدر يسأل أو ينسّق مع الناس («هنتقابل فين؟» و«مين معاه عربية؟»)، وصاحب المناسبة بيوصله إشعار بكل تعليق جديد، وكل واحد يقدر يمسح تعليقه، وصاحب المناسبة يقدر يمسح أي تعليق على مناسبتها.
 - الويب: EventController::comment/uncomment + قسم التعليقات في resources/views/events/show.blade.php. اختبارات: tests/Feature/EventCommentTest.php (٩).
 - الـ API: GET و POST `/api/v1/events/{id}/comments` و DELETE `/api/v1/events/{id}/comments/{comment}`. التطبيق: قسم التعليقات في event_screen (EventComment في models.dart وapi_client).
+
+## ضيف المناسبة على تقويم موبايلك
+- صفحة المناسبة بقى فيها زرار «ضيفها على تقويمك»: بينزّل ملف `.ics` فيه اسم المناسبة والميعاد والمكان واللينك، وأي تطبيق تقويم على الموبايل (Google أو Samsung) بيفتحه ويضيفه بتذكيره. ده أضمن تذكير، لأن تنبيهات الموقع محتاجة التطبيق مفتوح.
+- الميعاد بيتكتب بتوقيت UTC جوه الملف زي ما الفورمات بيطلب، والقيمة الافتراضية للنهاية ساعتين لو صاحب المناسبة مدخلش نهاية.
+- الويب: `GET /events/{id}/calendar.ics` (public للمناسبة العامة، و404 لغير صاحبها لو خاصة) + app/Support/EventCalendar.php + الزرار في events/show. اختبارات: tests/Feature/EventCalendarTest.php (٧).
+- التطبيق: زرار «ضيفها على تقويمك» في صفحة المناسبة بيفتح نفس اللينك في المتصفح/التقويم (`api.webBase` في api_client)، واختبارات في test/event_calendar_test.dart.

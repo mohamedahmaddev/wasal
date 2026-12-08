@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -80,6 +81,19 @@ class _EventScreenState extends State<EventScreen> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  /// Hands the event to the phone's own calendar app as a .ics file.
+  Future<void> _addToCalendar() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final uri = Uri.parse('${state.api.webBase}/events/${_event.id}/calendar.ics');
+
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('calendarFailed'))));
     }
   }
 
@@ -497,6 +511,12 @@ class _EventScreenState extends State<EventScreen> {
                     label: Text(t('inviteToEvent')),
                   ),
                 ],
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  onPressed: _addToCalendar,
+                  icon: const Icon(Icons.event_available_outlined, size: 18),
+                  label: Text(t('addToCalendar')),
+                ),
               ],
             ),
           ),

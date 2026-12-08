@@ -18,6 +18,7 @@
                 <button type="button" class="ib" style="width:38px;height:38px" title="{{ __('شارك المناسبة') }}"
                         data-share-url="{{ route('events.show', $event) }}" data-share-title="{{ $event->title }}"
                         onclick="var u=this.dataset.shareUrl,t=this.dataset.shareTitle,me=this;if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else{navigator.clipboard.writeText(u);me.title='{{ __('اتنسخ اللينك') }}'}"><x-icon name="send" :size="18"/></button>
+                <a href="{{ route('events.calendar', $event) }}" class="ib" style="width:38px;height:38px" title="{{ __('ضيفها على تقويمك') }}" aria-label="{{ __('ضيفها على تقويمك') }}"><x-icon name="clock" :size="18"/></a>
                 @if($event->isHostedBy(auth()->user()))
                     <a href="{{ route('events.edit', $event) }}" class="ib" style="width:38px;height:38px" title="{{ __('عدّل المناسبة') }}" aria-label="{{ __('عدّل المناسبة') }}"><x-icon name="edit" :size="18"/></a>
                     <form method="POST" action="{{ route('events.destroy', $event) }}" data-confirm="{{ __('تمسح المناسبة؟') }}" data-confirm-text="{{ __('هتتشال معاها تسجيلات الناس.') }}">

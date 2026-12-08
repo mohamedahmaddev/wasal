@@ -7,6 +7,7 @@ use App\Models\EventComment;
 use App\Models\User;
 use App\Services\MediaService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -135,6 +136,19 @@ class EventController extends Controller
             'invitable' => $invitable,
             'comments' => $event->comments()->with('user')->oldest()->limit(100)->get(),
         ]);
+    }
+
+    /** The event as a calendar file, for the phone's own reminders. */
+    public function calendar(Request $request, Event $event): Response
+    {
+        abort_if($event->privacy !== 'public' && $request->user()?->id !== $event->user_id, 404);
+
+        $name = 'wasal-event-'.$event->id.'.ics';
+
+        return response(\App\Support\EventCalendar::for($event, route('events.show', $event)))
+            ->header('Content-Type', 'text/calendar; charset=utf-8')
+            ->header('Content-Disposition', 'attachment; filename="'.$name.'"')
+            ->header('Cache-Control', 'no-store, max-age=0');
     }
 
     /** Say something on the event page: a question, a plan, a meeting point. */

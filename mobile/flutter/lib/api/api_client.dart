@@ -45,6 +45,9 @@ class ApiClient {
       : 'مفيش اتصال بالإنترنت. اتأكد من الشبكة وجرّب تاني.';
 
   final String baseUrl;
+
+  /// The site root, for links the phone opens itself (the calendar file).
+  String get webBase => baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
   String? token;
   final http.Client _http = http.Client();
 

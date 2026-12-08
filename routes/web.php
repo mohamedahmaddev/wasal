@@ -81,6 +81,8 @@ Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show
 Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
 Route::get('events', [EventController::class, 'index'])->name('events.index');
 Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
+// The calendar file is public for a public event: a phone asks for it without a session.
+Route::get('events/{event}/calendar.ics', [EventController::class, 'calendar'])->whereNumber('event')->name('events.calendar')->middleware('throttle:60,1');
 Route::view('privacy', 'text.privacy')->name('privacy');
 Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
 
