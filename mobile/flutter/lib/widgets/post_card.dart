@@ -82,6 +82,27 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
+  Future<void> _vote(int optionId) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final poll = await AppScope.of(context).api.votePoll(
+        widget.post.id,
+        optionId,
+      );
+      if (!mounted) return;
+      setState(() => widget.post.poll = poll);
+      widget.onChanged?.call();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _react(String emoji) async {
     final state = AppScope.of(context);
     try {
@@ -283,6 +304,10 @@ class _PostCardState extends State<PostCard> {
                 ),
               ),
             ],
+            if (post.poll != null) ...[
+              const SizedBox(height: 12),
+              _PollBox(poll: post.poll!, t: t, onVote: _vote),
+            ],
             const SizedBox(height: 10),
             ReactionStrip(reactions: post.reactions, t: t, onPick: _react),
             const SizedBox(height: 4),
@@ -398,6 +423,141 @@ class _Action extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The question under a post: answers to tap before voting, bars after.
+class _PollBox extends StatelessWidget {
+  const _PollBox({required this.poll, required this.t, required this.onVote});
+
+  final PostPoll poll;
+  final T t;
+  final ValueChanged<int> onVote;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = scheme.onSurface.withValues(alpha: 0.6);
+    final showResults = poll.closed || poll.voted;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final option in poll.options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: showResults
+                ? _PollResult(
+                    option: option,
+                    mine: poll.myOption == option.id,
+                    scheme: scheme,
+                  )
+                : OutlinedButton(
+                    onPressed: () => onVote(option.id),
+                    style: OutlinedButton.styleFrom(
+                      alignment: AlignmentDirectional.centerStart,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      option.label,
+                      textAlign: TextAlign.start,
+                      style: const TextStyle(height: 1.3),
+                    ),
+                  ),
+          ),
+        Row(
+          children: [
+            Icon(Icons.bar_chart_rounded, size: 15, color: muted),
+            const SizedBox(width: 6),
+            Text(
+              '${poll.totalVotes} ${t('votes')}',
+              style: TextStyle(fontSize: 12, color: muted),
+            ),
+            if (poll.voted && !poll.closed) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '· ${t('change_vote')}',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ),
+            ],
+            if (poll.closed) ...[
+              const SizedBox(width: 8),
+              Text(
+                '· ${t('poll_closed')}',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One answer after the vote, with its share drawn behind the words.
+class _PollResult extends StatelessWidget {
+  const _PollResult({
+    required this.option,
+    required this.mine,
+    required this.scheme,
+  });
+
+  final PollOption option;
+  final bool mine;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final share = (option.percent / 100).clamp(0.0, 1.0);
+    final muted = scheme.onSurface.withValues(alpha: 0.6);
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: mine
+              ? scheme.primary
+              : scheme.onSurface.withValues(alpha: 0.18),
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: FractionallySizedBox(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: share,
+              child: ColoredBox(color: scheme.primary.withValues(alpha: 0.18)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                if (mine) ...[
+                  Icon(Icons.check_rounded, size: 16, color: scheme.primary),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: Text(option.label, style: const TextStyle(height: 1.3)),
+                ),
+                Text(
+                  '${option.percent}%',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

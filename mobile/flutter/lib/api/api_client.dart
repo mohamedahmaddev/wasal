@@ -487,6 +487,18 @@ class ApiClient {
         .toList();
   }
 
+  /// Pick an answer on a post's poll; the server sends the fresh counts back.
+  Future<PostPoll?> votePoll(int postId, int optionId) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/posts/$postId/poll/vote', body: {'option': optionId})
+          as Map,
+    );
+    final data = body['data'];
+    return data is Map
+        ? PostPoll.fromJson(Map<String, dynamic>.from(data))
+        : null;
+  }
+
   Future<bool> toggleSave(int id) async {
     final body = Map<String, dynamic>.from(await _post('/posts/$id/save') as Map);
     return body['saved'] == true;

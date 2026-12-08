@@ -86,6 +86,61 @@ class Reactions {
   }
 }
 
+/// One answer on a post's poll.
+class PollOption {
+  PollOption({
+    required this.id,
+    required this.label,
+    this.votes = 0,
+    this.percent = 0,
+  });
+
+  final int id;
+  final String label;
+  int votes;
+  int percent;
+
+  factory PollOption.fromJson(Map<String, dynamic> j) => PollOption(
+    id: _int(j['id']) ?? 0,
+    label: _str(j['label']) ?? '',
+    votes: _int(j['votes']) ?? 0,
+    percent: _int(j['percent']) ?? 0,
+  );
+}
+
+/// The question under a post, with what people answered so far.
+class PostPoll {
+  PostPoll({
+    required this.id,
+    this.options = const [],
+    this.totalVotes = 0,
+    this.myOption,
+    this.closed = false,
+    this.endsAt,
+  });
+
+  final int id;
+  List<PollOption> options;
+  int totalVotes;
+  int? myOption;
+  bool closed;
+  final DateTime? endsAt;
+
+  bool get voted => myOption != null;
+
+  factory PostPoll.fromJson(Map<String, dynamic> j) => PostPoll(
+    id: _int(j['id']) ?? 0,
+    options: (j['options'] as List? ?? const [])
+        .whereType<Map>()
+        .map((o) => PollOption.fromJson(Map<String, dynamic>.from(o)))
+        .toList(),
+    totalVotes: _int(j['total_votes']) ?? 0,
+    myOption: _int(j['my_option']),
+    closed: j['closed'] == true,
+    endsAt: _date(j['ends_at']),
+  );
+}
+
 class Post {
   Post({
     required this.id,
@@ -100,6 +155,7 @@ class Post {
     this.createdAt,
     this.reactions = const Reactions(),
     this.savedByMe = false,
+    this.poll,
   });
 
   final int id;
@@ -111,6 +167,7 @@ class Post {
   bool likedByMe;
   Reactions reactions;
   bool savedByMe;
+  PostPoll? poll;
   bool pinned;
   final bool edited;
   final DateTime? createdAt;
@@ -130,6 +187,9 @@ class Post {
     createdAt: _date(j['created_at']),
     reactions: Reactions.fromJson(j['reactions']),
     savedByMe: j['saved_by_me'] == true,
+    poll: j['poll'] is Map
+        ? PostPoll.fromJson(Map<String, dynamic>.from(j['poll'] as Map))
+        : null,
   );
 }
 
