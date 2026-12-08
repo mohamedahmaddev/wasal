@@ -519,6 +519,14 @@ class ApiClient {
         : null;
   }
 
+  /// Ask a friend to come to an event; they hear about it in the bell.
+  Future<bool> inviteToEvent(int eventId, int userId) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/events/$eventId/invite', body: {'user_id': userId}) as Map,
+    );
+    return body['ok'] == true;
+  }
+
   Future<EventItem?> leaveEvent(int id) async {
     final body = Map<String, dynamic>.from(
       await _post('/events/$id/leave') as Map,

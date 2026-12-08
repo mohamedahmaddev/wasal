@@ -55,6 +55,82 @@ class _EventScreenState extends State<EventScreen> {
     }
   }
 
+  /// Pick friends who follow me and are not coming yet, and ask them.
+  Future<void> _invite() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+    final username = state.me?.username;
+    if (username == null) return;
+
+    List<Author> friends;
+    try {
+      friends = await state.api.connections(username, 'followers');
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      return;
+    }
+    if (!mounted) return;
+
+    final sent = <int>{};
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(t('inviteToEvent'),
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              if (friends.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(t('inviteFriendsBody')),
+                ),
+              for (final friend in friends)
+                ListTile(
+                  leading: CircleAvatar(
+                    backgroundImage: friend.avatar == null
+                        ? null
+                        : NetworkImage(friend.avatar!),
+                    child: friend.avatar == null
+                        ? const Icon(Icons.person_outline)
+                        : null,
+                  ),
+                  title: Text(friend.name),
+                  subtitle: Text(
+                    '@${friend.username}',
+                    textDirection: TextDirection.ltr,
+                  ),
+                  trailing: sent.contains(friend.id)
+                      ? const Icon(Icons.check_circle_outline)
+                      : TextButton(
+                          onPressed: () async {
+                            try {
+                              await state.api.inviteToEvent(_event.id, friend.id);
+                              setSheetState(() => sent.add(friend.id));
+                              messenger.showSnackBar(
+                                SnackBar(content: Text(t('inviteSent'))),
+                              );
+                            } catch (e) {
+                              messenger.showSnackBar(
+                                SnackBar(content: Text('$e')),
+                              );
+                            }
+                          },
+                          child: Text(t('inviteShort')),
+                        ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -164,6 +240,11 @@ class _EventScreenState extends State<EventScreen> {
                     onPressed: _busy ? null : _off,
                     icon: const Icon(Icons.close_rounded, size: 18),
                     label: Text(t('takeMeOff')),
+                  ),
+                  TextButton.icon(
+                    onPressed: _busy ? null : _invite,
+                    icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+                    label: Text(t('inviteToEvent')),
                   ),
                 ],
               ],
