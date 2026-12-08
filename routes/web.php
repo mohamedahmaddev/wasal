@@ -32,11 +32,23 @@ use Illuminate\Support\Facades\Route;
 // without signing in. Public, read-only, no user data.
 // The Android build sat in /download with nothing on the site pointing at it.
 // Path is /mobile, not /app: nginx sends every /app* path to the Reverb socket.
+// The build itself lives on the GitHub release, not on this host. Serving a
+// hundred megabytes per install used up the free bandwidth and took the whole
+// workspace down, so the site only points at it now.
+$apk = [
+    'url' => 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261208/wasal-flutter.apk',
+    'bytes' => 103193621,
+    'at' => 1765197000,
+];
+
 Route::get('mobile', fn () => view('app.index', [
-    'apkUrl' => asset('download/wasal-flutter.apk'),
-    'apkBytes' => @filesize(public_path('download/wasal-flutter.apk')) ?: 0,
-    'apkAt' => @filemtime(public_path('download/wasal-flutter.apk')) ?: null,
+    'apkUrl' => $apk['url'],
+    'apkBytes' => $apk['bytes'],
+    'apkAt' => $apk['at'],
 ]))->name('app.download');
+
+// Every link already shared keeps working, it just lands on the release.
+Route::get('download/wasal-flutter.apk', fn () => redirect()->away($apk['url']))->name('app.file');
 
 Route::get('version', fn () => response()->json([
     'commit' => config('app.commit'),

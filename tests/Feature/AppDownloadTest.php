@@ -14,13 +14,22 @@ class AppDownloadTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const RELEASE = 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261208/wasal-flutter.apk';
+
     public function test_a_visitor_can_open_the_app_page_and_get_the_file(): void
     {
         $res = $this->get('/mobile')->assertOk();
 
         $res->assertSee('تطبيق وصال للأندرويد', false);
-        $res->assertSee(asset('download/wasal-flutter.apk'), false);
-        $this->assertFileExists(public_path('download/wasal-flutter.apk'));
+
+        // The build is served from the release, so installing it never eats
+        // the web host's bandwidth again.
+        $res->assertSee(self::RELEASE, false);
+    }
+
+    public function test_the_old_file_address_still_leads_to_the_build(): void
+    {
+        $this->get('/download/wasal-flutter.apk')->assertRedirect(self::RELEASE);
     }
 
     public function test_the_app_path_avoids_the_websocket_prefix(): void
