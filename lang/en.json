@@ -802,5 +802,19 @@
     "OAuth client secret": "OAuth client secret",
     "اربط حساب جوجل": "Connect a Google account",
     "بيديك صلاحية إرسال الإشعارات بس، وبيرجع للصفحة دي لوحده.": "It only grants sending notifications, and it comes back to this page by itself.",
-    "افتح شاشة الموافقة": "Open the consent screen"
+    "افتح شاشة الموافقة": "Open the consent screen",
+    "سياسة الخصوصية": "Privacy policy",
+    "آخر تحديث: ديسمبر ٢٠٢٦": "Last updated: December 2026",
+    "وصال منصة تواصل اجتماعي. الصفحة دي بتقولك إيه اللي بنحفظه وإيه اللي مش بنحفظه.": "Wasal is a social network. This page says what we store and what we do not.",
+    "اللي بنحفظه": "What we store",
+    "بيانات حسابك: الاسم، اسم المستخدم، الإيميل، الصورة، النبذة.": "Your account details: name, username, email, photo, bio.",
+    "اللي بتنشره بنفسك: البوستات، التعليقات، الستوريات، المناسبات، الرسايل.": "What you post yourself: posts, comments, stories, events, messages.",
+    "توكن الجهاز، وده رقم بيبعته تطبيق الأندرويد عشان نقدر نبعتلك إشعارات. مش بيحتوي على أي بيانات شخصية.": "A device token, a code the Android app sends so we can notify you. It holds no personal data.",
+    "سجل زيارات البروفايل: بنحفظ إن حد زار بروفايلك في يوم معين، وصاحب البروفايل بس هو اللي بيشوفه.": "Profile visits: we record that someone visited your profile on a given day, and only you can see it.",
+    "اللي مش بنعمله": "What we do not do",
+    "مش بنبيع بياناتك ولا بنشاركها مع جهات إعلانية.": "We do not sell your data or share it with advertisers.",
+    "مش بنقرا رسايلك الخاصة لأي غرض غير توصيلها للطرف التاني.": "We do not read your private messages for anything other than delivering them.",
+    "الإشعارات بتوصل عن طريق خدمة Firebase Cloud Messaging من جوجل، وبتستخدم توكن الجهاز بس. تقدر تقفلها من إعدادات الإشعارات في أي وقت.": "Notifications are delivered through Google's Firebase Cloud Messaging using only the device token. You can turn them off in notification settings at any time.",
+    "حسابك": "Your account",
+    "تقدر تقفل حسابك من صفحة الإعدادات، وده بيمنع الدخول للحساب على طول. للتواصل بخصوص حذف البيانات: support@wasal.app": "You can close your account from the settings page, which blocks sign-in right away. For data deletion requests: support@wasal.app"
 }

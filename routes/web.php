@@ -69,6 +69,7 @@ Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show
 Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
 Route::get('events', [EventController::class, 'index'])->name('events.index');
 Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
+Route::view('privacy', 'text.privacy')->name('privacy');
 Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
 
 // Google sends the consent screen back here. The URL is signed, so the only
