@@ -28,7 +28,7 @@ class EnglishCoverageTest extends TestCase
             'app/Listeners/SendSocialNotification.php',
         ];
 
-        foreach (['chat', 'profile', 'settings', 'groups', 'pages', 'people', 'auth', 'search', 'posts', 'stories', 'calls', 'saved', 'hashtags', 'admin', 'pages_', 'onboarding', 'app', 'partials'] as $folder) {
+        foreach (['chat', 'profile', 'settings', 'groups', 'pages', 'people', 'auth', 'search', 'posts', 'stories', 'calls', 'saved', 'hashtags', 'admin', 'pages_', 'onboarding', 'app', 'partials', 'events'] as $folder) {
             foreach (glob(base_path('resources/views/'.$folder.'/*.blade.php')) ?: [] as $file) {
                 $views[] = 'resources/views/'.$folder.'/'.basename($file);
             }

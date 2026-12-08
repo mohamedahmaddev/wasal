@@ -49,6 +49,7 @@ class LayoutComposer
                 ['calls.index', 'phone', str_starts_with($cur, 'calls'), $missedCalls > 9 ? '9+' : $missedCalls],
                 ['groups.index', 'users', str_starts_with($cur, 'groups'), 0],
                 ['pages.index', 'flag', str_starts_with($cur, 'pages'), 0],
+                ['events.index', 'clock', str_starts_with($cur, 'events'), 0],
                 ['notifications', 'bell', $cur === 'notifications', $unreadNotes],
                 [null, 'user', str_starts_with($cur, 'profile') || str_starts_with($cur, 'stories'), 0],
             ],

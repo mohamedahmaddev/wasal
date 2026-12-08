@@ -83,6 +83,10 @@ Route::prefix('v1')->group(function () {
         Route::get('users/suggested', [\App\Http\Controllers\Api\UserController::class, 'suggested'])->middleware('throttle:60,1');
         Route::get('people', [\App\Http\Controllers\Api\UserController::class, 'directory'])->middleware('throttle:60,1');
         Route::get('visitors', [\App\Http\Controllers\Api\UserController::class, 'visitors'])->middleware('throttle:60,1');
+        Route::get('events', [\App\Http\Controllers\Api\V1\EventController::class, 'index'])->middleware('throttle:60,1');
+        Route::get('events/{event}', [\App\Http\Controllers\Api\V1\EventController::class, 'show'])->whereNumber('event')->middleware('throttle:60,1');
+        Route::post('events/{event}/join', [\App\Http\Controllers\Api\V1\EventController::class, 'join'])->whereNumber('event')->middleware('throttle:60,1');
+        Route::post('events/{event}/leave', [\App\Http\Controllers\Api\V1\EventController::class, 'leave'])->whereNumber('event')->middleware('throttle:60,1');
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);

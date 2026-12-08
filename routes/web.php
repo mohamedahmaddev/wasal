@@ -17,6 +17,7 @@ use App\Http\Controllers\GroupController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\HashtagController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostPollController;
 use App\Http\Controllers\HighlightController;
@@ -66,6 +67,8 @@ Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show
 // preview a friend sees is the login page, so a post and a profile stay
 // readable for guests; everything that changes something still needs an account.
 Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
+Route::get('events', [EventController::class, 'index'])->name('events.index');
+Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
 Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
 
 // Google sends the consent screen back here. The URL is signed, so the only
@@ -98,6 +101,11 @@ Route::middleware('auth')->group(function () {
     Route::put('draft/post', [DraftController::class, 'save'])->name('draft.save')->middleware('throttle:60,1');
     Route::delete('draft/post', [DraftController::class, 'destroy'])->name('draft.destroy');
     Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');
+    Route::get('events/create', [EventController::class, 'create'])->name('events.create');
+    Route::post('events', [EventController::class, 'store'])->name('events.store')->middleware('throttle:20,1');
+    Route::post('events/{event}/join', [EventController::class, 'join'])->whereNumber('event')->name('events.join')->middleware('throttle:60,1');
+    Route::post('events/{event}/leave', [EventController::class, 'leave'])->whereNumber('event')->name('events.leave')->middleware('throttle:60,1');
+    Route::delete('events/{event}', [EventController::class, 'destroy'])->whereNumber('event')->name('events.destroy');
     Route::get('posts/{post}/edit', [PostController::class, 'edit'])->name('posts.edit');
     Route::put('posts/{post}', [PostController::class, 'update'])->name('posts.update')->middleware('throttle:20,1');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
