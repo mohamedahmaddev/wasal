@@ -94,7 +94,7 @@
         @endif
     </div>
 
-    @if($showAll ?? false)
+    @if(($showAll ?? false) && $post->original()->comments->isNotEmpty())
         @php $activeSort = $commentSort ?? 'oldest'; @endphp
         <div class="mt-3 flex items-center gap-2" data-comment-sort style="font-size:.82rem">
             <span class="muted">{{ __('ترتيب التعليقات') }}</span>
