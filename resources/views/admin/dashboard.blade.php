@@ -13,6 +13,7 @@
     <div class="flex gap-2 flex-wrap">
         <a href="{{ route('admin.dashboard') }}" class="ab grad" style="color:var(--onacc)"><x-icon name="shield" :size="15"/>{{ __('الإحصائيات') }}</a>
         <a href="{{ route('admin.users') }}" class="ab"><x-icon name="users" :size="15"/>{{ __('المستخدمين') }}</a>
+        <a href="{{ route('admin.push') }}" class="ab"><x-icon name="bell" :size="15"/>{{ __('إشعارات الموبايل') }}</a>
         <a href="{{ route('admin.posts') }}" class="ab"><x-icon name="send" :size="15"/>{{ __('البوستات') }}</a>
         <a href="{{ route('admin.reports') }}" class="ab">
             <x-icon name="flag" :size="15"/>{{ __('البلاغات') }}

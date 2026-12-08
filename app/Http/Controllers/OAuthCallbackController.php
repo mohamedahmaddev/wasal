@@ -29,8 +29,8 @@ class OAuthCallbackController extends Controller
 
         $response = Http::asForm()->post('https://oauth2.googleapis.com/token', [
             'code' => $code,
-            'client_id' => (string) config('services.firebase.client_id'),
-            'client_secret' => (string) config('services.firebase.client_secret'),
+            'client_id' => PushCredential::clientId(),
+            'client_secret' => PushCredential::clientSecret(),
             'redirect_uri' => (string) config('services.firebase.redirect_uri'),
             'grant_type' => 'authorization_code',
         ]);
@@ -45,7 +45,7 @@ class OAuthCallbackController extends Controller
             ], 400);
         }
 
-        PushCredential::create(['refresh_token' => $refresh]);
+        PushCredential::remember(['refresh_token' => $refresh]);
 
         return response()->json(['ok' => true, 'stored' => true]);
     }

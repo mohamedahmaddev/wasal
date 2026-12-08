@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\PushCredential;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /**
  * Firebase Cloud Messaging over HTTP v1, which is what wakes a phone when the
@@ -45,7 +46,7 @@ class FcmService
     /** @return array{client_email:string,private_key:string,project_id:string}|null */
     public function credentials(): ?array
     {
-        $raw = trim((string) config('services.firebase.credentials'));
+        $raw = trim((string) (PushCredential::serviceAccount() ?? config('services.firebase.credentials')));
 
         if ($raw === '') {
             return null;
@@ -94,6 +95,42 @@ class FcmService
         return $response->successful();
     }
 
+    /**
+     * One real send, reported as it came back: a wrong key shows up as no
+     * access token or as a 401, and a key that works answers about the token
+     * itself (UNREGISTERED for a made-up one).
+     *
+     * @return array{ok:bool,status:int,error:?string}
+     */
+    public function probe(string $deviceToken): array
+    {
+        $access = $this->accessToken();
+
+        if ($access === null) {
+            return ['ok' => false, 'status' => 0, 'error' => 'no access token'];
+        }
+
+        $response = Http::withToken($access)->acceptJson()->post(
+            'https://fcm.googleapis.com/v1/projects/'.$this->projectId().'/messages:send',
+            [
+                'message' => [
+                    'token' => $deviceToken,
+                    'notification' => ['title' => 'وصال', 'body' => 'تجربة إشعار'],
+                ],
+            ],
+        );
+
+        $error = $response->json('error.status')
+            ?? $response->json('error.details.0.errorCode')
+            ?? $response->json('error.message');
+
+        return [
+            'ok' => $response->successful(),
+            'status' => $response->status(),
+            'error' => is_string($error) ? Str::limit($error, 120) : null,
+        ];
+    }
+
     private function accessToken(): ?string
     {
         $credentials = $this->credentials();
@@ -119,8 +156,8 @@ class FcmService
         $response = Http::asForm()->post(self::TOKEN_URL, [
             'grant_type' => 'refresh_token',
             'refresh_token' => $refreshToken,
-            'client_id' => (string) config('services.firebase.client_id'),
-            'client_secret' => (string) config('services.firebase.client_secret'),
+            'client_id' => PushCredential::clientId(),
+            'client_secret' => PushCredential::clientSecret(),
         ]);
 
         $token = $response->json('access_token');

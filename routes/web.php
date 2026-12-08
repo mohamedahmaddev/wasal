@@ -248,6 +248,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('users/{user}/password', [DashboardController::class, 'issuePassword'])->name('users.password');
     Route::post('users/{user}/toggle-admin', [DashboardController::class, 'toggleAdmin'])->name('users.toggle-admin');
     Route::delete('users/{user}', [DashboardController::class, 'destroyUser'])->name('users.destroy');
+    Route::get('push', [\App\Http\Controllers\Admin\PushSettingsController::class, 'index'])->name('push');
+    Route::post('push', [\App\Http\Controllers\Admin\PushSettingsController::class, 'save'])->name('push.save')->middleware('throttle:10,1');
+    Route::post('push/test', [\App\Http\Controllers\Admin\PushSettingsController::class, 'test'])->name('push.test')->middleware('throttle:10,1');
     Route::get('posts', [DashboardController::class, 'posts'])->name('posts');
     Route::delete('posts/{post}', [DashboardController::class, 'destroyPost'])->name('posts.destroy');
     Route::get('reports', [DashboardController::class, 'reports'])->name('reports');
