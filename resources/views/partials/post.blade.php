@@ -58,9 +58,9 @@
     <div class="flex items-center gap-2 flex-wrap">
         <form method="POST" action="{{ route('posts.like', $post->original()) }}" data-like>
             @csrf
-            <button class="ab like {{ $post->original()->isLikedBy(auth()->user()) ? 'on' : '' }}"><x-icon name="heart" :size="18"/><span class="count">{{ $post->original()->likes->count() }}</span></button>
+            <button class="ab like {{ $post->original()->isLikedBy(auth()->user()) ? 'on' : '' }}" aria-label="{{ __('إعجاب') }}"><x-icon name="heart" :size="18"/><span class="count">{{ $post->original()->likes->count() }}</span></button>
         </form>
-        <a href="{{ route('posts.show', $post->original()) }}" class="ab"><x-icon name="comment" :size="18"/><span class="ccount">{{ $post->original()->comments->count() }}</span></a>
+        <a href="{{ route('posts.show', $post->original()) }}" class="ab" aria-label="{{ __('تعليق') }}"><x-icon name="comment" :size="18"/><span class="ccount">{{ $post->original()->comments->count() }}</span></a>
         <button type="button" class="ab" title="{{ __('شارك البوست') }}" aria-label="{{ __('شارك البوست') }}"
                 data-share-url="{{ route('posts.show', $post->original()) }}"
                 data-share-title="{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', strip_tags((string) $post->original()->body)), 80) ?: __('بوست على وصال') }}"

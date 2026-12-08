@@ -290,6 +290,7 @@ class _PostCardState extends State<PostCard> {
             Row(
               children: [
                 _Action(
+                  label: t('like'),
                   icon: (post.reactions.mine != null || post.likedByMe)
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
@@ -301,11 +302,13 @@ class _PostCardState extends State<PostCard> {
                   onTap: () => _react('❤️'),
                 ),
                 _Action(
+                  label: t('comment'),
                   icon: Icons.mode_comment_outlined,
                   count: post.comments,
                   onTap: open,
                 ),
                 _Action(
+                  label: t('share'),
                   icon: Icons.ios_share_rounded,
                   onTap: () => showWasalShareSheet(
                     context,
@@ -318,6 +321,7 @@ class _PostCardState extends State<PostCard> {
                 ),
                 const Spacer(),
                 _Action(
+                  label: t('save'),
                   icon: _saved
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
@@ -343,6 +347,7 @@ class _Action extends StatelessWidget {
     this.count,
     this.active = false,
     this.activeColor,
+    this.label,
   });
 
   final IconData icon;
@@ -351,40 +356,47 @@ class _Action extends StatelessWidget {
   final bool active;
   final Color? activeColor;
 
+  /// What the button does, for a screen reader. An icon on its own says nothing.
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = active
         ? (activeColor ?? scheme.primary)
         : scheme.onSurface.withValues(alpha: 0.62);
-    return Pressable(
-      radius: 999,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          color: active ? color.withValues(alpha: 0.14) : Colors.transparent,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 19, color: color),
-            if (count != null && count! > 0) ...[
-              const SizedBox(width: 6),
-              Text(
-                count! > 999
-                    ? '${(count! / 1000).toStringAsFixed(1)}k'
-                    : '$count',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: color,
+    return Semantics(
+      button: true,
+      label: label,
+      child: Pressable(
+        radius: 999,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: active ? color.withValues(alpha: 0.14) : Colors.transparent,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 19, color: color),
+              if (count != null && count! > 0) ...[
+                const SizedBox(width: 6),
+                Text(
+                  count! > 999
+                      ? '${(count! / 1000).toStringAsFixed(1)}k'
+                      : '$count',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

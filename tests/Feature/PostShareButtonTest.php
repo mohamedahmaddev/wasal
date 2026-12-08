@@ -33,4 +33,16 @@ class PostShareButtonTest extends TestCase
             ->assertOk()
             ->assertSee('data-share-title="بوست على وصال"', false);
     }
+
+    public function test_the_icon_only_buttons_say_what_they_do(): void
+    {
+        $user = User::factory()->create();
+        Post::create(['user_id' => $user->id, 'body' => 'بوست للاختبار']);
+
+        $this->actingAs($user)->get('/')
+            ->assertOk()
+            ->assertSee('aria-label="إعجاب"', false)
+            ->assertSee('aria-label="تعليق"', false)
+            ->assertSee('aria-label="شارك البوست"', false);
+    }
 }
