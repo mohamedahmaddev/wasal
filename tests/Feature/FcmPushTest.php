@@ -71,6 +71,20 @@ class FcmPushTest extends TestCase
             && $request->hasHeader('Authorization', 'Bearer ya29.fake'));
     }
 
+    public function test_the_service_account_can_be_pasted_as_plain_json_too(): void
+    {
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $pem);
+
+        config(['services.firebase.credentials' => json_encode([
+            'client_email' => 'plain@wasal-app-9543c.iam.gserviceaccount.com',
+            'private_key' => $pem,
+            'project_id' => 'wasal-app-9543c',
+        ])]);
+
+        $this->assertTrue(app(FcmService::class)->configured());
+    }
+
     public function test_without_a_service_account_nothing_is_sent_and_nothing_breaks(): void
     {
         config(['services.firebase.credentials' => null]);

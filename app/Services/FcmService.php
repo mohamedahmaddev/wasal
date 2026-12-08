@@ -25,13 +25,15 @@ class FcmService
     /** @return array{client_email:string,private_key:string,project_id:string}|null */
     public function credentials(): ?array
     {
-        $raw = (string) config('services.firebase.credentials');
+        $raw = trim((string) config('services.firebase.credentials'));
 
         if ($raw === '') {
             return null;
         }
 
-        $json = base64_decode($raw, true);
+        // Either the downloaded file itself or its base64, so the key can be
+        // pasted into a dashboard as-is without a conversion step.
+        $json = str_starts_with($raw, '{') ? $raw : base64_decode($raw, true);
         $data = is_string($json) ? json_decode($json, true) : null;
 
         if (! is_array($data) || empty($data['client_email']) || empty($data['private_key'])) {
