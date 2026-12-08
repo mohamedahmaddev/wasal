@@ -8,6 +8,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'blocked_screen.dart';
+import 'story_archive_screen.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
 
@@ -354,6 +355,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   title: t('blockedAccounts'),
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const BlockedScreen()),
+                                  ),
+                                ),
+                                _row(
+                                  icon: Icons.inventory_2_outlined,
+                                  title: t('storyArchive'),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const StoryArchiveScreen()),
                                   ),
                                 ),
                                 _row(
