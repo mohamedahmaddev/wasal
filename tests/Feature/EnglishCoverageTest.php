@@ -5,12 +5,13 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * The English toggle is only real if the screens people open first are
- * translated. This walks the views and fails on any string with no English.
+ * The English toggle is only real if the screens people open are translated.
+ * This walks the views and the services behind them and fails on any string
+ * that has no English.
  */
 class EnglishCoverageTest extends TestCase
 {
-    public function test_the_first_screens_are_fully_translated(): void
+    public function test_the_covered_screens_are_fully_translated(): void
     {
         $views = [
             'resources/views/layouts/app.blade.php',
@@ -21,21 +22,28 @@ class EnglishCoverageTest extends TestCase
             'resources/views/partials/first-steps.blade.php',
             'resources/views/partials/stories.blade.php',
             'resources/views/partials/flash.blade.php',
-            'resources/views/chat/index.blade.php',
-            'resources/views/chat/show.blade.php',
             'resources/views/partials/message.blade.php',
             'resources/views/partials/messages.blade.php',
             'app/Services/FirstStepsService.php',
             'app/Listeners/SendSocialNotification.php',
         ];
 
+        foreach (['chat', 'profile', 'settings', 'groups', 'pages', 'people'] as $folder) {
+            foreach (glob(base_path('resources/views/'.$folder.'/*.blade.php')) ?: [] as $file) {
+                $views[] = 'resources/views/'.$folder.'/'.basename($file);
+            }
+        }
+
         $english = json_decode((string) file_get_contents(lang_path('en.json')), true);
         $this->assertIsArray($english);
 
         $missing = [];
 
-        foreach ($views as $view) {
-            $source = (string) file_get_contents(base_path($view));
+        foreach (array_unique($views) as $view) {
+            $path = base_path($view);
+            $this->assertFileExists($path);
+
+            $source = (string) file_get_contents($path);
 
             preg_match_all("/__\\(\\s*'((?:[^'\\\\]|\\\\.)*)'/u", $source, $found);
 
