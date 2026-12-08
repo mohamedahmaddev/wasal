@@ -51,7 +51,7 @@ Route::get('mobile', fn () => view('app.index', [
 Route::get('download/wasal-flutter.apk', fn () => redirect()->away($apk['url']))->name('app.file');
 
 Route::get('version', fn () => response()->json([
-    'commit' => config('app.commit'),
+    'commit' => \App\Support\BuildCommit::current(),
     'at' => now()->toIso8601String(),
 ])->header('Cache-Control', 'no-store, max-age=0'))->name('version');
 

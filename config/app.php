@@ -15,8 +15,10 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
-    // The commit this container was built from (Render sets it), shown at /version.
-    'commit' => env('RENDER_GIT_COMMIT', ''),
+    // The commit this instance was built from, shown at /version. Render sets
+    // RENDER_GIT_COMMIT; on another host set APP_COMMIT, or leave both empty and
+    // the page reads the checkout's own .git instead.
+    'commit' => env('APP_COMMIT') ?: env('RENDER_GIT_COMMIT', ''),
 
     /*
     |--------------------------------------------------------------------------
