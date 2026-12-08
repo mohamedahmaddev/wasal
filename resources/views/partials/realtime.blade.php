@@ -283,9 +283,14 @@
     // Safety net when the websocket is down or asleep (phone in the pocket, flaky network):
     // ask the server for the unread counts every few seconds while the page is open and, if the
     // count went up without the socket having said so, show the badge and play the sound anyway.
-    let lastChat = null, lastNotes = null;
+    let lastChat = null, lastNotes = null, pollInFlight = false;
     function pollCounts() {
         if (document.hidden && ! window.wasalNotifyNative) return;
+        // One poll at a time. On a slow host a request can outlive the eight second
+        // timer, and the extra ones queue up behind each other until everything on
+        // the page waits: that is what made the forward list look dead. Skip a tick.
+        if (pollInFlight) return;
+        pollInFlight = true;
         fetch(@json(route('chat.unread')), {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}})
             .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
                 if (! d) return;
@@ -304,7 +309,7 @@
                     lastNotes = d.notifications;
                     setBadge(d.notifications);
                 }
-            }).catch(function () {});
+            }).catch(function () {}).finally(function () { pollInFlight = false; });
     }
     pollCounts();
     setInterval(pollCounts, 8000);
