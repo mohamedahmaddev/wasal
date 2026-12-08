@@ -46,8 +46,57 @@ class ContentController extends Controller
             'pinned' => (bool) $p->pinned_at,
             'edited' => (bool) $p->edited_at,
             'reactions' => \App\Support\ReactionSummary::for($p, $me),
+            'poll' => self::pollFor($p, $me),
             'created_at' => $p->created_at?->toIso8601String(),
         ];
+    }
+
+    /** The question under a post, with the counts the app needs to draw it. */
+    public static function pollFor(Post $p, ?User $me): ?array
+    {
+        $poll = $p->poll;
+
+        if ($poll === null) {
+            return null;
+        }
+
+        $total = $poll->totalVotes();
+
+        return [
+            'id' => $poll->id,
+            'closed' => $poll->isClosed(),
+            'ends_at' => $poll->ends_at?->toIso8601String(),
+            'total_votes' => $total,
+            'my_option' => $poll->optionOf($me),
+            'options' => $poll->options->map(fn ($option) => [
+                'id' => $option->id,
+                'label' => $option->label,
+                'votes' => $poll->votesFor($option->id),
+                'percent' => $total > 0 ? (int) round($poll->votesFor($option->id) * 100 / $total) : 0,
+            ])->values(),
+        ];
+    }
+
+    /** Pick an answer, or move my vote to another one while the poll is open. */
+    public function votePoll(Request $request, Post $post): JsonResponse
+    {
+        $poll = $post->original()->poll()->with('options')->first();
+        abort_if($poll === null, 404);
+        abort_if($poll->isClosed(), 403, __('الاستطلاع قفل.'));
+
+        $data = $request->validate(['option' => ['required', 'integer']]);
+        $option = $poll->options->firstWhere('id', (int) $data['option']);
+        abort_if($option === null, 404);
+
+        $poll->votes()->updateOrCreate(
+            ['user_id' => $request->user()->id],
+            ['post_poll_option_id' => $option->id],
+        );
+
+        $original = $post->original();
+        $original->load('poll');
+
+        return response()->json(['data' => self::pollFor($original, $request->user())]);
     }
 
     public static function comment(Comment $c): array
@@ -164,9 +213,24 @@ class ContentController extends Controller
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'poll_options' => ['nullable', 'array', 'max:4'],
+            'poll_options.*' => ['nullable', 'string', 'max:80'],
+            'poll_ends_at' => ['nullable', 'date', 'after:now'],
         ]);
 
-        $post = $service->create($request->user(), new CreatePostData($data['body'], $request->file('image')));
+        $options = collect($data['poll_options'] ?? [])
+            ->map(fn ($label) => trim((string) $label))
+            ->filter(fn (string $label) => $label !== '')
+            ->take(4)
+            ->values()
+            ->all();
+
+        $post = $service->create($request->user(), new CreatePostData(
+            $data['body'],
+            $request->file('image'),
+            $options,
+            $data['poll_ends_at'] ?? null,
+        ));
         \App\Models\PostDraft::where('user_id', $request->user()->id)->delete();
 
         return response()->json(['data' => self::post($post->load('user'), $request->user())], 201);

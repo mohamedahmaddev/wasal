@@ -18,6 +18,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\HashtagController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\PostPollController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\Api\V1\DraftController;
 use App\Http\Controllers\StoryController;
@@ -190,6 +191,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('posts/{post}/repost', [PostController::class, 'repost'])->name('posts.repost')->middleware('throttle:30,1');
     Route::post('posts/{post}/save', [PostController::class, 'save'])->name('posts.save')->middleware('throttle:60,1');
+    Route::post('posts/{post}/poll/vote', [PostPollController::class, 'vote'])->name('posts.poll.vote')->middleware('throttle:60,1');
     Route::get('saved', [PostController::class, 'saved'])->name('posts.saved');
     Route::get('hashtags', [HashtagController::class, 'index'])->name('hashtags.index');
     Route::get('hashtags/{hashtag:name}', [HashtagController::class, 'show'])->name('hashtags.show');

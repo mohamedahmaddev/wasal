@@ -25,6 +25,15 @@ class PostService
             'image' => $this->media->store($data->image, 'posts'),
         ]);
 
+        // Two answers or more make a poll; one answer is just text.
+        if (count($data->pollOptions) >= 2) {
+            $poll = $post->poll()->create(['ends_at' => $data->pollEndsAt]);
+
+            foreach ($data->pollOptions as $position => $label) {
+                $poll->options()->create(['label' => $label, 'position' => $position]);
+            }
+        }
+
         $this->posts->syncHashtags($post, Post::extractHashtags($data->body));
         Cache::forget('trending_ids');
 

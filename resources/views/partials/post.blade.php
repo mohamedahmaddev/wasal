@@ -57,6 +57,8 @@
         <img src="{{ $post->original()->imageThumbUrl() }}" data-full="{{ $post->original()->imageUrl() }}" class="postimg mb-3" alt="{{ $imageAlt !== '' ? $imageAlt : __('صورة من :name', ['name' => $post->original()->user->name]) }}" loading="lazy">
     @endif
 
+    @include('partials.poll', ['post' => $post])
+
     <div class="flex items-center gap-2 flex-wrap">
         @auth
         <form method="POST" action="{{ route('posts.like', $post->original()) }}" data-like>

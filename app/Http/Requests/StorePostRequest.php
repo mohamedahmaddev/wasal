@@ -17,6 +17,9 @@ class StorePostRequest extends FormRequest
         return [
             'body' => ['required', 'string', 'max:2000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'poll_options' => ['nullable', 'array', 'max:4'],
+            'poll_options.*' => ['nullable', 'string', 'max:80'],
+            'poll_ends_at' => ['nullable', 'date', 'after:now'],
         ];
     }
 }

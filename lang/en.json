@@ -725,5 +725,16 @@
     "بتشوف وصال من غير حساب. اعمل حسابك عشان تعمل لايك وتعلّق وتنشر.": "You are reading Wasal without an account. Create one to like, comment and post.",
     "اعمل حساب": "Create an account",
     "سجّل دخولك عشان تعمل لايك": "Log in to like this",
-    "ادخل عشان تعلّق": "Log in to comment"
+    "ادخل عشان تعلّق": "Log in to comment",
+    "الاستطلاع": "Poll",
+    "اختيار :n (مطلوب)": "Choice :n (required)",
+    "اختيار :n (اختياري)": "Choice :n (optional)",
+    "الاستطلاع ينتهي": "The poll ends",
+    "الاستطلاع قفل": "Poll closed",
+    "الاستطلاع قفل.": "This poll is closed.",
+    "صوتك اتسجل ✅": "Your vote is in ✅",
+    "ينقضي :time": "Ends :time",
+    "تقدر تغيّر صوتك": "You can change your vote",
+    ":count صوت|:count أصوات": ":count vote|:count votes",
+    "استطلاع": "Poll"
 }
