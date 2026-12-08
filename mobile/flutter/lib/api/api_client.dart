@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -232,6 +233,27 @@ class ApiClient {
       // an expired token still means this device is signed out
     }
     token = null;
+  }
+
+  /// Where to send this phone's notifications while the app is closed.
+  Future<void> registerDevice(String pushToken) async {
+    try {
+      await _post('/devices', body: {
+        'token': pushToken,
+        'platform': Platform.isIOS ? 'ios' : 'android',
+      });
+    } on ApiException {
+      // Push is a bonus: a failed registration never blocks the app.
+    }
+  }
+
+  Future<void> forgetDevice(String pushToken) async {
+    try {
+      await _send(() => _http.delete(_uri('/devices'),
+          headers: _headers(json: true), body: jsonEncode({'token': pushToken})));
+    } on ApiException {
+      // The server drops dead tokens on its own.
+    }
   }
 
   PostPage _posts(dynamic body) {

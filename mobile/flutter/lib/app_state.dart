@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/api_client.dart';
+import 'push/push_service.dart';
 import 'models.dart';
 
 /// Holds the session, the language and the unread badges for the whole app.
@@ -88,9 +89,12 @@ class AppState extends ChangeNotifier {
     me = user;
     await _prefs?.setString(_kToken, api.token ?? '');
     notifyListeners();
+    // The phone starts listening for its pushes the moment there is an account.
+    await PushService.start(api);
   }
 
   Future<void> signOut() async {
+    await PushService.stop(api);
     await api.logout();
     me = null;
     unreadMessages = 0;

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/api_client.dart';
 import 'app_state.dart';
+import 'push/push_service.dart';
 import 'calls/call_manager.dart';
 import 'screens/call_screen.dart';
 import 'screens/home_shell.dart';
@@ -14,6 +15,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState(api: ApiClient());
   await state.load();
+  if (state.signedIn) {
+    // Already signed in from last time: the phone can start listening again.
+    await PushService.start(state.api);
+  }
   runApp(WasalApp(state: state));
 }
 
