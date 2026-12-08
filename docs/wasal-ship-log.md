@@ -372,3 +372,29 @@
 - الويب: app/Models/ChatArchive.php + ChatArchiveController + فلترة في ChatController@index، والزرار في chat/show، والقسم في chat/index. اختبارات: tests/Feature/ChatArchiveTest.php (٣).
 - الـ API: GET/PUT/DELETE /api/v1/chats/{user}/archive. التطبيق: زرار أرشفة في شريط المحادثة.
 - الـ APK الجديد (c043fd7) فيه زرار الأرشفة، واتوقّع بمفتاح Wasal.
+
+## المناسبة بقى لها عدّ تنازلي
+- في ليستة المناسبات وفي صفحة المناسبة نفسها بقى مكتوب فاضل كام: «فاضل ٣ يوم و٤ ساعة» لحد ما تبدأ، وبعد ما تبدأ بتقول «المناسبة بدأت». الحساب من موديل المناسبة نفسه (app/Models/Event.php) عشان الويب والتطبيق يقولوا نفس الكلام.
+- الويب: resources/views/events/{index,show}.blade.php. التطبيق: event_screen و events_screen. اختبارات: tests/Feature/EventCountdownTest.php (٤) و mobile/flutter/test/countdown_test.dart.
+
+## الموقع والتطبيق بقوا بتوقيت القاهرة
+- السيرفر كان شغّال بتوقيت UTC، فأي وقت مكتوب كان بيرجع ساعتين ورا لمصر. دلوقتي config/app.php بيقرا APP_TIMEZONE والقيمة الافتراضية Africa/Cairo، يعني «امبارح» و«من ساعة» والمواعيد كلها بتتحسب بتوقيت الناس اللي بتستخدم الموقع.
+
+## شارك المناسبة مع أصحابك
+- زرار مشاركة في صفحة المناسبة: على الموبايل بيفتح شير الموبايل، وعلى الكمبيوتر بينسخ اللينك. الويب: resources/views/events/show.blade.php. التطبيق: event_screen (share_plus).
+
+## الجرس بيتفلتر على المناسبات
+- جرس الإشعارات بقى فيه فلتر «مناسبات» جنب باقي الفلاتر، عشان اللي متابع مناسبات كتير يقدر يشوف إشعاراتها لوحدها. الويب: resources/views/notifications/index.blade.php. التطبيق: alerts_screen.
+
+## كل حاجة في الجرس بترن على الموبايل
+- كان البوش بيتبعت من مستمع قديم مخصص لإشعارات المناسبات بس، فأي إشعار تاني (لايك، كومنت، متابعة، رسالة) كان بيتسجل في الجرس من غير ما يرن على الموبايل. دلوقتي البوش معلّق على NotificationSent (app/Listeners/PushSocialNotification.php) فكل بند في الجرس بيتبعت مرة واحدة بالظبط، والمستمع القديم PushToDevices اتشال.
+- اختبارات: tests/Feature/FcmPushTest.php.
+
+## عدّل المناسبة بعد ما عملتها
+- اللي عمل مناسبة كان بيعرف يعملها وخلاص؛ لو غلط في العنوان أو الميعاد كان لازم يمسحها ويعملها من جديد. دلوقتي فيه زرار تعديل لصاحب المناسبة بس، بيفتح نفس الفورم مليان بالبيانات، على الويب وعلى التطبيق.
+- الويب: EventController::edit/update + resources/views/events/_form.blade.php (فورم واحد للإنشاء والتعديل) + events/edit.blade.php. اختبارات: tests/Feature/EventEditTest.php (٨).
+- الـ API: PUT /api/v1/events/{id} (صاحب المناسبة بس). التطبيق: زرار تعديل في AppBar صفحة المناسبة بيفتح create_event_screen في وضع التعديل.
+
+## الـ APK اتنقل على GitHub Release
+- ملف التطبيق (١٠٣ ميجا) كان متحطوط جوه الريبو وبيتقدم من الموقع نفسه، وده كان بياكل الباندويث المجاني للاستضافة بسرعة (٥ جيجا شهريًا للـ workspace كله). دلوقتي الملف على GitHub Release والتطبيق بيتنزّل منه على طول من غير حساب، والريبو رجع خفيف.
+- الويب: راوت app.download في routes/web.php بيوجّه على رابط الـ release، والمسار القديم /download/wasal-flutter.apk لسه شغال بيوجّه لنفس المكان. اختبارات: tests/Feature/AppDownloadTest.php.
