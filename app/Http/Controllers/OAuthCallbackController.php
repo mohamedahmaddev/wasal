@@ -16,6 +16,16 @@ class OAuthCallbackController extends Controller
 {
     public function __invoke(Request $request)
     {
+        $state = (string) $request->query('state', '');
+        $expected = (string) $request->session()->pull('oauth_state', '');
+
+        // Either a link this server signed, or the state it put in the session
+        // before sending the browser to Google.
+        abort_unless(
+            $request->hasValidSignature() || ($expected !== '' && hash_equals($expected, $state)),
+            403,
+        );
+
         $code = (string) $request->query('code', '');
         $error = (string) $request->query('error', '');
 

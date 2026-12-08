@@ -57,6 +57,12 @@
         <button type="submit" class="ab grad" style="color:var(--onacc)">{{ __('احفظ') }}</button>
     </form>
 
+    <div class="glass p-4 space-y-2">
+        <div class="text-sm font-bold">{{ __('اربط حساب جوجل') }}</div>
+        <p class="text-xs muted">{{ __('بيديك صلاحية إرسال الإشعارات بس، وبيرجع للصفحة دي لوحده.') }}</p>
+        <a href="{{ route('admin.push.connect') }}" class="ab grad" style="color:var(--onacc)">{{ __('افتح شاشة الموافقة') }}</a>
+    </div>
+
     <form method="POST" action="{{ route('admin.push.test') }}" class="glass p-4 space-y-3">
         @csrf
         <div>

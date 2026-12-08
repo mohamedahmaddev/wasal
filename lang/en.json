@@ -799,5 +799,8 @@
     "مفيش حاجة اتحفظت.": "Nothing was saved.",
     "اتحفظ ✅": "Saved ✅",
     "OAuth client id": "OAuth client id",
-    "OAuth client secret": "OAuth client secret"
+    "OAuth client secret": "OAuth client secret",
+    "اربط حساب جوجل": "Connect a Google account",
+    "بيديك صلاحية إرسال الإشعارات بس، وبيرجع للصفحة دي لوحده.": "It only grants sending notifications, and it comes back to this page by itself.",
+    "افتح شاشة الموافقة": "Open the consent screen"
 }

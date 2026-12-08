@@ -85,4 +85,34 @@ class OAuthCallbackTest extends TestCase
 
         $this->assertSame(0, PushCredential::count());
     }
+
+    public function test_the_state_from_the_start_route_is_accepted(): void
+    {
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['refresh_token' => 'refresh-from-consent']),
+        ]);
+
+        $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)->get(route('admin.push.connect'))->assertRedirectContains('accounts.google.com');
+
+        $state = session('oauth_state');
+        $this->assertIsString($state);
+
+        $this->get('/oauth/google/callback?code=ok-code&state='.$state)->assertOk();
+
+        $this->assertSame('refresh-from-consent', PushCredential::current()->refresh_token);
+    }
+
+    public function test_a_wrong_state_is_refused(): void
+    {
+        Http::fake();
+
+        $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin)->get(route('admin.push.connect'));
+
+        $this->get('/oauth/google/callback?code=ok-code&state=not-the-one')->assertForbidden();
+
+        Http::assertNothingSent();
+    }
 }
