@@ -111,6 +111,14 @@ class SettingsController extends Controller
     }
 
     /** Block or unblock, with the same side effects as the website. */
+    /** The people I blocked, so the app can show them and let one back in. */
+    public function blocked(Request $request): JsonResponse
+    {
+        $rows = $request->user()->blockedUsers()->orderBy('name')->get();
+
+        return response()->json(['data' => UserResource::collection($rows)]);
+    }
+
     public function toggleBlock(Request $request, User $user): JsonResponse
     {
         $me = $request->user();

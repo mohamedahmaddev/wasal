@@ -532,6 +532,15 @@ class ApiClient {
     return body['ok'] == true;
   }
 
+  /// The people I blocked, so I can let one back in.
+  Future<List<Author>> blockedUsers() async {
+    final body = Map<String, dynamic>.from(await _get('/me/blocked') as Map);
+    return (body['data'] as List? ?? const [])
+        .whereType<Map>()
+        .map((row) => Author.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
   /// The conversation on an event page.
   Future<List<EventComment>> eventComments(int eventId) async {
     final body = Map<String, dynamic>.from(await _get('/events/$eventId/comments') as Map);

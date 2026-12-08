@@ -130,6 +130,7 @@ Route::prefix('v1')->group(function () {
         Route::post('calls/{call}/ice', [CallController::class, 'ice'])->whereNumber('call')->middleware('throttle:240,1');
         Route::post('calls/{call}/end', [CallController::class, 'end'])->whereNumber('call')->middleware('throttle:60,1');
 
+        Route::get('me/blocked', [SettingsController::class, 'blocked'])->middleware('throttle:60,1');
         Route::get('settings', [SettingsController::class, 'show']);
         Route::post('settings', [SettingsController::class, 'update'])->middleware('throttle:30,1');
         Route::post('onboarding/complete', [SettingsController::class, 'completeOnboarding'])->middleware('throttle:20,1');

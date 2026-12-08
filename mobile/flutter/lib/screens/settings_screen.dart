@@ -7,6 +7,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'blocked_screen.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
 
@@ -333,7 +334,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   icon: Icons.phone_android_rounded,
                                   title: t('shareApp'),
                                   onTap: () => SharePlus.instance.share(ShareParams(
-                                    text: t('shareAppText') + ' https://wasal-45zl.onrender.com/mobile',
+                                    text: '${t('shareAppText')} ${state.api.webBase}/mobile',
                                   )),
                                 ),
                                 if (me?.isAdmin == true)
@@ -341,13 +342,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     icon: Icons.shield_outlined,
                                     title: t('adminPanel'),
                                     onTap: () async {
-                                      await Clipboard.setData(const ClipboardData(text: 'https://wasal-45zl.onrender.com/admin'));
+                                      await Clipboard.setData(ClipboardData(text: '${state.api.webBase}/admin'));
                                       if (!context.mounted) return;
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         const SnackBar(content: Text('اتنسخ لينك لوحة الأدمن')),
                                       );
                                     },
                                   ),
+                                _row(
+                                  icon: Icons.block_rounded,
+                                  title: t('blockedAccounts'),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const BlockedScreen()),
+                                  ),
+                                ),
                                 _row(
                                   icon: Icons.devices_rounded,
                                   title: t('logoutEverywhere'),
