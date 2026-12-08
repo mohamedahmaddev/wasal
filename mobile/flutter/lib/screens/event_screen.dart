@@ -237,7 +237,11 @@ class _EventScreenState extends State<EventScreen> {
                   children: [
                     Icon(Icons.schedule_rounded, size: 16, color: muted),
                     const SizedBox(width: 8),
-                    Text(eventWhen(event.startsAt), style: TextStyle(color: muted)),
+                    Text(
+                      '${eventWhen(event.startsAt)}'
+                      '${eventCountdown(T(AppScope.of(context).lang), event.startsAt).isEmpty ? '' : ' · ${eventCountdown(T(AppScope.of(context).lang), event.startsAt)}'}',
+                      style: TextStyle(color: muted),
+                    ),
                   ],
                 ),
                 if (event.place != null) ...[

@@ -24,7 +24,7 @@
             </div>
 
             <div class="mt-4 space-y-2 text-sm">
-                <div class="flex items-center gap-2"><x-icon name="clock" :size="16"/><span>{{ $event->starts_at->translatedFormat('l j F · g:i A') }}@if($event->ends_at) — {{ $event->ends_at->translatedFormat('g:i A') }}@endif</span></div>
+                <div class="flex items-center gap-2"><x-icon name="clock" :size="16"/><span>{{ $event->starts_at->translatedFormat('l j F · g:i A') }}@if($event->ends_at) — {{ $event->ends_at->translatedFormat('g:i A') }}@endif</span>@if($event->startsIn())<span class="text-xs" style="color:var(--acc)">{{ $event->startsIn() }}</span>@endif</div>
                 @if($event->place)
                     <div class="flex items-center gap-2"><x-icon name="pin" :size="16"/><span>{{ $event->place }}</span></div>
                 @endif

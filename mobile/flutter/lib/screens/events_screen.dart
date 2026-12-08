@@ -16,6 +16,16 @@ String eventWhen(DateTime? at) {
   return '${local.day}/${local.month} · ${_two(local.hour)}:${_two(local.minute)}';
 }
 
+/// "بعد 6 ساعات" / "in 6 h" — how long is left before it starts.
+String eventCountdown(T t, DateTime? at) {
+  if (at == null) return '';
+  final left = at.toLocal().difference(DateTime.now());
+  if (left.isNegative) return '';
+  if (left.inMinutes < 60) return '${t('countdownIn')} ${left.inMinutes} ${t('minutesShort')}';
+  if (left.inHours < 24) return '${t('countdownIn')} ${left.inHours} ${t('hoursShort')}';
+  return '${t('countdownIn')} ${left.inDays} ${t('daysShort')}';
+}
+
 /// What is coming up on وصال.
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
@@ -120,7 +130,8 @@ class _EventsScreenState extends State<EventsScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        eventWhen(event.startsAt),
+                        '${eventWhen(event.startsAt)}'
+                        '${eventCountdown(t, event.startsAt).isEmpty ? '' : ' · ${eventCountdown(t, event.startsAt)}'}',
                         style: TextStyle(
                           fontSize: 12,
                           color: scheme.onSurface.withValues(alpha: 0.6),

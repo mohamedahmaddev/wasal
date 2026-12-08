@@ -30,7 +30,7 @@
                         @endif
                         <div class="min-w-0 flex-1">
                             <div class="font-semibold truncate">{{ $event->title }}</div>
-                            <div class="text-xs muted">{{ $event->starts_at->translatedFormat('D j M · g:i A') }}</div>
+                            <div class="text-xs muted">{{ $event->starts_at->translatedFormat('D j M · g:i A') }}@if($event->startsIn()) · <span style="color:var(--acc)">{{ $event->startsIn() }}</span>@endif</div>
                         </div>
                         <span class="text-xs" style="color:var(--accent)">{{ __('جاي: :count', ['count' => $event->going_count]) }}</span>
                     </a>
@@ -49,7 +49,7 @@
                 @endif
                 <div class="min-w-0 flex-1">
                     <div class="font-bold truncate">{{ $event->title }}</div>
-                    <div class="text-xs muted mt-1 flex items-center gap-1"><x-icon name="clock" :size="13"/>{{ $event->starts_at->translatedFormat('D j M · g:i A') }}</div>
+                    <div class="text-xs muted mt-1 flex items-center gap-1"><x-icon name="clock" :size="13"/>{{ $event->starts_at->translatedFormat('D j M · g:i A') }}@if($event->startsIn()) · <span style="color:var(--acc)">{{ $event->startsIn() }}</span>@endif</div>
                     @if($event->place)
                         <div class="text-xs muted mt-1 flex items-center gap-1"><x-icon name="pin" :size="13"/>{{ $event->place }}</div>
                     @endif

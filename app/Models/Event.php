@@ -68,6 +68,23 @@ class Event extends Model
         return $this->attendees()->where('user_id', $user->id)->value('status');
     }
 
+    /** How long until it starts, in words ("بعد 6 ساعات"), or null once it has. */
+    public function startsIn(): ?string
+    {
+        if ($this->starts_at === null || $this->starts_at->isPast()) {
+            return null;
+        }
+
+        // "بعد 5 ساعات" reads better than Carbon's own "5 ساعات من الآن", and
+        // the prefix is the only part that needs translating.
+        $amount = $this->starts_at->locale(app()->getLocale())->diffForHumans([
+            'parts' => 1,
+            'syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE,
+        ]);
+
+        return __('بعد :when', ['when' => $amount]);
+    }
+
     public function coverUrl(): ?string
     {
         return MediaService::signedUrlFor($this->cover);
