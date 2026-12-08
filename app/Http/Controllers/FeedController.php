@@ -7,6 +7,7 @@ use App\Repositories\Contracts\StoryRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\FirstStepsService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class FeedController extends Controller
@@ -22,12 +23,17 @@ class FeedController extends Controller
      * Home feed. Default is the ranked feed; ?sort=latest switches to a plain
      * chronological timeline of the people you follow.
      */
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $user = $request->user();
         $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds())->all();
 
-        $sort = $request->query('sort') === 'latest' ? 'latest' : 'top';
+        // Opening the feed again keeps the order you last chose instead of
+        // snapping back to the ranked list every visit.
+        $asked = $request->query('sort');
+        $sort = $asked === null
+            ? ($request->cookie('feed_sort') === 'latest' ? 'latest' : 'top')
+            : ($asked === 'latest' ? 'latest' : 'top');
         $posts = $sort === 'latest'
             ? $this->posts->timelineFor($user)->withQueryString()
             : $this->posts->rankedFor($user);
@@ -39,13 +45,13 @@ class FeedController extends Controller
         // instead of a dead end.
         $suggest = $posts->isEmpty() ? $this->users->suggestionsFor($user, 5) : collect();
 
-        return view('feed.index', [
+        return response()->view('feed.index', [
             'posts' => $posts,
             'stories' => $stories,
             'sort' => $sort,
             'suggest' => $suggest,
             'firstSteps' => $this->firstSteps->for($user),
-        ]);
+        ])->cookie('feed_sort', $sort, 60 * 24 * 365);
     }
 
     /** Explore: latest posts from everyone. */

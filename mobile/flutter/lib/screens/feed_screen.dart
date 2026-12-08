@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -24,7 +25,14 @@ import 'search_screen.dart';
 
 /// Scrollable, paginated list of posts. Owns loading, error and refresh state.
 class PostListView extends StatefulWidget {
-  const PostListView({super.key, required this.load, this.cached, this.header, this.emptyIcon = Icons.dynamic_feed_rounded, this.emptyExtra});
+  const PostListView({
+    super.key,
+    required this.load,
+    this.cached,
+    this.header,
+    this.emptyIcon = Icons.dynamic_feed_rounded,
+    this.emptyExtra,
+  });
 
   final Future<PostPage> Function(int page) load;
 
@@ -65,7 +73,8 @@ class PostListViewState extends State<PostListView> {
 
   void _onScroll() {
     if (!_scroll.hasClients || _loadingMore || !_hasMore) return;
-    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 320) _loadMore();
+    if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 320)
+      _loadMore();
   }
 
   Future<void> _reload() async {
@@ -117,7 +126,9 @@ class PostListViewState extends State<PostListView> {
       final page = await widget.load(_page + 1);
       if (!mounted) return;
       setState(() {
-        _posts.addAll(page.posts.where((p) => !_posts.any((e) => e.id == p.id)));
+        _posts.addAll(
+          page.posts.where((p) => !_posts.any((e) => e.id == p.id)),
+        );
         _page = page.page;
         _hasMore = page.hasMore;
         _loadingMore = false;
@@ -148,7 +159,11 @@ class PostListViewState extends State<PostListView> {
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 112),
-        itemCount: _posts.length + (widget.header != null ? 1 : 0) + (_loadingMore ? 1 : 0) + (_posts.isEmpty ? 1 : 0),
+        itemCount:
+            _posts.length +
+            (widget.header != null ? 1 : 0) +
+            (_loadingMore ? 1 : 0) +
+            (_posts.isEmpty ? 1 : 0),
         itemBuilder: (context, index) {
           var i = index;
           if (widget.header != null) {
@@ -159,7 +174,9 @@ class PostListViewState extends State<PostListView> {
             return Column(
               children: [
                 SizedBox(
-                  height: MediaQuery.of(context).size.height * (widget.emptyExtra == null ? 0.6 : 0.3),
+                  height:
+                      MediaQuery.of(context).size.height *
+                      (widget.emptyExtra == null ? 0.6 : 0.3),
                   child: EmptyState(icon: widget.emptyIcon, text: t('noPosts')),
                 ),
                 if (widget.emptyExtra != null) widget.emptyExtra!,
@@ -175,7 +192,8 @@ class PostListViewState extends State<PostListView> {
           final post = _posts[i];
           return PostCard(
             post: post,
-            onDeleted: () => setState(() => _posts.removeWhere((p) => p.id == post.id)),
+            onDeleted: () =>
+                setState(() => _posts.removeWhere((p) => p.id == post.id)),
           );
         },
       ),
@@ -192,9 +210,34 @@ class FeedScreen extends StatefulWidget {
 
 class _FeedScreenState extends State<FeedScreen> {
   final _listKey = GlobalKey<PostListViewState>();
+
   /// Bumped when a post lands so the first-steps card re-reads its steps.
   int _stepsVersion = 0;
   String _sort = 'top';
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSort();
+  }
+
+  /// The feed opens on the order you last picked, not back on "top" every time.
+  Future<void> _restoreSort() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString('feed_sort');
+      if (!mounted || saved == null || saved == _sort) return;
+      if (saved != 'latest' && saved != 'top') return;
+      setState(() => _sort = saved);
+    } catch (_) {}
+  }
+
+  Future<void> _rememberSort(String value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('feed_sort', value);
+    } catch (_) {}
+  }
 
   Future<void> _compose() async {
     final state = AppScope.of(context);
@@ -205,7 +248,9 @@ class _FeedScreenState extends State<FeedScreen> {
 
     // The unsent post follows him between the website and the app.
     try {
-      final saved = await state.api.postDraft().timeout(const Duration(seconds: 4));
+      final saved = await state.api.postDraft().timeout(
+        const Duration(seconds: 4),
+      );
       if (saved != null && saved.isNotEmpty) controller.text = saved;
     } catch (_) {}
     if (!mounted) return;
@@ -215,7 +260,8 @@ class _FeedScreenState extends State<FeedScreen> {
     controller.addListener(() {
       saveTimer?.cancel();
       saveTimer = Timer(const Duration(milliseconds: 1200), () {
-        if (!published) state.api.savePostDraft(controller.text).catchError((_) {});
+        if (!published)
+          state.api.savePostDraft(controller.text).catchError((_) {});
       });
     });
 
@@ -257,7 +303,10 @@ class _FeedScreenState extends State<FeedScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(t('newPost'), style: Theme.of(sheetContext).textTheme.titleMedium),
+                  Text(
+                    t('newPost'),
+                    style: Theme.of(sheetContext).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 12),
                   if (finder.people.isNotEmpty)
                     MentionBar(
@@ -277,7 +326,9 @@ class _FeedScreenState extends State<FeedScreen> {
                     autofocus: true,
                     onChanged: (value) {
                       finder.onChanged = () => setSheetState(() {});
-                      finder.query(mentionPrefix(value, controller.selection.baseOffset));
+                      finder.query(
+                        mentionPrefix(value, controller.selection.baseOffset),
+                      );
                     },
                     decoration: InputDecoration(hintText: t('whatsUp')),
                   ),
@@ -288,11 +339,17 @@ class _FeedScreenState extends State<FeedScreen> {
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(10),
-                            child: Image.file(File(imagePath!), width: 64, height: 64, fit: BoxFit.cover),
+                            child: Image.file(
+                              File(imagePath!),
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                            ),
                           ),
                           const SizedBox(width: 8),
                           IconButton(
-                            onPressed: () => setSheetState(() => imagePath = null),
+                            onPressed: () =>
+                                setSheetState(() => imagePath = null),
                             icon: const Icon(Icons.close_rounded),
                           ),
                         ],
@@ -302,8 +359,13 @@ class _FeedScreenState extends State<FeedScreen> {
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
                       onPressed: () async {
-                        final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
-                        if (picked != null) setSheetState(() => imagePath = picked.path);
+                        final picked = await ImagePicker().pickImage(
+                          source: ImageSource.gallery,
+                          maxWidth: 1600,
+                          imageQuality: 85,
+                        );
+                        if (picked != null)
+                          setSheetState(() => imagePath = picked.path);
                       },
                       icon: const Icon(Icons.image_outlined),
                       label: Text(t('addPhoto')),
@@ -342,11 +404,12 @@ class _FeedScreenState extends State<FeedScreen> {
               onSort: (v) {
                 if (v == _sort) return;
                 setState(() => _sort = v);
+                _rememberSort(v);
                 _listKey.currentState?.reload();
               },
-              onSearch: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SearchScreen()),
-              ),
+              onSearch: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
             ),
             Expanded(
               child: PostListView(
@@ -368,13 +431,16 @@ class _FeedScreenState extends State<FeedScreen> {
                         MaterialPageRoute(builder: (_) => const PeopleScreen()),
                       ),
                       onOpenProfile: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
                       ),
                     ),
                   ],
                 ),
                 load: (page) => state.api.feed(sort: _sort, page: page),
-                cached: () => state.api.feed(sort: _sort, page: 1, fromCacheOnly: true),
+                cached: () =>
+                    state.api.feed(sort: _sort, page: 1, fromCacheOnly: true),
               ),
             ),
           ],
@@ -386,7 +452,11 @@ class _FeedScreenState extends State<FeedScreen> {
 
 /// Logo, wordmark and search in one calm row, then the sort switch as a pill.
 class _FeedHeader extends StatelessWidget {
-  const _FeedHeader({required this.sort, required this.onSort, required this.onSearch});
+  const _FeedHeader({
+    required this.sort,
+    required this.onSort,
+    required this.onSearch,
+  });
 
   final String sort;
   final ValueChanged<String> onSort;
@@ -405,7 +475,11 @@ class _FeedHeader extends StatelessWidget {
               const SizedBox(width: 9),
               const Wordmark(size: 22),
               const Spacer(),
-              GlassIconButton(icon: Icons.search_rounded, onPressed: onSearch, tooltip: t('search')),
+              GlassIconButton(
+                icon: Icons.search_rounded,
+                onPressed: onSearch,
+                tooltip: t('search'),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -437,8 +511,12 @@ class _SortPill extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        color: dark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.75),
-        border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.09) : Colors.white),
+        color: dark
+            ? Colors.white.withValues(alpha: 0.06)
+            : Colors.white.withValues(alpha: 0.75),
+        border: Border.all(
+          color: dark ? Colors.white.withValues(alpha: 0.09) : Colors.white,
+        ),
       ),
       child: Row(
         children: [
@@ -461,7 +539,10 @@ class _SortPill extends StatelessWidget {
                       Icon(
                         item.$2,
                         size: 15,
-                        color: sort == item.$1 ? Colors.white : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                        color: sort == item.$1
+                            ? Colors.white
+                            : Theme.of(context).colorScheme.onSurface
+                                  .withValues(alpha: 0.6),
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -469,7 +550,10 @@ class _SortPill extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: sort == item.$1 ? Colors.white : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          color: sort == item.$1
+                              ? Colors.white
+                              : Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: 0.6),
                         ),
                       ),
                     ],
@@ -485,7 +569,12 @@ class _SortPill extends StatelessWidget {
 
 /// Tappable composer: reads like a field, opens the real editor as a sheet.
 class _Composer extends StatelessWidget {
-  const _Composer({required this.me, required this.onTap, required this.hint, required this.label});
+  const _Composer({
+    required this.me,
+    required this.onTap,
+    required this.hint,
+    required this.label,
+  });
 
   final Author? me;
   final VoidCallback onTap;
@@ -510,7 +599,10 @@ class _Composer extends StatelessWidget {
                 hint,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, color: scheme.onSurface.withValues(alpha: 0.5)),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: scheme.onSurface.withValues(alpha: 0.5),
+                ),
               ),
             ),
             Container(
@@ -520,7 +612,11 @@ class _Composer extends StatelessWidget {
                 gradient: WasalGradients.brand,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.edit_rounded, size: 18, color: Colors.white),
+              child: const Icon(
+                Icons.edit_rounded,
+                size: 18,
+                color: Colors.white,
+              ),
             ),
           ],
         ),
