@@ -30,7 +30,9 @@ class ApiClient {
 
   static const defaultBaseUrl = String.fromEnvironment(
     'WASAL_API',
-    defaultValue: 'https://wasal-45zl.onrender.com/api/v1',
+    // No dead host baked in as the default: the app talks to the live site
+    // unless a build passes --dart-define=WASAL_API for somewhere else.
+    defaultValue: 'https://wasal.alwaysdata.net/api/v1',
   );
 
   /// Kept in sync with the app language so transport errors read naturally.

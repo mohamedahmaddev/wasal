@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
@@ -106,7 +107,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                     icon: const Icon(Icons.share_rounded),
                     tooltip: t('inviteFriends'),
                     onPressed: () => SharePlus.instance.share(
-                      ShareParams(text: t('inviteFriendsBody') + ' https://wasal-45zl.onrender.com/people'),
+                      ShareParams(text: t('inviteFriendsBody') + ' ${ApiClient().webBase}/people'),
                     ),
                   ),
                 ],

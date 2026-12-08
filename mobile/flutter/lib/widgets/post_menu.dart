@@ -5,12 +5,15 @@ import 'package:share_plus/share_plus.dart';
 import 'share_sheet.dart';
 import 'common.dart';
 
+import '../api/api_client.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 
-const wasalWebBase = 'https://wasal-45zl.onrender.com';
+/// The site root follows the API host, so a move never leaves a dead link
+/// baked into a share message.
+String get wasalWebBase => ApiClient().webBase;
 
 /// The three-dot menu on a post: every action that applies to it, and the
 /// destructive one only after a confirmation.
