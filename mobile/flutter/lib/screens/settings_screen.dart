@@ -245,6 +245,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// The phone is gone or someone else has the account: cut every device off.
+  /// Closing the account: the person goes, the conversations stay.
+  Future<void> _deleteAccount() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final password = TextEditingController();
+    final word = TextEditingController();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('deleteAccount')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(t('deleteAccountBody'), style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 12),
+            TextField(
+              controller: password,
+              obscureText: true,
+              decoration: InputDecoration(labelText: t('password')),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: word,
+              decoration: InputDecoration(labelText: t('deleteAccountConfirm')),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('delete'))),
+        ],
+      ),
+    );
+    if (sure != true) return;
+
+    if (word.text.trim() != 'حذف') {
+      messenger.showSnackBar(SnackBar(content: Text(t('deleteAccountConfirm'))));
+      return;
+    }
+
+    try {
+      await state.api.deleteAccount(password.text);
+      await state.signOut();
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      messenger.showSnackBar(SnackBar(content: Text(t('accountDeleted'))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   Future<void> _logoutEverywhere() async {
     final state = AppScope.of(context);
     final t = T(state.lang);
@@ -363,6 +417,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const StoryArchiveScreen()),
                                   ),
+                                ),
+                                _row(
+                                  icon: Icons.delete_forever_rounded,
+                                  title: t('deleteAccount'),
+                                  onTap: _deleteAccount,
                                 ),
                                 _row(
                                   icon: Icons.devices_rounded,

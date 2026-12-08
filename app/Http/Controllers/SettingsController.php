@@ -86,6 +86,29 @@ class SettingsController extends Controller
         return view('settings.index', compact('blocked', 'followers', 'closeIds', 'hiddenIds'));
     }
 
+    /**
+     * Closing the account for good. The password is asked for again, and the
+     * word has to be typed out, because nothing here can be undone.
+     */
+    public function destroyAccount(Request $request, \App\Services\AccountEraser $eraser): RedirectResponse
+    {
+        $request->validate([
+            'password' => ['required', 'current_password'],
+            'confirm' => ['required', 'in:حذف,delete,DELETE,Delete'],
+        ], [
+            'password.current_password' => __('الباسورد مش صح.'),
+            'confirm.in' => __('اكتب كلمة «حذف» زي ما هي للتأكيد.'),
+        ]);
+
+        $eraser->erase($request->user());
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/')->with('status', __('حسابك اتقفل، وكل حاجة كانت باسمك اتمسحت.'));
+    }
+
     /** Add or remove someone from the close-friends list. */
     public function toggleCloseFriend(Request $request, User $user): JsonResponse
     {

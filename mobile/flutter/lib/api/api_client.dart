@@ -149,8 +149,11 @@ class ApiClient {
     return decoded;
   }
 
-  Future<dynamic> _delete(String path) async {
-    final res = await _http.delete(_uri(path), headers: _headers()).timeout(const Duration(seconds: 30));
+  Future<dynamic> _delete(String path, {Map<String, dynamic>? body}) async {
+    final res = await _http
+        .delete(_uri(path),
+            headers: _headers(json: body != null), body: body == null ? null : jsonEncode(body))
+        .timeout(const Duration(seconds: 30));
     final decoded = _decode(res);
     if (res.statusCode >= 400) _fail(res, decoded);
     return decoded;
@@ -170,6 +173,12 @@ class ApiClient {
     final decoded = _decode(res);
     if (res.statusCode >= 400) _fail(res, decoded);
     return decoded;
+  }
+
+  /// Closing the account for good. The password is asked for again, so a phone
+  /// left unlocked cannot wipe someone's account.
+  Future<void> deleteAccount(String password) async {
+    await _delete('/me', body: {'password': password});
   }
 
   Future<Challenge> challenge() async {

@@ -70,6 +70,21 @@
         </form>
     </div>
 
+    {{-- Closing the account: the only door out, and it does not open twice. --}}
+    <div class="glass p-5" id="close-account" style="border:1px solid rgba(251,113,133,.35)">
+        <h2 class="font-bold flex items-center gap-2 mb-1" style="color:#fb7185"><x-icon name="trash" :size="20"/>{{ __('حذف الحساب') }}</h2>
+        <p class="muted text-xs mb-4">{{ __('حسابك هيتقفل، ومنشوراتك وتعليقاتك وستوريك وصورك هتتمسح خلاص. الرسايل اللي بعتها هتفضل عند اللي بعتّهالهم باسم «حساب محذوف». مفيش رجوع بعد كده.') }}</p>
+        <form method="POST" action="{{ route('settings.deleteAccount') }}" class="space-y-3"
+              onsubmit="return confirm(@json(__('متأكد؟ الحساب هيتقفل ومش هترجع تاني.')))">
+            @csrf
+            <div class="field-wrap"><x-icon name="lock" :size="20"/><input type="password" name="password" required dir="ltr" autocomplete="current-password" placeholder="{{ __('الباسورد') }}" class="field"></div>
+            @error('password')<p class="text-xs" style="color:#fb7185">{{ $message }}</p>@enderror
+            <div class="field-wrap"><x-icon name="trash" :size="20"/><input type="text" name="confirm" required placeholder="{{ __('اكتب كلمة «حذف» للتأكيد') }}" class="field"></div>
+            @error('confirm')<p class="text-xs" style="color:#fb7185">{{ $message }}</p>@enderror
+            <button class="ab w-full justify-center" style="color:#fb7185"><x-icon name="trash" :size="16"/>{{ __('احذف حسابي') }}</button>
+        </form>
+    </div>
+
     {{-- Only visible inside the Android app: device permissions and the system settings page. --}}
     <div class="glass p-5" id="app-permissions" style="display:none">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="shield" :size="20"/>{{ __('أذونات التطبيق') }}</h2>

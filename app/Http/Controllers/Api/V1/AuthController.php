@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\ApiToken;
 use App\Models\User;
+use App\Services\AccountEraser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -169,5 +170,20 @@ class AuthController extends Controller
             && Cache::add('api-challenge:'.($payload['n'] ?? ''), 1, 600);     // one use only
 
         abort_unless($ok, 422, __('التحقق البشري فشل، جرب تاني.'));
+    }
+
+    /**
+     * Closing the account from the app. The password is asked for again so a
+     * phone left unlocked cannot wipe someone's account.
+     */
+    public function destroyAccount(Request $request, AccountEraser $eraser): JsonResponse
+    {
+        $request->validate(['password' => ['required', 'current_password']], [
+            'password.current_password' => __('الباسورد مش صح.'),
+        ]);
+
+        $eraser->erase($request->user());
+
+        return response()->json(['message' => __('حسابك اتقفل، وكل حاجة كانت باسمك اتمسحت.')]);
     }
 }

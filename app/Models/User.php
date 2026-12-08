@@ -31,6 +31,7 @@ class User extends Authenticatable
             'first_steps_hidden_at' => 'datetime',
             'muted_notification_kinds' => 'array',
             'calls_seen_at' => 'datetime',
+            'deleted_at' => 'datetime',
         ];
     }
 

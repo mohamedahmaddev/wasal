@@ -846,5 +846,13 @@
     "مفيش محادثات تانية تحوّلها.": "You have no other conversation to forward it to.",
     "بيتحمّل…": "Loading…",
     "اتبعتت لـ :name": "Forwarded to :name",
-    "التحويل ما تمش، جرّب تاني.": "The forward did not go through, try again."
+    "التحويل ما تمش، جرّب تاني.": "The forward did not go through, try again.",
+    "الباسورد مش صح.": "That password is not right.",
+    "اكتب كلمة «حذف» زي ما هي للتأكيد.": "Type the word «حذف» exactly to confirm.",
+    "حسابك اتقفل، وكل حاجة كانت باسمك اتمسحت.": "Your account is closed, and everything that carried your name is gone.",
+    "حذف الحساب": "Delete account",
+    "حسابك هيتقفل، ومنشوراتك وتعليقاتك وستوريك وصورك هتتمسح خلاص. الرسايل اللي بعتها هتفضل عند اللي بعتّهالهم باسم «حساب محذوف». مفيش رجوع بعد كده.": "Your account closes, and your posts, comments, stories and photos are deleted for good. The messages you sent stay with the people you sent them to, marked «حساب محذوف». There is no undo.",
+    "متأكد؟ الحساب هيتقفل ومش هترجع تاني.": "Are you sure? The account closes and you cannot come back.",
+    "اكتب كلمة «حذف» للتأكيد": "Type «حذف» to confirm",
+    "احذف حسابي": "Delete my account"
 }
