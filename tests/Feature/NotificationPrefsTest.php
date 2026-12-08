@@ -39,7 +39,7 @@ class NotificationPrefsTest extends TestCase
 
         $this->actingAs($me)->post(route('settings.notifications'), ['notify_follows' => 1])->assertRedirect();
 
-        $this->assertSame(['likes', 'comments'], NotificationPrefs::muted($me->fresh()));
+        $this->assertSame(['likes', 'comments', 'events'], NotificationPrefs::muted($me->fresh()));
         $this->actingAs($me)->get('/settings')->assertOk()->assertSee('id="notification-prefs"', false);
     }
 
