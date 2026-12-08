@@ -7,6 +7,8 @@ import '../screens/post_screen.dart';
 import '../theme.dart';
 import '../strings.dart';
 import 'common.dart';
+import 'share_sheet.dart';
+import 'post_menu.dart';
 import '../screens/image_viewer_screen.dart';
 import '../screens/profile_screen.dart';
 import 'mentions.dart';
@@ -14,7 +16,12 @@ import 'post_menu.dart';
 import 'reactions.dart';
 
 class PostCard extends StatefulWidget {
-  const PostCard({super.key, required this.post, this.onChanged, this.onDeleted});
+  const PostCard({
+    super.key,
+    required this.post,
+    this.onChanged,
+    this.onDeleted,
+  });
 
   final Post post;
   final VoidCallback? onChanged;
@@ -37,7 +44,9 @@ class _PostCardState extends State<PostCard> {
       final saved = await state.api.toggleSave(widget.post.id);
       if (!mounted) return;
       setState(() => _saved = saved);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(saved ? t('saved') : t('bookmark'))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(saved ? t('saved') : t('bookmark'))),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saved = before);
@@ -94,8 +103,14 @@ class _PostCardState extends State<PostCard> {
       builder: (ctx) => AlertDialog(
         title: Text(t('deletePost')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('no'))),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('yes'))),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(t('no')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(t('yes')),
+          ),
         ],
       ),
     );
@@ -104,7 +119,8 @@ class _PostCardState extends State<PostCard> {
       await state.api.deletePost(widget.post.id);
       if (!mounted) return;
       widget.onDeleted?.call();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('saved'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('saved'))));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -122,8 +138,10 @@ class _PostCardState extends State<PostCard> {
     final muted = scheme.onSurface.withValues(alpha: 0.55);
 
     void open() => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => PostScreen(postId: post.id, initial: post)),
-        );
+      MaterialPageRoute(
+        builder: (_) => PostScreen(postId: post.id, initial: post),
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
@@ -142,7 +160,9 @@ class _PostCardState extends State<PostCard> {
                     final username = author?.username;
                     if (username == null || username.isEmpty) return;
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => ProfileScreen(username: username)),
+                      MaterialPageRoute(
+                        builder: (_) => ProfileScreen(username: username),
+                      ),
                     );
                   },
                   child: Avatar(author: author, size: 46),
@@ -158,9 +178,13 @@ class _PostCardState extends State<PostCard> {
                             child: InkWell(
                               onTap: () {
                                 final username = author?.username;
-                                if (username == null || username.isEmpty) return;
+                                if (username == null || username.isEmpty)
+                                  return;
                                 Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => ProfileScreen(username: username)),
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ProfileScreen(username: username),
+                                  ),
                                 );
                               },
                               child: Text(
@@ -173,7 +197,11 @@ class _PostCardState extends State<PostCard> {
                           ),
                           if (post.pinned) ...[
                             const SizedBox(width: 5),
-                            Icon(Icons.push_pin_rounded, size: 13, color: scheme.primary),
+                            Icon(
+                              Icons.push_pin_rounded,
+                              size: 13,
+                              color: scheme.primary,
+                            ),
                           ],
                         ],
                       ),
@@ -183,7 +211,8 @@ class _PostCardState extends State<PostCard> {
                         '${post.edited ? ' · ${t('edited')}' : ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: muted),
                       ),
                     ],
                   ),
@@ -202,14 +231,21 @@ class _PostCardState extends State<PostCard> {
                   )
                 else
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: scheme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       t('suggested'),
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: scheme.primary),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
                     ),
                   ),
               ],
@@ -218,9 +254,12 @@ class _PostCardState extends State<PostCard> {
               const SizedBox(height: 12),
               MentionText(
                 post.body,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.62),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(height: 1.62),
                 onTapUser: (username) => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => ProfileScreen(username: username)),
+                  MaterialPageRoute(
+                    builder: (_) => ProfileScreen(username: username),
+                  ),
                 ),
               ),
             ],
@@ -229,13 +268,16 @@ class _PostCardState extends State<PostCard> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: InkWell(
-                  onTap: () => openImage(context, post.image!, caption: post.body),
+                  onTap: () =>
+                      openImage(context, post.image!, caption: post.body),
                   child: Image.network(
                     post.image!,
                     fit: BoxFit.cover,
                     width: double.infinity,
                     // Screen readers get the words of the post for the picture.
-                    semanticLabel: post.body.trim().isEmpty ? null : post.body.trim(),
+                    semanticLabel: post.body.trim().isEmpty
+                        ? null
+                        : post.body.trim(),
                     errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),
@@ -251,7 +293,9 @@ class _PostCardState extends State<PostCard> {
                   icon: (post.reactions.mine != null || post.likedByMe)
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
-                  count: post.reactions.total > 0 ? post.reactions.total : post.likes,
+                  count: post.reactions.total > 0
+                      ? post.reactions.total
+                      : post.likes,
                   active: post.reactions.mine != null || post.likedByMe,
                   activeColor: WasalColors.rose,
                   onTap: () => _react('❤️'),
@@ -261,9 +305,22 @@ class _PostCardState extends State<PostCard> {
                   count: post.comments,
                   onTap: open,
                 ),
+                _Action(
+                  icon: Icons.ios_share_rounded,
+                  onTap: () => showWasalShareSheet(
+                    context,
+                    link: '$wasalWebBase/posts/${post.id}',
+                    text: post.body,
+                    onToast: (m) =>
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(m))),
+                  ),
+                ),
                 const Spacer(),
                 _Action(
-                  icon: _saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                  icon: _saved
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
                   active: _saved,
                   activeColor: scheme.primary,
                   onTap: _toggleSave,
@@ -297,7 +354,9 @@ class _Action extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = active ? (activeColor ?? scheme.primary) : scheme.onSurface.withValues(alpha: 0.62);
+    final color = active
+        ? (activeColor ?? scheme.primary)
+        : scheme.onSurface.withValues(alpha: 0.62);
     return Pressable(
       radius: 999,
       onTap: onTap,
@@ -315,8 +374,14 @@ class _Action extends StatelessWidget {
             if (count != null && count! > 0) ...[
               const SizedBox(width: 6),
               Text(
-                count! > 999 ? '${(count! / 1000).toStringAsFixed(1)}k' : '$count',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color),
+                count! > 999
+                    ? '${(count! / 1000).toStringAsFixed(1)}k'
+                    : '$count',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
               ),
             ],
           ],

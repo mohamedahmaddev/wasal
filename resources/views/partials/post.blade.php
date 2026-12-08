@@ -61,6 +61,10 @@
             <button class="ab like {{ $post->original()->isLikedBy(auth()->user()) ? 'on' : '' }}"><x-icon name="heart" :size="18"/><span class="count">{{ $post->original()->likes->count() }}</span></button>
         </form>
         <a href="{{ route('posts.show', $post->original()) }}" class="ab"><x-icon name="comment" :size="18"/><span class="ccount">{{ $post->original()->comments->count() }}</span></a>
+        <button type="button" class="ab" title="{{ __('شارك البوست') }}" aria-label="{{ __('شارك البوست') }}"
+                data-share-url="{{ route('posts.show', $post->original()) }}"
+                data-share-title="{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', strip_tags((string) $post->original()->body)), 80) ?: __('بوست على وصال') }}"
+                onclick="wasalSharePost(this.dataset.shareUrl, this.dataset.shareTitle)"><x-icon name="send" :size="18"/></button>
         @if(auth()->id() !== $post->original()->user_id)
             @php $mine = $post->original()->reposts->contains('user_id', auth()->id()); @endphp
             <form method="POST" action="{{ route('posts.repost', $post->original()) }}" data-repost data-repost-caption="{{ $mine ? '0' : '1' }}" title="{{ $mine ? __('إلغاء الريبوست') : __('ريبوست') }}">

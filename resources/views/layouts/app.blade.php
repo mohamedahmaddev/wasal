@@ -678,6 +678,38 @@ function wasalToast(msg) {
     setTimeout(function () { el.remove(); }, 2600);
 }
 
+// Share a post: the phone's own sheet when it has one, otherwise the link lands
+// on the clipboard with a small confirmation.
+function wasalSharePost(url, title) {
+    const copied = function () {
+        wasalToast(@json(__('اتنسخ اللينك ✅')));
+    };
+    const copyIt = function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(copied).catch(function () {
+                wasalToast(@json(__('مش قادر أنسخ اللينك.')));
+            });
+            return;
+        }
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.cssText = 'position:fixed;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); copied(); }
+        catch (e) { wasalToast(@json(__('مش قادر أنسخ اللينك.'))); }
+        ta.remove();
+    };
+    if (navigator.share) {
+        navigator.share({ title: title || document.title, url: url }).catch(function (e) {
+            if (e && e.name === 'AbortError') return;
+            copyIt();
+        });
+        return;
+    }
+    copyIt();
+}
+
 // Edit your own comment in place: the text turns into a box, Enter saves, Esc cancels.
 document.addEventListener('click', function (e) {
     const btn = e.target.closest('[data-comment-edit]');
