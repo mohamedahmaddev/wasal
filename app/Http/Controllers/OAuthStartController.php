@@ -23,7 +23,7 @@ class OAuthStartController extends Controller
 
         return redirect()->away('https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query([
             'client_id' => $clientId,
-            'redirect_uri' => (string) config('services.firebase.redirect_uri'),
+            'redirect_uri' => PushCredential::redirectUri(),
             'response_type' => 'code',
             'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
             'access_type' => 'offline',

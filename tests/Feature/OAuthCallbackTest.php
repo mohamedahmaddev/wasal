@@ -24,8 +24,15 @@ class OAuthCallbackTest extends TestCase
         config([
             'services.firebase.client_id' => 'client-123.apps.googleusercontent.com',
             'services.firebase.client_secret' => 'shh-secret',
-            'services.firebase.redirect_uri' => 'https://wasal-45zl.onrender.com/oauth/google/callback',
+            'services.firebase.redirect_uri' => 'https://wasal.alwaysdata.net/oauth/google/callback',
         ]);
+    }
+
+    public function test_the_redirect_uri_follows_the_app_host_when_no_env_value_is_set(): void
+    {
+        config(['services.firebase.redirect_uri' => null]);
+
+        $this->assertSame(url('/oauth/google/callback'), PushCredential::redirectUri());
     }
 
     private function signedUrl(array $params = []): string

@@ -68,6 +68,9 @@ return [
         // Google sends the browser back to.
         'client_id' => env('GOOGLE_OAUTH_CLIENT_ID'),
         'client_secret' => env('GOOGLE_OAUTH_CLIENT_SECRET'),
-        'redirect_uri' => env('GOOGLE_OAUTH_REDIRECT', 'https://wasal-45zl.onrender.com/oauth/google/callback'),
+        // No host baked in: an address in a default goes stale the moment the
+        // site moves. Set GOOGLE_OAUTH_REDIRECT for the exact value Google has
+        // registered, otherwise the app builds it from the current request.
+        'redirect_uri' => env('GOOGLE_OAUTH_REDIRECT'),
     ],
 ];

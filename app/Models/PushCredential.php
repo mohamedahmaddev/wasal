@@ -51,6 +51,14 @@ class PushCredential extends Model
         return $stored !== '' ? $stored : (string) config('services.firebase.client_id');
     }
 
+    /** Where Google sends the browser back: the env value, else this request's host. */
+    public static function redirectUri(): string
+    {
+        $set = (string) config('services.firebase.redirect_uri');
+
+        return $set !== '' ? $set : route('oauth.google.callback');
+    }
+
     public static function clientSecret(): string
     {
         try {

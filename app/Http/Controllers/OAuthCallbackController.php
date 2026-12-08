@@ -41,7 +41,7 @@ class OAuthCallbackController extends Controller
             'code' => $code,
             'client_id' => PushCredential::clientId(),
             'client_secret' => PushCredential::clientSecret(),
-            'redirect_uri' => (string) config('services.firebase.redirect_uri'),
+            'redirect_uri' => PushCredential::redirectUri(),
             'grant_type' => 'authorization_code',
         ]);
 
