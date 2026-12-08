@@ -65,7 +65,7 @@ class PushSettingsTest extends TestCase
         $this->assertNull(PushCredential::serviceAccount());
     }
 
-    public function test_the_test_button_reports_what_google_said(): void
+    public function test_the_probe_reports_what_google_said(): void
     {
         $this->actingAs($this->admin())
             ->post(route('admin.push.save'), ['service_account' => $this->keyJson()]);
@@ -78,12 +78,19 @@ class PushSettingsTest extends TestCase
         ]);
 
         $this->actingAs($this->admin())
-            ->post(route('admin.push.test'), ['token' => 'made-up'])
-            ->assertRedirect()
-            ->assertSessionHas('push_test', fn ($result) => $result['status'] === 404
-                && $result['error'] === 'NOT_FOUND'
-                && $result['ok'] === false);
+            ->getJson(route('admin.push.probe', ['token' => 'made-up']))
+            ->assertOk()
+            ->assertJsonPath('status', 404)
+            ->assertJsonPath('error', 'NOT_FOUND')
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('project', 'wasal-app-9543c');
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send'));
+
+        // The page shows the last answer, so a reload does not lose it.
+        $this->actingAs($this->admin())
+            ->get(route('admin.push'))
+            ->assertOk()
+            ->assertSee('نتيجة التجربة');
     }
 }

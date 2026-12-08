@@ -38,6 +38,11 @@ class FcmService
         }
     }
 
+    public function projectIdForDiagnostics(): string
+    {
+        return $this->projectId();
+    }
+
     private function projectId(): string
     {
         return (string) ($this->credentials()['project_id'] ?? config('services.firebase.project_id'));

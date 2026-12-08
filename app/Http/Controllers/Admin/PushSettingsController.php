@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\PushCredential;
 use App\Services\FcmService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -20,6 +23,7 @@ class PushSettingsController extends Controller
     public function index(): View
     {
         return view('admin.push', [
+            'lastProbe' => Cache::get('push_probe'),
             'hasKey' => PushCredential::serviceAccount() !== null,
             'hasClient' => PushCredential::clientId() !== '',
             'hasRefresh' => (bool) PushCredential::current()?->refresh_token,
@@ -72,9 +76,30 @@ class PushSettingsController extends Controller
     {
         $data = $request->validate(['token' => ['nullable', 'string', 'max:4096']]);
 
-        $token = trim((string) ($data['token'] ?? ''));
+        $this->runProbe($fcm, trim((string) ($data['token'] ?? '')));
+
+        return back();
+    }
+
+    /** The same probe, as JSON, so it can be checked from the address bar. */
+    public function probe(Request $request, FcmService $fcm): JsonResponse
+    {
+        return response()->json($this->runProbe($fcm, trim((string) $request->query('token', ''))));
+    }
+
+    /** @return array{ok:bool,status:int,error:?string,project:string,token:string} */
+    private function runProbe(FcmService $fcm, string $token): array
+    {
         $token = $token !== '' ? $token : 'probe-'.Str::random(24);
 
-        return back()->with('push_test', $fcm->probe($token) + ['probe_token' => $token]);
+        $result = $fcm->probe($token) + [
+            'project' => $fcm->projectIdForDiagnostics(),
+            'token' => $token,
+        ];
+
+        Cache::put('push_probe', $result, now()->addMinutes(30));
+        Log::info('push probe', $result);
+
+        return $result;
     }
 }

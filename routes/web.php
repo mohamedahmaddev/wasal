@@ -252,6 +252,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('push/connect', \App\Http\Controllers\OAuthStartController::class)->name('push.connect');
     Route::post('push', [\App\Http\Controllers\Admin\PushSettingsController::class, 'save'])->name('push.save')->middleware('throttle:10,1');
     Route::post('push/test', [\App\Http\Controllers\Admin\PushSettingsController::class, 'test'])->name('push.test')->middleware('throttle:10,1');
+    Route::get('push/probe', [\App\Http\Controllers\Admin\PushSettingsController::class, 'probe'])->name('push.probe')->middleware('throttle:10,1');
     Route::get('posts', [DashboardController::class, 'posts'])->name('posts');
     Route::delete('posts/{post}', [DashboardController::class, 'destroyPost'])->name('posts.destroy');
     Route::get('reports', [DashboardController::class, 'reports'])->name('reports');

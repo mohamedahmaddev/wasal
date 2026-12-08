@@ -73,8 +73,8 @@
         <button type="submit" class="ab">{{ __('ابعت التجربة') }}</button>
     </form>
 
-    @if(session('push_test'))
-        @php($result = session('push_test'))
+    @if(!empty($lastProbe))
+        @php($result = $lastProbe)
         <div class="glass p-4 text-sm space-y-1">
             <div class="font-bold">{{ __('نتيجة التجربة') }}</div>
             <div>{{ __('الحالة') }}: <span dir="ltr">{{ $result['status'] ?? 0 }}</span></div>
