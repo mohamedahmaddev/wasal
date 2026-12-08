@@ -217,6 +217,7 @@ class AppAlert {
     this.createdAt,
     this.kind,
     this.actor,
+    this.others = 0,
   });
 
   final String id;
@@ -231,6 +232,9 @@ class AppAlert {
   /// Who did it, when the row knows. Null on older rows.
   final Author? actor;
 
+  /// How many more people did the same thing on the same post.
+  final int others;
+
   factory AppAlert.fromJson(Map<String, dynamic> j) => AppAlert(
     id: _str(j['id']) ?? '',
     message: _str(j['message']) ?? '',
@@ -241,6 +245,7 @@ class AppAlert {
     actor: j['actor'] is Map<String, dynamic>
         ? Author.fromJson(j['actor'] as Map<String, dynamic>)
         : null,
+    others: _int(j['others']) ?? 0,
   );
 }
 

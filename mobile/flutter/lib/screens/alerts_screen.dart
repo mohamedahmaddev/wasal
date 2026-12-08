@@ -229,16 +229,34 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                           ),
                                     ),
                                     const SizedBox(height: 4),
-                                    Text(
-                                      timeAgo(t, a.createdAt),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: scheme.onSurface.withValues(
-                                              alpha: 0.5,
-                                            ),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          timeAgo(t, a.createdAt),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: scheme.onSurface
+                                                    .withValues(alpha: 0.5),
+                                              ),
+                                        ),
+                                        // The same news from a crowd stays
+                                        // one row, with a count beside it.
+                                        if (a.others > 0) ...[
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            '+${a.others}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: scheme.primary,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
                                           ),
+                                        ],
+                                      ],
                                     ),
                                   ],
                                 ),

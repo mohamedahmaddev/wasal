@@ -32,8 +32,26 @@ class NotificationController extends Controller
             ->map(fn ($n) => $n->data['actor_id'] ?? null)
             ->filter()->unique()->values()->all())->get()->keyBy('id');
 
+        // Ten people liking the same post is one piece of news, not ten rows.
+        $rows = [];
+        foreach ($page->items() as $n) {
+            $kindOf = (string) ($n->data['kind'] ?? '');
+            $key = in_array($kindOf, ['like', 'reaction'], true)
+                ? $kindOf.'|'.(string) ($n->data['url'] ?? '')
+                : 'id|'.$n->id;
+
+            if (isset($rows[$key])) {
+                $rows[$key]['others']++;
+                $rows[$key]['unread'] = $rows[$key]['unread'] || $n->read_at === null;
+                continue;
+            }
+
+            $rows[$key] = ['n' => $n, 'others' => 0, 'unread' => $n->read_at === null];
+        }
+
         return view('notifications.index', [
             'notifications' => $page,
+            'rows' => $rows,
             'actors' => $actors,
             'kind' => $kind,
             'unread' => $unread,

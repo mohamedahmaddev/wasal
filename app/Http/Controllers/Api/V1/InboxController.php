@@ -82,8 +82,25 @@ class InboxController extends Controller
             ->map(fn ($n) => $n->data['actor_id'] ?? null)
             ->filter()->unique()->values()->all())->get()->keyBy('id');
 
+        // Ten people liking the same post is one piece of news, not ten rows.
+        $rows = [];
+        foreach ($p->getCollection() as $n) {
+            $kindOf = (string) ($n->data['kind'] ?? '');
+            $key = in_array($kindOf, ['like', 'reaction'], true)
+                ? $kindOf.'|'.(string) ($n->data['url'] ?? '')
+                : 'id|'.$n->id;
+
+            if (isset($rows[$key])) {
+                $rows[$key]['others']++;
+                continue;
+            }
+
+            $rows[$key] = ['n' => $n, 'others' => 0];
+        }
+
         return response()->json([
-            'data' => $p->getCollection()->map(function ($n) use ($actors) {
+            'data' => collect($rows)->map(function ($row) use ($actors) {
+                $n = $row['n'];
                 $actor = $actors->get($n->data['actor_id'] ?? 0);
 
                 return [
@@ -93,6 +110,7 @@ class InboxController extends Controller
                 'kind' => $n->data['kind'] ?? null,
                 'read' => $n->read_at !== null,
                 'created_at' => $n->created_at?->toIso8601String(),
+                'others' => $row['others'],
                 'actor' => $actor === null ? null : [
                     'id' => $actor->id,
                     'name' => $actor->name,

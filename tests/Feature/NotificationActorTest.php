@@ -55,4 +55,30 @@ class NotificationActorTest extends TestCase
             ->assertSee('rounded-full object-cover', false)
             ->assertSee('سارة أحمد عملت لايك على بوستك', false);
     }
+
+    public function test_many_likes_on_one_post_become_one_row(): void
+    {
+        $me = User::factory()->create();
+        foreach (range(1, 3) as $i) {
+            $actor = User::factory()->create(['name' => 'شخص '.$i]);
+            $me->notify(new SocialActivity('شخص '.$i.' عمل لايك على بوستك', '/posts/7', 'like', $actor->id));
+        }
+
+        $res = $this->getJson('/api/v1/notifications', $this->bearer($me))->assertOk();
+        $res->assertJsonCount(1, 'data');
+        $res->assertJsonPath('data.0.others', 2);
+    }
+
+    public function test_the_web_bell_shows_how_many_others(): void
+    {
+        $me = User::factory()->create();
+        foreach (range(1, 3) as $i) {
+            $actor = User::factory()->create(['name' => 'شخص '.$i]);
+            $me->notify(new SocialActivity('شخص '.$i.' عمل لايك على بوستك', '/posts/7', 'like', $actor->id));
+        }
+
+        $this->actingAs($me)->get('/notifications')
+            ->assertOk()
+            ->assertSee('و 2 كمان', false);
+    }
 }
