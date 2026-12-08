@@ -86,6 +86,19 @@ class Reactions {
   }
 }
 
+/// Someone who opened my profile, and when they last did.
+class Visitor {
+  Visitor({required this.user, this.seenOn});
+
+  final Author user;
+  final DateTime? seenOn;
+
+  factory Visitor.fromJson(Map<String, dynamic> j) => Visitor(
+    user: Author.fromJson(Map<String, dynamic>.from(j['user'] as Map)),
+    seenOn: _date(j['seen_on']),
+  );
+}
+
 /// One answer on a post's poll.
 class PollOption {
   PollOption({

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateProfileRequest;
+use App\Models\ProfileView;
 use App\Models\User;
 use App\Data\UpdateProfileData;
 use App\Services\ProfileService;
@@ -26,11 +27,28 @@ class ProfileController extends Controller
         $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
             ->orderByRaw('pinned_at is null')->orderByDesc('pinned_at')->latest()->paginate(10);
 
+        // Someone opened my profile: I get to see that they came by.
+        if ($me && $me->id !== $user->id) {
+            ProfileView::record($me, $user);
+        }
+
         return view('profile.show', [
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),
             'posts' => $posts,
             'highlights' => $user->highlights()->with('stories')->get(),
             'mutual' => $me ? $user->mutualFollowersCount($me) : 0,
+            'visitorCount' => $me && $me->id === $user->id ? ProfileView::countFor($user) : 0,
+        ]);
+    }
+
+    /** Who came by my profile. Only I can see my own visitors. */
+    public function visitors(Request $request, User $user): View
+    {
+        abort_unless($request->user()->id === $user->id, 403);
+
+        return view('profile.visitors', [
+            'profileUser' => $user,
+            'visits' => ProfileView::recentFor($user),
         ]);
     }
 

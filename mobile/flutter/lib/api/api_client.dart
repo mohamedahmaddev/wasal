@@ -499,6 +499,15 @@ class ApiClient {
         .toList();
   }
 
+  /// Who came by my profile, newest visit first.
+  Future<List<Visitor>> visitors() async {
+    final body = Map<String, dynamic>.from(await _get('/visitors') as Map);
+    return (body['data'] as List? ?? const [])
+        .whereType<Map>()
+        .map((row) => Visitor.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
   /// Pick an answer on a post's poll; the server sends the fresh counts back.
   Future<PostPoll?> votePoll(int postId, int optionId) async {
     final body = Map<String, dynamic>.from(

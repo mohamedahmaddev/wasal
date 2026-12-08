@@ -207,6 +207,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove')->middleware('throttle:20,1');
     Route::delete('profile/cover', [ProfileController::class, 'removeCover'])->name('profile.cover.remove')->middleware('throttle:20,1');
     Route::get('qr/@{user:username}', [\App\Http\Controllers\ProfileQrController::class, 'show'])->name('profile.qr')->middleware('throttle:60,1');
+    Route::get('@{user:username}/visitors', [ProfileController::class, 'visitors'])->name('profile.visitors');
     Route::get('@{user:username}/followers', [ProfileController::class, 'followers'])->name('profile.followers');
     Route::get('@{user:username}/following', [ProfileController::class, 'following'])->name('profile.following');
 });

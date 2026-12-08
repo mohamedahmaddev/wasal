@@ -93,6 +93,13 @@
                 <a href="{{ route('profile.followers', $profileUser) }}" class="glass glass-hover py-3" style="border-radius:20px"><div class="font-bold text-xl">{{ $profileUser->followers_count }}</div><div class="muted text-xs flex items-center justify-center gap-1"><x-icon name="users" :size="14"/>{{ __('متابِع') }}</div></a>
                 <a href="{{ route('profile.following', $profileUser) }}" class="glass glass-hover py-3" style="border-radius:20px"><div class="font-bold text-xl">{{ $profileUser->following_count }}</div><div class="muted text-xs flex items-center justify-center gap-1"><x-icon name="user" :size="14"/>{{ __('بيتابع') }}</div></a>
             </div>
+
+            @if(auth()->id() === $profileUser->id)
+                <a href="{{ route('profile.visitors', $profileUser) }}" class="glass glass-hover mt-3 p-3 flex items-center justify-between" style="border-radius:20px">
+                    <span class="flex items-center gap-2 text-sm font-semibold"><x-icon name="users" :size="18"/>{{ __('مين زار بروفايلك') }}</span>
+                    <span class="flex items-center gap-2"><span class="tag">{{ $visitorCount }}</span><x-icon name="chev-l" :size="16"/></span>
+                </a>
+            @endif
         </div>
     </div>
 

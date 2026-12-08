@@ -736,5 +736,9 @@
     "ينقضي :time": "Ends :time",
     "تقدر تغيّر صوتك": "You can change your vote",
     "استطلاع": "Poll",
-    "مفيش أصوات|صوت واحد|صوتين|:count أصوات|:count صوت|:count صوت": "no votes|:count vote|:count votes"
+    "مفيش أصوات|صوت واحد|صوتين|:count أصوات|:count صوت|:count صوت": "no votes|:count vote|:count votes",
+    "مين زار بروفايلك": "Who visited your profile",
+    "آخر زيارة :time": "Last visit :time",
+    "لسه محدش زار بروفايلك.": "Nobody has visited your profile yet.",
+    "أول ما حد يفتح بروفايلك هتشوفه هنا.": "As soon as someone opens your profile, you will see them here."
 }

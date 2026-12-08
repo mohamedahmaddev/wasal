@@ -22,6 +22,20 @@ class UserController extends Controller
         return new UserResource($user);
     }
 
+    /** Who came by my profile, newest visit first. */
+    public function visitors(Request $request): JsonResponse
+    {
+        return response()->json([
+            'data' => \App\Models\ProfileView::recentFor($request->user())
+                ->map(fn (\App\Models\ProfileView $visit) => [
+                    'user' => new UserResource($visit->viewer),
+                    'seen_on' => $visit->viewed_on?->toDateString(),
+                ])
+                ->values(),
+            'count' => \App\Models\ProfileView::countFor($request->user()),
+        ]);
+    }
+
     /** People the app can suggest to an account that follows nobody yet. */
     public function suggested(Request $request): AnonymousResourceCollection
     {

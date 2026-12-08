@@ -11,6 +11,7 @@ import '../widgets/post_menu.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
 import 'connections_screen.dart';
+import 'visitors_screen.dart';
 import 'settings_screen.dart';
 import 'feed_screen.dart';
 import 'highlights_screen.dart';
@@ -420,6 +421,49 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 14),
+                      if (profile.isMe)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Material(
+                            color: scheme.onSurface.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(16),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const VisitorsScreen(),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.visibility_outlined,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        t('profileVisitors'),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.chevron_left_rounded,
+                                      size: 18,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       if (profile.isMe)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
