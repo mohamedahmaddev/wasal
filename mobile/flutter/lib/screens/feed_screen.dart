@@ -244,6 +244,8 @@ class _FeedScreenState extends State<FeedScreen> {
     final t = T(state.lang);
     final controller = TextEditingController();
     final finder = MentionFinder(state.api);
+    final pollAnswers = List.generate(4, (_) => TextEditingController());
+    var showPoll = false;
     String? imagePath;
 
     // The unsent post follows him between the website and the app.
@@ -274,6 +276,10 @@ class _FeedScreenState extends State<FeedScreen> {
             Future<void> publish() async {
               final body = controller.text.trim();
               final path = imagePath;
+              final answers = pollAnswers
+                  .map((field) => field.text.trim())
+                  .where((answer) => answer.isNotEmpty)
+                  .toList();
               if (body.isEmpty && path == null) return;
               // Publishing runs in the background: he keeps scrolling and the
               // post appears when the upload lands.
@@ -284,7 +290,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 label: '${t('newPost')} · ${t('uploading')}',
                 run: () async {
                   final post = path == null
-                      ? await state.api.createPost(body)
+                      ? await state.api.createPost(body, pollOptions: answers)
                       : await state.api.createPostWithImage(body, path);
                   _listKey.currentState?.prepend(post);
                   if (mounted) setState(() => _stepsVersion++);
@@ -371,6 +377,32 @@ class _FeedScreenState extends State<FeedScreen> {
                       label: Text(t('addPhoto')),
                     ),
                   ),
+                  if (!showPoll)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () => setSheetState(() => showPoll = true),
+                        icon: const Icon(Icons.bar_chart_rounded),
+                        label: Text(t('addPoll')),
+                      ),
+                    ),
+                  if (showPoll)
+                    Column(
+                      children: [
+                        for (var i = 0; i < pollAnswers.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: TextField(
+                              controller: pollAnswers[i],
+                              maxLength: 80,
+                              decoration: InputDecoration(
+                                hintText: '${t('pollAnswer')} ${i + 1}',
+                                counterText: '',
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     onPressed: publish,
@@ -386,6 +418,9 @@ class _FeedScreenState extends State<FeedScreen> {
     );
     controller.dispose();
     finder.dispose();
+    for (final field in pollAnswers) {
+      field.dispose();
+    }
   }
 
   @override

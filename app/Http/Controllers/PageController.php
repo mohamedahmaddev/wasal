@@ -117,6 +117,9 @@ class PageController extends Controller
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'poll_options' => ['nullable', 'array', 'max:4'],
+            'poll_options.*' => ['nullable', 'string', 'max:80'],
+            'poll_ends_at' => ['nullable', 'date', 'after:now'],
         ]);
 
         $post = Post::create([
@@ -125,6 +128,8 @@ class PageController extends Controller
             'body' => $data['body'],
             'image' => $media->store($request->file('image'), 'posts'),
         ]);
+
+        \App\Models\PostPoll::attach($post, $data['poll_options'] ?? [], $data['poll_ends_at'] ?? null);
 
         // People follow a page to hear from it, so a new post rings their bell
         // once. The owner already knows: they wrote it.

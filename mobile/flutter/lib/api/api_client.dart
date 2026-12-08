@@ -309,8 +309,20 @@ class ApiClient {
     return Post.fromJson(Map<String, dynamic>.from(res['data'] as Map));
   }
 
-  Future<Post> createPost(String body) async =>
-      Post.fromJson(Map<String, dynamic>.from((await _post('/posts', body: {'body': body}) as Map)['data'] as Map));
+  Future<Post> createPost(
+    String body, {
+    List<String> pollOptions = const [],
+  }) async => Post.fromJson(
+    Map<String, dynamic>.from(
+      (await _post(
+        '/posts',
+        body: {
+          'body': body,
+          if (pollOptions.length >= 2) 'poll_options': pollOptions,
+        },
+      ) as Map)['data'] as Map,
+    ),
+  );
 
   Future<({bool liked, int count})> like(int id) async {
     final body = Map<String, dynamic>.from(await _post('/posts/$id/like') as Map);

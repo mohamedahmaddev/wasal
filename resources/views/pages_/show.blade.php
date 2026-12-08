@@ -46,6 +46,7 @@
                         <label class="ib cursor-pointer" title="{{ __('صورة') }}"><x-icon name="image" :size="20"/>
                             <input type="file" name="image" accept="image/*" class="hidden">
                         </label>
+                        @include('partials.poll-composer')
                         <button class="btn" style="padding:.55rem 1.2rem"><x-icon name="send" :size="16"/>{{ __('انشر') }}</button>
                     </div>
                 </div>

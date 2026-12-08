@@ -187,14 +187,19 @@ class GroupController extends Controller
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'poll_options' => ['nullable', 'array', 'max:4'],
+            'poll_options.*' => ['nullable', 'string', 'max:80'],
+            'poll_ends_at' => ['nullable', 'date', 'after:now'],
         ]);
 
-        Post::create([
+        $post = Post::create([
             'user_id' => $request->user()->id,
             'group_id' => $group->id,
             'body' => $data['body'],
             'image' => $media->store($request->file('image'), 'posts'),
         ]);
+
+        \App\Models\PostPoll::attach($post, $data['poll_options'] ?? [], $data['poll_ends_at'] ?? null);
 
         return back()->with('status', __('البوست اتنشر في الجروب ✅'));
     }

@@ -7,6 +7,7 @@ use App\Events\FeedPostCreated;
 use App\Events\PostEngagement;
 use App\Events\PostReposted;
 use App\Models\Post;
+use App\Models\PostPoll;
 use App\Models\User;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use Illuminate\Support\Facades\Cache;
@@ -25,14 +26,7 @@ class PostService
             'image' => $this->media->store($data->image, 'posts'),
         ]);
 
-        // Two answers or more make a poll; one answer is just text.
-        if (count($data->pollOptions) >= 2) {
-            $poll = $post->poll()->create(['ends_at' => $data->pollEndsAt]);
-
-            foreach ($data->pollOptions as $position => $label) {
-                $poll->options()->create(['label' => $label, 'position' => $position]);
-            }
-        }
+        PostPoll::attach($post, $data->pollOptions, $data->pollEndsAt);
 
         $this->posts->syncHashtags($post, Post::extractHashtags($data->body));
         Cache::forget('trending_ids');

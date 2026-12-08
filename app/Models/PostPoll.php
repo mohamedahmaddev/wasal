@@ -30,6 +30,33 @@ class PostPoll extends Model
         return $this->hasMany(PostPollVote::class);
     }
 
+    /**
+     * Put a poll on a fresh post: two answers or more, up to four, blanks dropped.
+     *
+     * @param  array<int, string>  $options
+     */
+    public static function attach(Post $post, array $options, ?string $endsAt = null): ?self
+    {
+        $answers = collect($options)
+            ->map(fn ($label) => trim((string) $label))
+            ->filter(fn (string $label) => $label !== '')
+            ->take(4)
+            ->values()
+            ->all();
+
+        if (count($answers) < 2) {
+            return null;
+        }
+
+        $poll = $post->poll()->create(['ends_at' => $endsAt]);
+
+        foreach ($answers as $position => $label) {
+            $poll->options()->create(['label' => $label, 'position' => $position]);
+        }
+
+        return $poll;
+    }
+
     public function isClosed(): bool
     {
         return $this->ends_at !== null && $this->ends_at->isPast();

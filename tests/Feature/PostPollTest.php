@@ -122,4 +122,47 @@ class PostPollTest extends TestCase
             ->assertJsonPath('data.my_option', $option->id)
             ->assertJsonPath('data.options.0.percent', 100);
     }
+
+    public function test_a_group_post_can_ask_a_question(): void
+    {
+        $owner = User::factory()->create(['username' => 'poll_group_owner']);
+        $group = \App\Models\Group::create([
+            'name' => 'استطلاعات',
+            'slug' => 'poll-group',
+            'privacy' => 'public',
+            'owner_id' => $owner->id,
+        ]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($owner)
+            ->post(route('groups.posts.store', $group), [
+                'body' => 'إيه أحسن وقت؟',
+                'poll_options' => ['الصبح', 'بالليل'],
+            ])
+            ->assertRedirect();
+
+        $post = Post::latest('id')->firstOrFail();
+        $this->assertSame(['الصبح', 'بالليل'], $post->poll->options->pluck('label')->all());
+    }
+
+    public function test_a_page_post_can_ask_a_question(): void
+    {
+        $owner = User::factory()->create(['username' => 'poll_page_owner']);
+        $page = \App\Models\Page::create([
+            'name' => 'وصال نيوز',
+            'slug' => 'poll-page',
+            'category' => 'general',
+            'owner_id' => $owner->id,
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('pages.posts.store', $page), [
+                'body' => 'ننشر إيه بكرة؟',
+                'poll_options' => ['خبر', 'فيديو', ''],
+            ])
+            ->assertRedirect();
+
+        $post = Post::latest('id')->firstOrFail();
+        $this->assertSame(['خبر', 'فيديو'], $post->poll->options->pluck('label')->all());
+    }
 }

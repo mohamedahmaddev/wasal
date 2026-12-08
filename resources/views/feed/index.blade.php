@@ -16,17 +16,7 @@
                     <label class="ib cursor-pointer" title="{{ __('صورة') }}" id="imglabel"><x-icon name="image" :size="20"/>
                         <input type="file" name="image" accept="image/*" class="hidden" onchange="document.getElementById('imglabel').classList.add('grad')">
                     </label>
-                    <details id="pollbox">
-                        <summary class="ib cursor-pointer" style="width:auto;padding:0 10px;gap:6px" title="{{ __('استطلاع') }}"><x-icon name="chart" :size="18"/><span class="text-xs">{{ __('استطلاع') }}</span></summary>
-                        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-                            @for($option = 1; $option <= 4; $option++)
-                                <input type="text" name="poll_options[]" maxlength="80" placeholder="{{ $option <= 2 ? __('اختيار :n (مطلوب)', ['n' => $option]) : __('اختيار :n (اختياري)', ['n' => $option]) }}" style="border-radius:14px">
-                            @endfor
-                            <label class="text-xs muted" style="display:flex;align-items:center;gap:8px">{{ __('الاستطلاع ينتهي') }}
-                                <input type="datetime-local" name="poll_ends_at" style="border-radius:12px">
-                            </label>
-                        </div>
-                    </details>
+                    @include('partials.poll-composer')
                     <button class="btn" style="padding:.6rem 1.3rem"><x-icon name="send" :size="18"/>{{ __('انشر') }}</button>
                 </div>
             </div>
