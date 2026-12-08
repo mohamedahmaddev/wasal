@@ -67,6 +67,21 @@ class _DemoApi extends ApiClient {
   Future<PostPage> feed({String sort = 'top', int page = 1, bool fromCacheOnly = false}) async => PostPage(
         posts: [
           Post(
+            id: 4,
+            body: 'اقتباس من التطبيق: الكلام ده فوق البوست الأصلي.',
+            author: _me,
+            reposts: 2,
+            repostedByMe: true,
+            repostOf: Post(
+              id: 3,
+              body: 'فكرة حلوة إن الواجهة عربية RTL من الأول، والإنجليزي اختياري.',
+              author: _ali,
+              likes: 5,
+              createdAt: DateTime.now().subtract(const Duration(hours: 7)),
+            ),
+            createdAt: DateTime.now().subtract(const Duration(minutes: 1)),
+          ),
+          Post(
             id: 1,
             body: 'أول بوست من تطبيق وصل الجديد. التطبيق بقى Flutter وبيشتغل على نفس الـ API.',
             author: _me,

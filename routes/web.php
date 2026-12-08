@@ -37,9 +37,9 @@ use Illuminate\Support\Facades\Route;
 // hundred megabytes per install used up the free bandwidth and took the whole
 // workspace down, so the site only points at it now.
 $apk = [
-    'url' => 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261209b/wasal-flutter.apk',
-    'bytes' => 103746581,
-    'at' => 1796771640,
+    'url' => 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261209c/wasal-flutter.apk',
+    'bytes' => 103762965,
+    'at' => 1796773320,
 ];
 
 Route::get('mobile', fn () => view('app.index', [

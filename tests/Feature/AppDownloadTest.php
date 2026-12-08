@@ -14,7 +14,7 @@ class AppDownloadTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const RELEASE = 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261209b/wasal-flutter.apk';
+    private const RELEASE = 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261209c/wasal-flutter.apk';
 
     public function test_a_visitor_can_open_the_app_page_and_get_the_file(): void
     {
