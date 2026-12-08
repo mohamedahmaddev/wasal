@@ -67,7 +67,17 @@ class _AlertsScreenState extends State<AlertsScreen> {
       await state.api.readAlerts();
       if (!mounted) return;
       setState(() {
-        _items = (_items ?? []).map((a) => AppAlert(id: a.id, message: a.message, url: a.url, read: true, createdAt: a.createdAt)).toList();
+        _items = (_items ?? [])
+            .map(
+              (a) => AppAlert(
+                id: a.id,
+                message: a.message,
+                url: a.url,
+                read: true,
+                createdAt: a.createdAt,
+              ),
+            )
+            .toList();
       });
       await state.refreshCounts();
     } catch (e) {
@@ -83,12 +93,21 @@ class _AlertsScreenState extends State<AlertsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            EmptyState(icon: Icons.notifications_none_rounded, text: t('noAlerts')),
+            EmptyState(
+              icon: Icons.notifications_none_rounded,
+              text: t('noAlerts'),
+            ),
             const SizedBox(height: 6),
-            Text(t('followFromPeople'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              t('followFromPeople'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 14),
             FilledButton.icon(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const PeopleScreen())),
               icon: const Icon(Icons.people_outline_rounded),
               label: Text(t('findPeople')),
             ),
@@ -106,8 +125,16 @@ class _AlertsScreenState extends State<AlertsScreen> {
       appBar: AppBar(
         title: Text(t('alerts')),
         actions: [
-          IconButton(onPressed: _markAll, icon: const Icon(Icons.done_all_rounded), tooltip: t('markAllRead')),
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: t('retry')),
+          IconButton(
+            onPressed: _markAll,
+            icon: const Icon(Icons.done_all_rounded),
+            tooltip: t('markAllRead'),
+          ),
+          IconButton(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: t('retry'),
+          ),
         ],
       ),
       body: Column(
@@ -115,77 +142,123 @@ class _AlertsScreenState extends State<AlertsScreen> {
           _filters(t),
           Expanded(
             child: _error != null
-          ? ErrorState(message: _error!, onRetry: _load)
-          : _items == null
-              ? const Center(child: CircularProgressIndicator())
-              : _items!.isEmpty
-                  ? _emptyAlerts(t)
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 112),
-                        itemCount: _items!.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (context, i) {
-                          final a = _items![i];
-                          final scheme = Theme.of(context).colorScheme;
-                          return GlassCard(
-                            radius: 22,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    gradient: a.read ? null : WasalGradients.brand,
-                                    color: a.read ? scheme.onSurface.withValues(alpha: 0.07) : null,
-                                  ),
-                                  child: Icon(
-                                    a.read ? Icons.notifications_none_rounded : Icons.notifications_active_rounded,
-                                    size: 20,
-                                    color: a.read ? scheme.onSurface.withValues(alpha: 0.55) : scheme.onSurface,
-                                  ),
+                ? ErrorState(message: _error!, onRetry: _load)
+                : _items == null
+                ? const Center(child: CircularProgressIndicator())
+                : _items!.isEmpty
+                ? _emptyAlerts(t)
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(14, 6, 14, 112),
+                      itemCount: _items!.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, i) {
+                        final a = _items![i];
+                        final scheme = Theme.of(context).colorScheme;
+                        return GlassCard(
+                          radius: 22,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                clipBehavior: Clip.antiAlias,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  gradient: a.read
+                                      ? null
+                                      : WasalGradients.brand,
+                                  color: a.read
+                                      ? scheme.onSurface.withValues(alpha: 0.07)
+                                      : null,
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        a.message,
-                                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                              fontWeight: a.read ? FontWeight.w400 : FontWeight.w600,
-                                            ),
+                                // The face of whoever did it, so the bell reads
+                                // at a glance; the bell icon stays as a fallback.
+                                child: (a.actor?.avatar ?? '').isNotEmpty
+                                    ? Image.network(
+                                        a.actor!.avatar!,
+                                        fit: BoxFit.cover,
+                                        width: 40,
+                                        height: 40,
+                                        errorBuilder: (_, __, ___) => Icon(
+                                          a.read
+                                              ? Icons.notifications_none_rounded
+                                              : Icons
+                                                    .notifications_active_rounded,
+                                          size: 20,
+                                          color: a.read
+                                              ? scheme.onSurface.withValues(
+                                                  alpha: 0.55,
+                                                )
+                                              : scheme.onSurface,
+                                        ),
+                                      )
+                                    : Icon(
+                                        a.read
+                                            ? Icons.notifications_none_rounded
+                                            : Icons
+                                                  .notifications_active_rounded,
+                                        size: 20,
+                                        color: a.read
+                                            ? scheme.onSurface.withValues(
+                                                alpha: 0.55,
+                                              )
+                                            : scheme.onSurface,
                                       ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        timeAgo(t, a.createdAt),
-                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                              color: scheme.onSurface.withValues(alpha: 0.5),
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (!a.read)
-                                  Container(
-                                    margin: const EdgeInsets.only(top: 6),
-                                    width: 8,
-                                    height: 8,
-                                    decoration: const BoxDecoration(
-                                      gradient: WasalGradients.brand,
-                                      shape: BoxShape.circle,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      a.message,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            fontWeight: a.read
+                                                ? FontWeight.w400
+                                                : FontWeight.w600,
+                                          ),
                                     ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      timeAgo(t, a.createdAt),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurface.withValues(
+                                              alpha: 0.5,
+                                            ),
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (!a.read)
+                                Container(
+                                  margin: const EdgeInsets.only(top: 6),
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    gradient: WasalGradients.brand,
+                                    shape: BoxShape.circle,
                                   ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
+                  ),
           ),
         ],
       ),
@@ -205,26 +278,32 @@ class _AlertsScreenState extends State<AlertsScreen> {
       ('follow', 'notifFollows'),
     ];
 
-    Widget chip({required bool on, required String label, required VoidCallback onTap}) => GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: on ? WasalGradients.brand : null,
-              border: Border.all(color: scheme.onSurface.withValues(alpha: on ? 0 : 0.14)),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                color: on ? Colors.white : scheme.onSurface.withValues(alpha: 0.75),
-              ),
-            ),
+    Widget chip({
+      required bool on,
+      required String label,
+      required VoidCallback onTap,
+    }) => GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: on ? WasalGradients.brand : null,
+          border: Border.all(
+            color: scheme.onSurface.withValues(alpha: on ? 0 : 0.14),
           ),
-        );
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+            color: on ? Colors.white : scheme.onSurface.withValues(alpha: 0.75),
+          ),
+        ),
+      ),
+    );
 
     return SizedBox(
       height: 48,

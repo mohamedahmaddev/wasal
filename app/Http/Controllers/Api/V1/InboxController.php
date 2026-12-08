@@ -77,15 +77,30 @@ class InboxController extends Controller
 
         $p = $query->paginate(20);
 
+        // The bell says who did it, so each row carries the person's face.
+        $actors = \App\Models\User::whereIn('id', $p->getCollection()
+            ->map(fn ($n) => $n->data['actor_id'] ?? null)
+            ->filter()->unique()->values()->all())->get()->keyBy('id');
+
         return response()->json([
-            'data' => $p->getCollection()->map(fn ($n) => [
+            'data' => $p->getCollection()->map(function ($n) use ($actors) {
+                $actor = $actors->get($n->data['actor_id'] ?? 0);
+
+                return [
                 'id' => $n->id,
                 'message' => $n->data['message'] ?? '',
                 'url' => $n->data['url'] ?? null,
                 'kind' => $n->data['kind'] ?? null,
                 'read' => $n->read_at !== null,
                 'created_at' => $n->created_at?->toIso8601String(),
-            ])->values(),
+                'actor' => $actor === null ? null : [
+                    'id' => $actor->id,
+                    'name' => $actor->name,
+                    'username' => $actor->username,
+                    'avatar' => \App\Services\MediaService::signedUrlFor($actor->avatar),
+                ],
+                ];
+            })->values(),
             'page' => $p->currentPage(),
             'has_more' => $p->hasMorePages(),
         ]);

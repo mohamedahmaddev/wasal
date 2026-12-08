@@ -25,8 +25,16 @@ class NotificationController extends Controller
             $query->whereNull('read_at');
         }
 
+        $page = $query->paginate(20)->withQueryString();
+
+        // The bell shows the face of whoever did it, so load the actors once.
+        $actors = \App\Models\User::whereIn('id', collect($page->items())
+            ->map(fn ($n) => $n->data['actor_id'] ?? null)
+            ->filter()->unique()->values()->all())->get()->keyBy('id');
+
         return view('notifications.index', [
-            'notifications' => $query->paginate(20)->withQueryString(),
+            'notifications' => $page,
+            'actors' => $actors,
             'kind' => $kind,
             'unread' => $unread,
         ]);

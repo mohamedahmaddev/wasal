@@ -43,7 +43,13 @@
 
     @forelse($notifications as $notification)
         <a href="{{ route('notifications.open', $notification->id) }}" class="block glass glass-hover p-4 {{ $notification->read_at ? 'opacity-60' : '' }}" style="{{ $notification->read_at ? '' : 'border-inline-start:4px solid var(--acc)' }}">
-            <div style="color:var(--text)">{{ $notification->data['message'] ?? '' }}</div>
+            @php $actor = isset($notification->data['actor_id']) ? ($actors[$notification->data['actor_id']] ?? null) : null; @endphp
+            <div class="flex items-center gap-3">
+                @if($actor)
+                    <img src="{{ $actor->avatarUrl() }}" alt="" class="w-9 h-9 rounded-full object-cover" style="flex:0 0 auto">
+                @endif
+                <div style="color:var(--text)">{{ $notification->data['message'] ?? '' }}</div>
+            </div>
             <div class="text-xs muted mt-1">{{ $notification->created_at->diffForHumans() }}</div>
         </a>
     @empty
