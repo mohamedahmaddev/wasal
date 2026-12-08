@@ -84,6 +84,7 @@ Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('eve
 // The calendar file is public for a public event: a phone asks for it without a session.
 Route::get('events/{event}/calendar.ics', [EventController::class, 'calendar'])->whereNumber('event')->name('events.calendar')->middleware('throttle:60,1');
 Route::view('privacy', 'text.privacy')->name('privacy');
+Route::view('delete-account', 'text.delete-account')->name('account.deletion');
 Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
 
 // Google sends the consent screen back here. The URL is signed, so the only

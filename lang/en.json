@@ -855,5 +855,22 @@
     "متأكد؟ الحساب هيتقفل ومش هترجع تاني.": "Are you sure? The account closes and you cannot come back.",
     "اكتب كلمة «حذف» للتأكيد": "Type «حذف» to confirm",
     "احذف حسابي": "Delete my account",
-    "حمّل بياناتي": "Download my data"
+    "حمّل بياناتي": "Download my data",
+    "تقدر تقفل حسابك على وصال في أي وقت، من غير ما تكلّم حد. الحساب بيتقفل على طول، ومفيش رجوع بعد كده.": "You can close your Wasal account at any time, without asking anyone. It closes immediately and there is no undo.",
+    "من التطبيق": "From the app",
+    "١. افتح التطبيق وادخل على «الإعدادات».": "1. Open the app and go to Settings.",
+    "٢. انزل لآخر الصفحة واضغط «حذف الحساب».": "2. Scroll to the bottom and tap Delete account.",
+    "٣. اكتب الباسورد، واكتب كلمة «حذف» في خانة التأكيد.": "3. Enter your password, then type «حذف» in the confirmation box.",
+    "٤. اضغط «احذف حسابي»، وهتخرج من الحساب على طول.": "4. Tap Delete my account, and you are signed out at once.",
+    "من الموقع": "From the website",
+    "نفس الخطوات: الإعدادات ← آخر الصفحة ← «حذف الحساب».": "The same steps: Settings, bottom of the page, Delete account.",
+    "اللي بيتشال": "What is deleted",
+    "حسابك نفسه: الاسم واسم المستخدم والإيميل والصورة والبروفايل.": "Your account itself: name, username, email, photo and profile.",
+    "منشوراتك وتعليقاتك وستوريك وصورهم.": "Your posts, comments and stories, and their photos.",
+    "المحفوظات والمسودات والمتابعات والحظر، وتسجيل الدخول على كل الأجهزة.": "Saved posts, drafts, follows, blocks, and your sign-in on every device.",
+    "اللي بيفضل": "What stays",
+    "الرسايل اللي بعتها بتفضل في محادثة الطرف التاني، لأنها جزء من محادثته هو كمان، لكن بتظهر باسم «حساب محذوف» من غير اسمك ولا صورتك. مفيش حد يقدر يدخل حسابك بعد كده، والإيميل بتاعك بيرجع فاضي فتسجّل بيه من جديد لو حبيت.": "The messages you sent stay in the other person's conversation, because they are part of it too, but they show as «حساب محذوف», without your name or photo. Nobody can sign in to the account afterwards, and your email is freed so you can register with it again if you want.",
+    "لو مش قادر تدخل حسابك": "If you cannot sign in",
+    "ابعت من الإيميل اللي سجّلت بيه على support@wasal.app وقول إنك عايز تقفل الحساب، وهنعمله من عندنا بعد ما نتأكد إنه حسابك.": "Write from the email you signed up with to support@wasal.app and say you want the account closed. We will do it for you once we are sure the account is yours.",
+    "بياناتك قبل الحذف: تقدر تنزّل نسخة منها من «بياناتي» في الإعدادات.": "Before you delete: you can download a copy of your data from «بياناتي» in settings."
 }
