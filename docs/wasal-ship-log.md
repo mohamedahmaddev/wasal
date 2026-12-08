@@ -524,3 +524,8 @@
 - الفلتر معمول كـ global scope على موديل البوست، فالبوست المؤرشف مش بيظهر في أي قايمة ولا في صفحته نفسها (حتى لصاحبه)، ومافيش قايمة واحدة نسيت نفلترها. الاستثناءات اللي بتشوفه: شاشة الأرشيف نفسها، ونسخة بياناتك (`AccountExport`)، وحذف الحساب (`AccountEraser`) — عشان البيانات تفضل كاملة والحذف يمسح كل حاجة.
 - مش بيتأرشف غير بوستك الأصلي: الريبوست وبوستات الجروبات والصفحات لأ.
 - الملفات: migration `2026_12_09_020000_add_archived_at_to_posts_table`، `app/Models/Post.php` (scope + `withArchived`)، `PostController@archive/archiveDestroy` + راوتس `posts.archive` و`posts.archive.delete` و`GET /archive`، الـ API `POST /api/v1/posts/{post}/archive` و`GET /api/v1/posts/archive`، والتطبيق `post_archive_screen.dart` + عنصر «أرشفة البوست» في قايمة البوست + صف «الأرشيف» في الإعدادات. اختبارات: tests/Feature/PostArchiveTest.php (٥).
+
+## نسخة التطبيق (app-signed-20261209b)
+- فيها كل حاجة: أرشفة البوست، والكلمات المخفية، و«بياناتي»، وتحويل الصور، وأرشيف الستوري، وحذف الحساب. مبنية من الكوميت 859eba9 وموقّعة بنفس المفتاح.
+- لينك التحميل: release app-signed-20261209b، الحجم ١٠٣٬٧٤٦٬٥٨١ بايت، والـ sha256 9674a27f6e348045c53723aa70e38394f21206b3f8c4ad2903c1c2beb5692923 (اتطابق مع digest اللي GitHub رجّعه).
+- نسخة app-signed-20261209a اتخطّت.
