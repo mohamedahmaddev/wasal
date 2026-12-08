@@ -59,4 +59,10 @@ class EventCountdownTest extends TestCase
             ->assertSee('مناسبة قريبة')
             ->assertSee($event->startsIn());
     }
+
+    public function test_the_whole_site_counts_time_on_the_clock_its_people_use(): void
+    {
+        $this->assertSame('Africa/Cairo', config('app.timezone'));
+        $this->assertSame('Africa/Cairo', now()->timezoneName);
+    }
 }
