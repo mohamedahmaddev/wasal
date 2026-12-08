@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\ApiToken;
 use App\Models\User;
 use App\Services\AccountEraser;
+use App\Services\AccountExport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -185,5 +186,11 @@ class AuthController extends Controller
         $eraser->erase($request->user());
 
         return response()->json(['message' => __('حسابك اتقفل، وكل حاجة كانت باسمك اتمسحت.')]);
+    }
+
+    /** Everything we hold about me, for the app to save or share. */
+    public function exportData(Request $request, AccountExport $export): JsonResponse
+    {
+        return response()->json(['data' => $export->for($request->user())]);
     }
 }

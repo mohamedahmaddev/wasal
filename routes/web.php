@@ -107,6 +107,7 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password')->middleware('throttle:5,1');
     Route::post('settings/logout-all', [SettingsController::class, 'logoutEverywhere'])->name('settings.logoutAll');
     Route::post('settings/delete-account', [SettingsController::class, 'destroyAccount'])->name('settings.deleteAccount')->middleware('throttle:3,1');
+    Route::get('settings/export', [SettingsController::class, 'exportData'])->name('settings.export')->middleware('throttle:3,1');
     Route::post('settings/close-friends/{user}', [SettingsController::class, 'toggleCloseFriend'])->name('settings.close')->middleware('throttle:60,1');
     Route::post('settings/story-hidden/{user}', [SettingsController::class, 'toggleStoryHidden'])->name('settings.hidden')->middleware('throttle:60,1');
     Route::post('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications')->middleware('throttle:30,1');

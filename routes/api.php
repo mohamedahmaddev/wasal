@@ -62,6 +62,7 @@ Route::prefix('v1')->group(function () {
         Route::get('search', [ContentController::class, 'search']);
         Route::post('me/update', [ContentController::class, 'updateMe'])->middleware('throttle:20,1');
         Route::delete('me', [AuthController::class, 'destroyAccount'])->middleware('throttle:5,1');
+        Route::get('me/export', [AuthController::class, 'exportData'])->middleware('throttle:3,1');
         Route::get('me/first-steps', [ContentController::class, 'firstSteps']);
         Route::get('me/notification-prefs', [ContentController::class, 'notificationPrefs']);
         Route::put('me/notification-prefs', [ContentController::class, 'setNotificationPrefs'])->middleware('throttle:30,1');

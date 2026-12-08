@@ -175,6 +175,12 @@ class ApiClient {
     return decoded;
   }
 
+  /// Everything the site holds about me, for the phone to save or share.
+  Future<Map<String, dynamic>> exportData() async {
+    final body = Map<String, dynamic>.from(await _get('/me/export') as Map);
+    return Map<String, dynamic>.from(body['data'] as Map);
+  }
+
   /// Closing the account for good. The password is asked for again, so a phone
   /// left unlocked cannot wipe someone's account.
   Future<void> deleteAccount(String password) async {

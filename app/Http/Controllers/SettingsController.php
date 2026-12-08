@@ -86,6 +86,17 @@ class SettingsController extends Controller
         return view('settings.index', compact('blocked', 'followers', 'closeIds', 'hiddenIds'));
     }
 
+    /** Everything we hold about me, as a file I can keep. */
+    public function exportData(Request $request, \App\Services\AccountExport $export): \Symfony\Component\HttpFoundation\Response
+    {
+        $me = $request->user();
+        $data = $export->for($me);
+
+        return response()->json($data, 200, [
+            'Content-Disposition' => 'attachment; filename="wasal-'.$me->username.'-'.now()->format('Y-m-d').'.json"',
+        ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    }
+
     /**
      * Closing the account for good. The password is asked for again, and the
      * word has to be typed out, because nothing here can be undone.

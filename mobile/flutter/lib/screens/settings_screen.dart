@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -245,6 +248,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// The phone is gone or someone else has the account: cut every device off.
+  /// Everything the site holds about me, as a file I can keep or send on.
+  Future<void> _exportData() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('myData')),
+        content: Text(t('myDataBody')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('download'))),
+        ],
+      ),
+    );
+    if (sure != true) return;
+
+    try {
+      final data = await state.api.exportData();
+      final name = state.me?.username ?? 'wasal';
+      final file = File('${Directory.systemTemp.path}/wasal-$name.json');
+      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(data));
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path, mimeType: 'application/json')],
+        text: t('myData'),
+      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   /// Closing the account: the person goes, the conversations stay.
   Future<void> _deleteAccount() async {
     final state = AppScope.of(context);
@@ -419,6 +455,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                 ),
                                 _row(
+                                  icon: Icons.download_rounded,
+                                  title: t('myData'),
+                                  onTap: _exportData,
+                                ),                                _row(
                                   icon: Icons.delete_forever_rounded,
                                   title: t('deleteAccount'),
                                   onTap: _deleteAccount,
