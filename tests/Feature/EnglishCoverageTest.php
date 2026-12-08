@@ -28,9 +28,18 @@ class EnglishCoverageTest extends TestCase
             'app/Listeners/SendSocialNotification.php',
         ];
 
-        foreach (['chat', 'profile', 'settings', 'groups', 'pages', 'people', 'auth', 'search', 'posts', 'stories', 'calls', 'saved', 'hashtags'] as $folder) {
+        foreach (['chat', 'profile', 'settings', 'groups', 'pages', 'people', 'auth', 'search', 'posts', 'stories', 'calls', 'saved', 'hashtags', 'admin', 'pages_', 'onboarding', 'app', 'partials'] as $folder) {
             foreach (glob(base_path('resources/views/'.$folder.'/*.blade.php')) ?: [] as $file) {
                 $views[] = 'resources/views/'.$folder.'/'.basename($file);
+            }
+        }
+
+        foreach (['app/Http/Controllers', 'app/Services', 'app/Listeners', 'app/Support', 'app/Models', 'app/Http/Requests'] as $folder) {
+            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path($folder)));
+            foreach ($iterator as $file) {
+                if ($file->isFile() && $file->getExtension() === 'php') {
+                    $views[] = str_replace(base_path().'/', '', $file->getPathname());
+                }
             }
         }
 
