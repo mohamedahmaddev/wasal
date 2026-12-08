@@ -29,6 +29,7 @@ class User extends Authenticatable
             'last_seen_at' => 'datetime',
             'onboarded_at' => 'datetime',
             'first_steps_hidden_at' => 'datetime',
+            'muted_notification_kinds' => 'array',
             'calls_seen_at' => 'datetime',
         ];
     }

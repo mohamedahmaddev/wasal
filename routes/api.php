@@ -59,6 +59,8 @@ Route::prefix('v1')->group(function () {
         Route::get('search', [ContentController::class, 'search']);
         Route::post('me/update', [ContentController::class, 'updateMe'])->middleware('throttle:20,1');
         Route::get('me/first-steps', [ContentController::class, 'firstSteps']);
+        Route::get('me/notification-prefs', [ContentController::class, 'notificationPrefs']);
+        Route::put('me/notification-prefs', [ContentController::class, 'setNotificationPrefs'])->middleware('throttle:30,1');
         Route::put('me/first-steps/hidden', [ContentController::class, 'setFirstStepsHidden'])->middleware('throttle:20,1');
         Route::put('posts/{post}', [ContentController::class, 'update'])->whereNumber('post')->middleware('throttle:20,1');
         Route::get('posts/{post}/revisions', [ContentController::class, 'revisions'])->whereNumber('post')->middleware('throttle:60,1');

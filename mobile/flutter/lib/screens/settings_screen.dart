@@ -22,6 +22,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   SettingsData? _data;
   bool _stepsHidden = false;
+  List<String> _mutedNotifs = const [];
   bool _loading = true;
   String? _error;
   String? _busy;
@@ -41,6 +42,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final data = await AppScope.of(context).api.settings();
       var stepsHidden = false;
+      var mutedNotifs = <String>[];
+      try {
+        mutedNotifs = await AppScope.of(context).api.notificationPrefs();
+      } catch (_) {
+        // The switches simply stay as they were; the page still works.
+      }
       try {
         final steps = await AppScope.of(context).api.firstSteps();
         stepsHidden = steps['hidden'] == true;
@@ -51,6 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() {
         _data = data;
         _stepsHidden = stepsHidden;
+        _mutedNotifs = mutedNotifs;
         _loading = false;
       });
     } catch (e) {
@@ -74,6 +82,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
+  }
+
+  /// Turn one kind of notification on or off; the bell on the website follows.
+  Future<void> _setNotif(String group, bool on) async {
+    final state = AppScope.of(context);
+    final before = List<String>.from(_mutedNotifs);
+    setState(() {
+      final rest = _mutedNotifs.where((g) => g != group).toList();
+      _mutedNotifs = on ? rest : [...rest, group];
+    });
+    try {
+      final saved = await state.api.setNotificationPrefs(_mutedNotifs);
+      if (!mounted) return;
+      setState(() => _mutedNotifs = saved);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _mutedNotifs = before);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Widget _toggleRow({required IconData icon, required String title, required bool value, required ValueChanged<bool> onChanged}) {
+    return Row(
+      children: [
+        Icon(icon, size: 19),
+        const SizedBox(width: 10),
+        Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
+        Switch(value: value, onChanged: onChanged),
+      ],
+    );
   }
 
   Future<void> _savePrivacy({String? story, String? message, String? presence}) async {
@@ -320,6 +358,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   title: t('logout'),
                                   danger: true,
                                   onTap: _logout,
+                                ),
+                              ],
+                            ),
+                            _section(
+                              t('notificationsLabel'),
+                              Icons.notifications_none_rounded,
+                              [
+                                _toggleRow(
+                                  icon: Icons.favorite_border_rounded,
+                                  title: t('notifyLikes'),
+                                  value: !_mutedNotifs.contains('likes'),
+                                  onChanged: (on) => _setNotif('likes', on),
+                                ),
+                                _toggleRow(
+                                  icon: Icons.chat_bubble_outline_rounded,
+                                  title: t('notifyComments'),
+                                  value: !_mutedNotifs.contains('comments'),
+                                  onChanged: (on) => _setNotif('comments', on),
+                                ),
+                                _toggleRow(
+                                  icon: Icons.person_add_alt_1_rounded,
+                                  title: t('notifyFollows'),
+                                  value: !_mutedNotifs.contains('follows'),
+                                  onChanged: (on) => _setNotif('follows', on),
                                 ),
                               ],
                             ),

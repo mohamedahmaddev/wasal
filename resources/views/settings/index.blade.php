@@ -24,6 +24,22 @@
         </div>
     </div>
 
+    <div class="glass p-5" id="notification-prefs">
+        <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="bell" :size="20"/>{{ __('الإشعارات') }}</h2>
+        <p class="text-sm muted mb-3">{{ __('اختار إيه اللي يوصلك في الجرس.') }}</p>
+        @php($mutedNotifications = \App\Services\NotificationPrefs::muted(auth()->user()))
+        <form method="POST" action="{{ route('settings.notifications') }}" class="space-y-1">
+            @csrf
+            @foreach(['likes' => __('الإعجابات'), 'comments' => __('التعليقات والردود'), 'follows' => __('المتابعات الجديدة')] as $group => $label)
+                <label class="flex items-center gap-3 py-1" style="cursor:pointer">
+                    <input type="checkbox" name="notify_{{ $group }}" value="1" @checked(! in_array($group, $mutedNotifications, true))>
+                    <span class="text-sm">{{ $label }}</span>
+                </label>
+            @endforeach
+            <button class="ab" style="margin-top:.4rem">{{ __('احفظ') }}</button>
+        </form>
+    </div>
+
     @if(auth()->user()->first_steps_hidden_at)
         <div class="glass p-5" id="first-steps-setting">
             <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="sparkles" :size="20"/>{{ __('خطواتك الأولى') }}</h2>

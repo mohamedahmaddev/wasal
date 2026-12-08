@@ -19,6 +19,20 @@ class SettingsController extends Controller
      * Changing the password while signed in. The admin hands out temporary
      * passwords, and until now there was nowhere to replace one.
      */
+    /** Which kinds of activity should reach the bell. */
+    public function updateNotifications(Request $request): RedirectResponse
+    {
+        $muted = collect(\App\Services\NotificationPrefs::GROUPS)
+            ->keys()
+            ->reject(fn (string $group) => $request->boolean("notify_{$group}"))
+            ->values()
+            ->all();
+
+        \App\Services\NotificationPrefs::setMuted($request->user(), $muted);
+
+        return back()->with('status', __('اتحفظت إعدادات الإشعارات.'));
+    }
+
     public function updatePassword(Request $request): RedirectResponse
     {
         $data = $request->validate([

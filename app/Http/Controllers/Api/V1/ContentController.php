@@ -78,6 +78,20 @@ class ContentController extends Controller
         ]);
     }
 
+    /** Which notification kinds this person muted, for the app's settings page. */
+    public function notificationPrefs(Request $request): JsonResponse
+    {
+        return response()->json(['muted' => \App\Services\NotificationPrefs::muted($request->user())]);
+    }
+
+    public function setNotificationPrefs(Request $request): JsonResponse
+    {
+        $muted = collect((array) $request->input('muted', []))->map(fn ($kind) => (string) $kind)->all();
+        \App\Services\NotificationPrefs::setMuted($request->user(), $muted);
+
+        return response()->json(['muted' => \App\Services\NotificationPrefs::muted($request->user())]);
+    }
+
     /** The first-steps checklist the app shows on the home feed. */
     public function firstSteps(Request $request, \App\Services\FirstStepsService $steps): JsonResponse
     {

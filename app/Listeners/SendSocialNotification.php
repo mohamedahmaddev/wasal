@@ -12,6 +12,7 @@ use App\Models\Post;
 use App\Events\NotificationCreated;
 use App\Models\User;
 use App\Notifications\SocialActivity;
+use App\Services\NotificationPrefs;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
@@ -92,6 +93,11 @@ class SendSocialNotification implements ShouldQueue
     private function notify(User $owner, User $actor, string $message, string $url, string $kind): void
     {
         if ($owner->id === $actor->id) {
+            return;
+        }
+
+        // He can turn a whole kind off without losing the rest of the bell.
+        if (NotificationPrefs::isMuted($owner, $kind)) {
             return;
         }
 

@@ -532,6 +532,17 @@ class ApiClient {
     await _post('/onboarding/complete');
   }
 
+  /// Which notification kinds he muted; the website writes the same list.
+  Future<List<String>> notificationPrefs() async {
+    final body = Map<String, dynamic>.from(await _get('/me/notification-prefs') as Map);
+    return ((body['muted'] as List?) ?? const []).map((e) => e.toString()).toList();
+  }
+
+  Future<List<String>> setNotificationPrefs(List<String> muted) async {
+    final body = Map<String, dynamic>.from(await _put('/me/notification-prefs', body: {'muted': muted}) as Map);
+    return ((body['muted'] as List?) ?? const []).map((e) => e.toString()).toList();
+  }
+
   /// The first-steps checklist the home feed shows to a new account.
   Future<Map<String, dynamic>> firstSteps() async {
     final body = Map<String, dynamic>.from(await _get('/me/first-steps') as Map);

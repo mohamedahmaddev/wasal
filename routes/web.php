@@ -78,6 +78,7 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/logout-all', [SettingsController::class, 'logoutEverywhere'])->name('settings.logoutAll');
     Route::post('settings/close-friends/{user}', [SettingsController::class, 'toggleCloseFriend'])->name('settings.close')->middleware('throttle:60,1');
     Route::post('settings/story-hidden/{user}', [SettingsController::class, 'toggleStoryHidden'])->name('settings.hidden')->middleware('throttle:60,1');
+    Route::post('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications')->middleware('throttle:30,1');
     Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
 
     Route::get('draft/post', [DraftController::class, 'show'])->name('draft.show');
