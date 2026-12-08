@@ -133,7 +133,8 @@ class T {
     'allHashtags': 'كل الهاشتاجات',
     'inviteFriends': 'مفيش أصحابك هنا؟',
     'logoutEverywhere': 'اخرج من كل الأجهزة',
-    'logoutEverywhereBody': 'هيخرجك من كل الموبايلات والمتصفحات اللي داخلة بحسابك.',
+    'logoutEverywhereBody':
+        'هيخرجك من كل الموبايلات والمتصفحات اللي داخلة بحسابك.',
     'inviteFriendsBody': 'ابعتلهم لينك وصال وابدأوا تتابعوا بعض.',
     'shareApp': 'شارك تطبيق وصال مع أصحابك',
     'shareAppText': 'وصال على الموبايل، نزّله من هنا:',
@@ -324,7 +325,8 @@ class T {
     'searchHint': 'دوّر على ناس أو بوستات…',
     'people': 'ناس',
     'welcomeTitle': 'أهلاً بيك في وصال 👋',
-    'welcomeSub': 'ظبّط صورتك ونبذة قصيرة، واختار ناس تتابعهم عشان الفيد يبقى فيه حاجة.',
+    'welcomeSub':
+        'ظبّط صورتك ونبذة قصيرة، واختار ناس تتابعهم عشان الفيد يبقى فيه حاجة.',
     'onboardingBioHint': 'مثال: مهندس سوفت ويير، بحب القهوة والقراية',
     'followPeople': 'ناس ممكن تعرفهم',
     'letsStart': 'يلا نبدأ',
@@ -380,7 +382,8 @@ class T {
     'pageAbout': 'About',
     'pageCategory': 'Category',
     'deletePageSure': 'The page and all its posts will be gone. Sure?',
-    'deleteGroupSure': 'The group, its posts and its members will be gone. Sure?',
+    'deleteGroupSure':
+        'The group, its posts and its members will be gone. Sure?',
     'members': 'Members',
     'member': 'Member',
     'owner': 'Owner',
@@ -430,7 +433,8 @@ class T {
     'followLabel': 'Follow',
     'followingLabel': 'Following',
     'firstSteps': 'Your first steps',
-    'firstStepsHint': 'You finished {done} of {total}. The rest takes two minutes.',
+    'firstStepsHint':
+        'You finished {done} of {total}. The rest takes two minutes.',
     'stepPhoto': 'Add a profile photo',
     'stepBio': 'Write a short bio',
     'stepPeople': 'Follow 3 people',
@@ -471,8 +475,10 @@ class T {
     'allHashtags': 'All hashtags',
     'inviteFriends': "Your friends aren't here yet?",
     'logoutEverywhere': 'Sign out everywhere',
-    'logoutEverywhereBody': 'Signs you out on every phone and browser using this account.',
-    'inviteFriendsBody': 'Send them the Wasal link and start following each other.',
+    'logoutEverywhereBody':
+        'Signs you out on every phone and browser using this account.',
+    'inviteFriendsBody':
+        'Send them the Wasal link and start following each other.',
     'shareApp': 'Share Wasal with friends',
     'shareAppText': 'Wasal on your phone, get it here:',
     'hashtagSearchHint': 'Search hashtags…',
@@ -558,7 +564,8 @@ class T {
     'chatUnpinned': 'Chat unpinned',
     'muteChat': 'Mute chat',
     'archiveChat': 'Archive chat',
-    'chatArchived': 'Chat archived, you will find it at the end of the chat list',
+    'chatArchived':
+        'Chat archived, you will find it at the end of the chat list',
     'chatMuted': 'Chat muted',
     'chatUnmuted': 'Chat unmuted',
     'chatNoResults': 'No messages match',
@@ -570,7 +577,8 @@ class T {
     'coverChanged': 'Cover changed',
     'highlightName': 'Highlight name (e.g. Trips)',
     'pickStories': 'Tick the stories you want',
-    'archiveEmpty': 'No archived stories yet. Anything older than 24 hours lands here.',
+    'archiveEmpty':
+        'No archived stories yet. Anything older than 24 hours lands here.',
     'highlightCreated': 'Highlight added to your profile',
     'save': 'Save',
     'editProfile': 'Edit profile',
@@ -683,6 +691,9 @@ class T {
     'uploading': 'Uploading…',
     'version': 'Version',
     'voicePreview': 'Listen before sending',
+    'searchGroupPosts': 'Search the group posts...',
+    'noGroupMatch': 'No post in this group matches that',
+    'searchResultsFor': 'Search results for',
   };
 }
 
