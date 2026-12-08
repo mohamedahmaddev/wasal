@@ -39,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'api.token' => \App\Http\Middleware\ApiTokenAuth::class,
             'media.access' => \App\Http\Middleware\MediaAccess::class,
+            'json.poll' => \App\Http\Middleware\MarkJsonPoll::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

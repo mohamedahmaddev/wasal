@@ -79,7 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/close-friends/{user}', [SettingsController::class, 'toggleCloseFriend'])->name('settings.close')->middleware('throttle:60,1');
     Route::post('settings/story-hidden/{user}', [SettingsController::class, 'toggleStoryHidden'])->name('settings.hidden')->middleware('throttle:60,1');
     Route::post('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications')->middleware('throttle:30,1');
-    Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware('throttle:90,1');
+    Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware(['throttle:90,1', 'json.poll']);
 
     Route::get('draft/post', [DraftController::class, 'show'])->name('draft.show');
     Route::put('draft/post', [DraftController::class, 'save'])->name('draft.save')->middleware('throttle:60,1');
@@ -133,7 +133,7 @@ Route::middleware('auth')->group(function () {
     Route::post('groups/{group:slug}/posts', [GroupController::class, 'post'])->middleware('throttle:20,1')->name('groups.posts.store');
 
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
-    Route::get('chat/unread', fn (\Illuminate\Http\Request $r) => response()->json(['count' => app(\App\Repositories\Contracts\MessageRepositoryInterface::class)->unreadCountFor($r->user()), 'notifications' => $r->user()->unreadNotifications()->count()]))->name('chat.unread')->middleware('throttle:60,1');
+    Route::get('chat/unread', fn (\Illuminate\Http\Request $r) => response()->json(['count' => app(\App\Repositories\Contracts\MessageRepositoryInterface::class)->unreadCountFor($r->user()), 'notifications' => $r->user()->unreadNotifications()->count()]))->name('chat.unread')->middleware(['throttle:60,1', 'json.poll']);
     Route::get('chat/@{user:username}', [ChatController::class, 'show'])->name('chat.show');
     Route::put('chat/@{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'mute'])->name('chat.mute');
     Route::delete('chat/@{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'unmute'])->name('chat.unmute');
@@ -150,14 +150,14 @@ Route::middleware('auth')->group(function () {
 
     // Voice and video calls: the page holds the WebRTC connection, these routes
     // only carry the ring, the answer and the ICE candidates between two people.
-    Route::get('calls/ice', [CallController::class, 'iceServers'])->name('calls.ice');
+    Route::get('calls/ice', [CallController::class, 'iceServers'])->name('calls.ice')->middleware('json.poll');
     Route::get('calls', [CallController::class, 'index'])->name('calls.index');
-    Route::get('calls/pending', [CallController::class, 'pending'])->name('calls.pending')->middleware('throttle:60,1');
+    Route::get('calls/pending', [CallController::class, 'pending'])->name('calls.pending')->middleware(['throttle:60,1', 'json.poll']);
     Route::post('calls', [CallController::class, 'start'])->name('calls.start')->middleware('throttle:30,1');
     Route::get('calls/{call}', [CallController::class, 'show'])->whereNumber('call')->name('calls.show');
     Route::post('calls/{call}/answer', [CallController::class, 'answer'])->whereNumber('call')->name('calls.answer')->middleware('throttle:60,1');
     Route::post('calls/{call}/decline', [CallController::class, 'decline'])->whereNumber('call')->name('calls.decline')->middleware('throttle:60,1');
-    Route::get('calls/{call}/ice', [CallController::class, 'candidates'])->whereNumber('call')->name('calls.ice.get')->middleware('throttle:240,1');
+    Route::get('calls/{call}/ice', [CallController::class, 'candidates'])->whereNumber('call')->name('calls.ice.get')->middleware(['throttle:240,1', 'json.poll']);
     Route::post('calls/{call}/ice', [CallController::class, 'ice'])->whereNumber('call')->name('calls.ice.post')->middleware('throttle:240,1');
     Route::post('calls/{call}/end', [CallController::class, 'end'])->whereNumber('call')->name('calls.end')->middleware('throttle:60,1');
 
@@ -203,7 +203,21 @@ Route::get('lang/{locale}', function (string $locale) {
     abort_unless(in_array($locale, ['ar', 'en'], true), 404);
     session(['locale' => $locale]);
 
-    return back();
+    // Go back to the page being read. The browser's referer is the page the
+    // person is on, so it is preferred over the remembered URL: a background
+    // poll can sit in that slot, and landing there shows raw JSON.
+    $home = url('/');
+    $referer = (string) request()->headers->get('referer');
+    $polling = ['/calls/pending', '/calls/ice', '/search/suggest', '/chat/unread', '/version'];
+
+    $internal = $referer !== '' && str_starts_with($referer, $home);
+    foreach ($polling as $path) {
+        if (str_contains((string) parse_url($referer, PHP_URL_PATH), $path)) {
+            $internal = false;
+        }
+    }
+
+    return redirect()->to($internal ? $referer : $home);
 })->name('lang.switch');
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {

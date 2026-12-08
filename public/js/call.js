@@ -623,7 +623,7 @@
         if (window.wasal && typeof window.wasal.subscribe === 'function') {
             window.wasal.subscribe('call.' + meId, 'App\\Events\\CallSignal', onSignal);
         }
-        fetch(window.wasalCallRoutes.pending, {headers: {'Accept': 'application/json'}})
+        fetch(window.wasalCallRoutes.pending, {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}})
             .then(function (r) { return r.ok ? r.json() : {calls: []}; })
             .then(function (d) {
                 if (current || ! d.calls || ! d.calls.length) return;
@@ -681,7 +681,7 @@
        sockets, phones sleep them, so the page also asks the server on its own. */
     let lastCand = 0, lastCallId = null, lastStatus = null, polling = false;
     function getJson(url) {
-        return fetch(url, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; });
+        return fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}, credentials: 'same-origin'}).then(function (r) { return r.ok ? r.json() : null; });
     }
     async function pollTick() {
         if (polling) return;
