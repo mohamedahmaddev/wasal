@@ -527,6 +527,32 @@ class ApiClient {
     return body['ok'] == true;
   }
 
+  /// The conversation on an event page.
+  Future<List<EventComment>> eventComments(int eventId) async {
+    final body = Map<String, dynamic>.from(await _get('/events/$eventId/comments') as Map);
+    return (body['data'] as List? ?? const [])
+        .whereType<Map>()
+        .map((row) => EventComment.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  /// Say something on the event page.
+  Future<EventComment?> addEventComment(int eventId, String text) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/events/$eventId/comments', body: {'body': text}) as Map,
+    );
+    final data = body['data'];
+    return data is Map ? EventComment.fromJson(Map<String, dynamic>.from(data)) : null;
+  }
+
+  /// Take back a comment I wrote.
+  Future<bool> deleteEventComment(int eventId, int commentId) async {
+    final body = Map<String, dynamic>.from(
+      await _delete('/events/$eventId/comments/$commentId') as Map,
+    );
+    return body['ok'] == true;
+  }
+
   Future<EventItem?> event(int id) async {
     final body = Map<String, dynamic>.from(await _get('/events/$id') as Map);
     final data = body['data'];

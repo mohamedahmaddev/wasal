@@ -406,3 +406,8 @@
 - صفحة `/version` كانت بتقرا الكوميت من متغير Render بس، فأي استضافة تانية (زي اللي بننتقل لها) كانت هتقول «فاضي» ومافيش طريقة نتأكد بيها من بره إن النشر وصل. دلوقتي: `APP_COMMIT` لو موجود، وإلا `RENDER_GIT_COMMIT`، وإلا يقرا `.git` بتاع النسخة اللي على السيرفر (فرع أو detached أو packed-refs).
 - app/Support/BuildCommit.php + راوت /version. اختبارات: tests/Feature/VersionPageTest.php (٧).
 - وكمان README اتظبط: قايمة المميزات بقت وصف حقيقي للمنصة (كانت لسه بتتكلم عن بوستات ولايكات بس)، وقسم النشر بقى فيه تحذير من `route:cache` (بيفشل لأن فيه راوتس بـclosure)، ومفتاح APP_KEY وبيانات البوش، وTurnstile على دومين جديد، والـcron.
+
+## تعليقات على المناسبة
+- صفحة المناسبة بقى فيها تعليقات: أي حد شايف المناسبة يقدر يسأل أو ينسّق مع الناس («هنتقابل فين؟» و«مين معاه عربية؟»)، وصاحب المناسبة بيوصله إشعار بكل تعليق جديد، وكل واحد يقدر يمسح تعليقه، وصاحب المناسبة يقدر يمسح أي تعليق على مناسبتها.
+- الويب: EventController::comment/uncomment + قسم التعليقات في resources/views/events/show.blade.php. اختبارات: tests/Feature/EventCommentTest.php (٩).
+- الـ API: GET و POST `/api/v1/events/{id}/comments` و DELETE `/api/v1/events/{id}/comments/{comment}`. التطبيق: قسم التعليقات في event_screen (EventComment في models.dart وapi_client).

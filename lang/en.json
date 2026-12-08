@@ -826,5 +826,11 @@
     "بعد :when": "in :when",
     "شارك المناسبة": "Share this event",
     "المناسبة اتعدلت ✅": "Event updated",
-    "عدّل المناسبة": "Edit event"
+    "عدّل المناسبة": "Edit event",
+    "مفيش تعليقات لسه.": "No comments yet.",
+    "اكتب حاجة...": "Write something...",
+    "سجّل دخولك عشان تكتب.": "Log in to write.",
+    "التعليق اتضاف ✅": "Comment posted ✅",
+    "التعليق اتشال.": "Comment removed.",
+    ":name كتب على مناسبتك :title 💬": ":name commented on your event :title 💬"
 }

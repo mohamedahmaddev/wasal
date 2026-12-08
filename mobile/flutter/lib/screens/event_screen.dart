@@ -23,6 +23,15 @@ class _EventScreenState extends State<EventScreen> {
   late EventItem _event = widget.event;
   bool _busy = false;
   bool _started = false;
+  bool _sending = false;
+  List<EventComment> _comments = const [];
+  final _commentController = TextEditingController();
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -34,12 +43,59 @@ class _EventScreenState extends State<EventScreen> {
 
   /// Open with what the server knows now: who is coming, and the counts.
   Future<void> _refresh() async {
+    final api = AppScope.of(context).api;
     try {
-      final fresh = await AppScope.of(context).api.event(_event.id);
-      if (!mounted || fresh == null) return;
-      setState(() => _event = fresh);
+      final fresh = await api.event(_event.id);
+      final comments = await api.eventComments(_event.id);
+      if (!mounted) return;
+      setState(() {
+        if (fresh != null) _event = fresh;
+        _comments = comments;
+      });
     } catch (_) {
       // Keep what we already have; the screen still works.
+    }
+  }
+
+  /// Say something on the event page: a question, a plan, a meeting point.
+  Future<void> _sendComment() async {
+    final text = _commentController.text.trim();
+    if (text.isEmpty || _sending) return;
+
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _sending = true);
+    try {
+      final created = await state.api.addEventComment(_event.id, text);
+      if (!mounted) return;
+      setState(() {
+        if (created != null) _comments = [..._comments, created];
+        _commentController.clear();
+      });
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(t('eventCommentFailed'))));
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  /// Take back one of my own comments.
+  Future<void> _removeComment(EventComment comment) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    try {
+      await state.api.deleteEventComment(_event.id, comment.id);
+      if (!mounted) return;
+      setState(() => _comments = _comments.where((c) => c.id != comment.id).toList());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t('eventCommentFailed'))));
+      }
     }
   }
 
@@ -335,6 +391,77 @@ class _EventScreenState extends State<EventScreen> {
                   const SizedBox(height: 16),
                   Text(event.description!, style: const TextStyle(height: 1.7)),
                 ],
+                const SizedBox(height: 20),
+                Text(t('eventComments'), style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                if (_comments.isEmpty)
+                  Text(t('eventNoComments'), style: TextStyle(color: muted)),
+                for (final comment in _comments)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          radius: 14,
+                          backgroundImage: comment.user?.avatar == null
+                              ? null
+                              : NetworkImage(comment.user!.avatar!),
+                          child: comment.user?.avatar == null
+                              ? const Icon(Icons.person_outline, size: 14)
+                              : null,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                comment.user?.name ?? '',
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(comment.body, style: const TextStyle(height: 1.5)),
+                            ],
+                          ),
+                        ),
+                        if (comment.mine)
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            tooltip: t('delete'),
+                            onPressed: () => _removeComment(comment),
+                          ),
+                      ],
+                    ),
+                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _commentController,
+                        minLines: 1,
+                        maxLines: 3,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _sendComment(),
+                        decoration: InputDecoration(
+                          hintText: t('eventWriteComment'),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: _sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send_rounded),
+                      onPressed: _sending ? null : _sendComment,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 20),
                 Row(
                   children: [

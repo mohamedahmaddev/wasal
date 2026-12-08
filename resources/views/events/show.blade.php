@@ -79,6 +79,43 @@
         @endforelse
     </div>
 
+    <div class="glass p-5">
+        <h2 class="font-bold mb-3 flex items-center gap-2"><x-icon name="comment" :size="18"/>{{ __('التعليقات') }}</h2>
+        @forelse($comments as $comment)
+            <div class="flex items-start gap-3 py-2">
+                <img src="{{ $comment->user->avatarUrl() }}" class="w-9 h-9 rounded-full object-cover" alt="">
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm">
+                        <a href="{{ route('profile.show', $comment->user) }}" class="font-semibold">{{ $comment->user->name }}</a>
+                        <span class="text-xs muted">· {{ $comment->created_at->diffForHumans() }}</span>
+                    </div>
+                    <div class="text-sm whitespace-pre-line break-words">{{ $comment->body }}</div>
+                </div>
+                @auth
+                    @if($comment->user_id === auth()->id() || $event->isHostedBy(auth()->user()))
+                        <form method="POST" action="{{ route('events.uncomment', [$event, $comment]) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button class="ib" style="width:32px;height:32px" title="{{ __('امسح') }}" aria-label="{{ __('امسح') }}"><x-icon name="trash" :size="15"/></button>
+                        </form>
+                    @endif
+                @endauth
+            </div>
+        @empty
+            <div class="text-sm muted">{{ __('مفيش تعليقات لسه.') }}</div>
+        @endforelse
+
+        @auth
+            <form method="POST" action="{{ route('events.comment', $event) }}" class="mt-3 flex items-center gap-2">
+                @csrf
+                <input name="body" required maxlength="1000" placeholder="{{ __('اكتب حاجة...') }}" style="border-radius:16px" class="flex-1">
+                <button class="ab"><x-icon name="send" :size="16"/>{{ __('ابعت') }}</button>
+            </form>
+        @else
+            <div class="mt-3 text-sm muted">{{ __('سجّل دخولك عشان تكتب.') }}</div>
+        @endauth
+    </div>
+
     @auth
         @if($invitable->isNotEmpty())
             <div class="glass p-5">

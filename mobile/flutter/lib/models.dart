@@ -100,6 +100,33 @@ class EventPerson {
   );
 }
 
+/// Something someone said on an event page.
+class EventComment {
+  EventComment({
+    required this.id,
+    required this.body,
+    this.createdAt,
+    this.mine = false,
+    this.user,
+  });
+
+  final int id;
+  final String body;
+  final DateTime? createdAt;
+  final bool mine;
+  final Author? user;
+
+  factory EventComment.fromJson(Map<String, dynamic> json) => EventComment(
+        id: (json['id'] as num?)?.toInt() ?? 0,
+        body: (json['body'] ?? '').toString(),
+        createdAt: DateTime.tryParse((json['created_at'] ?? '').toString())?.toLocal(),
+        mine: json['mine'] == true,
+        user: json['user'] is Map
+            ? Author.fromJson(Map<String, dynamic>.from(json['user'] as Map))
+            : null,
+      );
+}
+
 class EventItem {
   EventItem({
     required this.id,

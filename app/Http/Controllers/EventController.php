@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\EventComment;
 use App\Models\User;
 use App\Services\MediaService;
 use Illuminate\Http\RedirectResponse;
@@ -132,7 +133,44 @@ class EventController extends Controller
             'going' => $event->going()->with('user')->latest()->limit(24)->get(),
             'myStatus' => $event->statusFor($me),
             'invitable' => $invitable,
+            'comments' => $event->comments()->with('user')->oldest()->limit(100)->get(),
         ]);
+    }
+
+    /** Say something on the event page: a question, a plan, a meeting point. */
+    public function comment(Request $request, Event $event): RedirectResponse
+    {
+        $me = $request->user();
+        abort_if($event->privacy !== 'public' && $me->id !== $event->user_id, 403);
+
+        $data = $request->validate(['body' => ['required', 'string', 'max:1000']]);
+
+        $event->comments()->create(['user_id' => $me->id, 'body' => $data['body']]);
+
+        // The host hears about it, unless they are the one writing.
+        if (! $event->isHostedBy($me)) {
+            $event->host?->notify(new \App\Notifications\SocialActivity(
+                message: __(':name كتب على مناسبتك :title 💬', ['name' => $me->name, 'title' => $event->title]),
+                url: route('events.show', $event, false),
+                kind: 'event',
+                actorId: $me->id,
+            ));
+        }
+
+        return back()->with('status', __('التعليق اتضاف ✅'));
+    }
+
+    /** Whoever wrote it, or the host, can take it off. */
+    public function uncomment(Request $request, Event $event, EventComment $comment): RedirectResponse
+    {
+        abort_unless($comment->event_id === $event->id, 404);
+
+        $me = $request->user();
+        abort_unless($comment->user_id === $me->id || $event->isHostedBy($me), 403);
+
+        $comment->delete();
+
+        return back()->with('status', __('التعليق اتشال.'));
     }
 
     /** Ask a friend to come along; they hear about it in the bell. */
