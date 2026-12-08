@@ -17,6 +17,7 @@ import '../widgets/post_card.dart';
 import '../widgets/story_bar.dart';
 import '../widgets/first_steps_card.dart';
 import '../widgets/suggested_people.dart';
+import 'events_screen.dart';
 import 'groups_screen.dart';
 import 'pages_screen.dart';
 import 'people_screen.dart';
@@ -735,6 +736,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: ScreenHeader(
               title: t('explore'),
               actions: [
+                GlassIconButton(
+                  icon: Icons.event_rounded,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const EventsScreen()),
+                  ),
+                ),
                 GlassIconButton(
                   icon: Icons.groups_rounded,
                   onPressed: () => Navigator.of(context).push(

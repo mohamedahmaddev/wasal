@@ -86,6 +86,51 @@ class Reactions {
   }
 }
 
+/// Something coming up on وصال: a date, a place and who said yes.
+class EventItem {
+  EventItem({
+    required this.id,
+    required this.title,
+    this.description,
+    this.place,
+    this.startsAt,
+    this.endsAt,
+    this.cover,
+    this.host,
+    this.going = 0,
+    this.interested = 0,
+    this.myStatus,
+  });
+
+  final int id;
+  final String title;
+  final String? description;
+  final String? place;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final String? cover;
+  final Author? host;
+  int going;
+  int interested;
+  String? myStatus;
+
+  factory EventItem.fromJson(Map<String, dynamic> j) => EventItem(
+    id: _int(j['id']) ?? 0,
+    title: _str(j['title']) ?? '',
+    description: _str(j['description']),
+    place: _str(j['place']),
+    startsAt: _date(j['starts_at']),
+    endsAt: _date(j['ends_at']),
+    cover: _str(j['cover']),
+    host: j['host'] is Map
+        ? Author.fromJson(Map<String, dynamic>.from(j['host'] as Map))
+        : null,
+    going: _int(j['going']) ?? 0,
+    interested: _int(j['interested']) ?? 0,
+    myStatus: _str(j['my_status']),
+  );
+}
+
 /// Someone who opened my profile, and when they last did.
 class Visitor {
   Visitor({required this.user, this.seenOn});

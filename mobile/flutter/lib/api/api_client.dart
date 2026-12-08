@@ -499,6 +499,36 @@ class ApiClient {
         .toList();
   }
 
+  /// What is coming up, soonest first.
+  Future<List<EventItem>> events() async {
+    final body = Map<String, dynamic>.from(await _get('/events') as Map);
+    return (body['data'] as List? ?? const [])
+        .whereType<Map>()
+        .map((row) => EventItem.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  /// Say I am going, or only interested, and get the event back with counts.
+  Future<EventItem?> joinEvent(int id, String status) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/events/$id/join', body: {'status': status}) as Map,
+    );
+    final data = body['data'];
+    return data is Map
+        ? EventItem.fromJson(Map<String, dynamic>.from(data))
+        : null;
+  }
+
+  Future<EventItem?> leaveEvent(int id) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/events/$id/leave') as Map,
+    );
+    final data = body['data'];
+    return data is Map
+        ? EventItem.fromJson(Map<String, dynamic>.from(data))
+        : null;
+  }
+
   /// Who came by my profile, newest visit first.
   Future<List<Visitor>> visitors() async {
     final body = Map<String, dynamic>.from(await _get('/visitors') as Map);

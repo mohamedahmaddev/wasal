@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+
+import '../app_state.dart';
+import '../models.dart';
+import '../strings.dart';
+import '../widgets/common.dart';
+import 'event_screen.dart';
+
+String _two(int value) => value.toString().padLeft(2, '0');
+
+/// "12/12 · 19:30" — short, and the same in both languages.
+String eventWhen(DateTime? at) {
+  if (at == null) return '';
+  final local = at.toLocal();
+  return '${local.day}/${local.month} · ${_two(local.hour)}:${_two(local.minute)}';
+}
+
+/// What is coming up on وصال.
+class EventsScreen extends StatefulWidget {
+  const EventsScreen({super.key});
+
+  @override
+  State<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends State<EventsScreen> {
+  List<EventItem>? _events;
+  String? _error;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await AppScope.of(context).api.events();
+      if (!mounted) return;
+      setState(() {
+        _events = rows;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Column(
+        children: [
+          SafeArea(bottom: false, child: ScreenHeader(title: t('events'))),
+          Expanded(
+            child: _error != null
+                ? ErrorState(message: _error!, onRetry: _load)
+                : _events == null
+                ? const Center(child: CircularProgressIndicator())
+                : _events!.isEmpty
+                ? EmptyState(
+                    icon: Icons.event_outlined,
+                    text: t('noEvents'),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _events!.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final event = _events![index];
+                        final cover = event.cover;
+                        return Material(
+                          color: scheme.onSurface.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(18),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => EventScreen(event: event),
+                                ),
+                              );
+                              if (mounted) _load();
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: cover == null
+                                        ? Container(
+                                            width: 64,
+                                            height: 64,
+                                            color: scheme.primary.withValues(
+                                              alpha: 0.15,
+                                            ),
+                                            child: const Icon(
+                                              Icons.event_rounded,
+                                              size: 26,
+                                            ),
+                                          )
+                                        : Image.network(
+                                            cover,
+                                            width: 64,
+                                            height: 64,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, _, _) =>
+                                                const SizedBox(width: 64, height: 64),
+                                          ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          event.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          eventWhen(event.startsAt),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: scheme.onSurface.withValues(
+                                              alpha: 0.6,
+                                            ),
+                                          ),
+                                        ),
+                                        if (event.place != null) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            event.place!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: scheme.onSurface
+                                                  .withValues(alpha: 0.6),
+                                            ),
+                                          ),
+                                        ],
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          '${event.going} ${t('goingCount')} · ${event.interested} ${t('interestedCount')}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: scheme.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_left_rounded,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+
+import '../app_state.dart';
+import '../models.dart';
+import '../strings.dart';
+import '../widgets/common.dart';
+import 'events_screen.dart';
+import 'profile_screen.dart';
+
+/// One event: when, where, and the two answers I can give.
+class EventScreen extends StatefulWidget {
+  const EventScreen({super.key, required this.event});
+
+  final EventItem event;
+
+  @override
+  State<EventScreen> createState() => _EventScreenState();
+}
+
+class _EventScreenState extends State<EventScreen> {
+  late EventItem _event = widget.event;
+  bool _busy = false;
+
+  Future<void> _answer(String status) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final api = AppScope.of(context).api;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final updated = await api.joinEvent(_event.id, status);
+      if (!mounted) return;
+      if (updated != null) setState(() => _event = updated);
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _off() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final api = AppScope.of(context).api;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final updated = await api.leaveEvent(_event.id);
+      if (!mounted) return;
+      if (updated != null) setState(() => _event = updated);
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final scheme = Theme.of(context).colorScheme;
+    final event = _event;
+    final cover = event.cover;
+    final muted = scheme.onSurface.withValues(alpha: 0.6);
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Column(
+        children: [
+          SafeArea(bottom: false, child: ScreenHeader(title: event.title)),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (cover != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.network(
+                      cover,
+                      height: 180,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                Text(
+                  event.title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(Icons.schedule_rounded, size: 16, color: muted),
+                    const SizedBox(width: 8),
+                    Text(eventWhen(event.startsAt), style: TextStyle(color: muted)),
+                  ],
+                ),
+                if (event.place != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(Icons.place_outlined, size: 16, color: muted),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(event.place!, style: TextStyle(color: muted))),
+                    ],
+                  ),
+                ],
+                if (event.host != null) ...[
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ProfileScreen(username: event.host!.username),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.person_outline, size: 16, color: muted),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${t('hostedBy')} ${event.host!.name}',
+                          style: TextStyle(color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  '${event.going} ${t('goingCount')} · ${event.interested} ${t('interestedCount')}',
+                  style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
+                ),
+                if ((event.description ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(event.description!, style: const TextStyle(height: 1.7)),
+                ],
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _busy ? null : () => _answer('going'),
+                        icon: const Icon(Icons.check_rounded, size: 18),
+                        label: Text(
+                          event.myStatus == 'going' ? t('imGoing') : t('imGoing'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : () => _answer('interested'),
+                        icon: const Icon(Icons.favorite_border_rounded, size: 18),
+                        label: Text(t('imInterested')),
+                      ),
+                    ),
+                  ],
+                ),
+                if (event.myStatus != null) ...[
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: _busy ? null : _off,
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    label: Text(t('takeMeOff')),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
