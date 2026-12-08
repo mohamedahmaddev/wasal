@@ -58,7 +58,8 @@ class PostPollTest extends TestCase
         $this->actingAs($voter)->get(route('posts.show', $post))
             ->assertOk()
             ->assertSee('100%')
-            ->assertSee('تقدر تغيّر صوتك');
+            ->assertSee('تقدر تغيّر صوتك')
+            ->assertSee('صوت واحد');
     }
 
     public function test_voting_again_moves_the_vote_instead_of_adding_one(): void
