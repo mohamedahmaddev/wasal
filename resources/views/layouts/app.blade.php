@@ -161,11 +161,15 @@ window.wasalCallText = {
     </div>
     <main class="w-full pt-20">
         @include('partials.flash')
-        <div class="max-w-3xl mx-auto px-3 mb-4 glass p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div class="text-sm">{{ __('بتشوف وصال من غير حساب. اعمل حسابك عشان تعمل لايك وتعلّق وتنشر.') }}</div>
-            <a href="{{ route('register') }}" class="btn shrink-0">{{ __('اعمل حساب') }}</a>
+        {{-- One readable column: the signed-in layout gets its width from the
+             three-column grid, a guest page has to bring its own. --}}
+        <div class="max-w-2xl mx-auto px-3">
+            <div class="mb-4 glass p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="text-sm">{{ __('بتشوف وصال من غير حساب. اعمل حسابك عشان تعمل لايك وتعلّق وتنشر.') }}</div>
+                <a href="{{ route('register') }}" class="btn shrink-0">{{ __('اعمل حساب') }}</a>
+            </div>
+            @yield('content')
         </div>
-        @yield('content')
     </main>
 @endauth
 <script>
