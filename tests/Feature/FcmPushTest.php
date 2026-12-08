@@ -44,7 +44,7 @@ class FcmPushTest extends TestCase
         DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-owner', 'platform' => 'android']);
         DeviceToken::create(['user_id' => $other->id, 'token' => 'tok-other', 'platform' => 'android']);
 
-        NotificationCreated::dispatch($owner->id, 'سارة عملت لايك على البوست بتاعك ❤️', '/posts/3', 1);
+        $owner->notify(new \App\Notifications\SocialActivity(message: 'سارة عملت لايك على البوست بتاعك ❤️', url: '/posts/3'));
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send')
             && $request['message']['token'] === 'tok-owner'
@@ -62,7 +62,7 @@ class FcmPushTest extends TestCase
         $owner = User::factory()->create(['username' => 'fcm_token']);
         DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-sign', 'platform' => 'android']);
 
-        NotificationCreated::dispatch($owner->id, 'حد عمل ريبوست', '/posts/9', 1);
+        $owner->notify(new \App\Notifications\SocialActivity(message: 'حد عمل ريبوست', url: '/posts/9'));
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'oauth2.googleapis.com/token')
             && str_contains((string) $request['assertion'], '.'));
@@ -102,7 +102,7 @@ class FcmPushTest extends TestCase
         $owner = User::factory()->create(['username' => 'fcm_refresh']);
         DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-refresh', 'platform' => 'android']);
 
-        NotificationCreated::dispatch($owner->id, 'وصلتك رسالة جديدة', '/chat', 1);
+        $owner->notify(new \App\Notifications\SocialActivity(message: 'وصلتك رسالة جديدة', url: '/chat'));
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'oauth2.googleapis.com/token')
             && $request['grant_type'] === 'refresh_token'
@@ -121,9 +121,50 @@ class FcmPushTest extends TestCase
         $owner = User::factory()->create(['username' => 'fcm_off']);
         DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-off', 'platform' => 'android']);
 
-        NotificationCreated::dispatch($owner->id, 'رسالة من غير مفتاح', '/posts/1', 1);
+        $owner->notify(new \App\Notifications\SocialActivity(message: 'رسالة من غير مفتاح', url: '/posts/1'));
 
         $this->assertFalse(app(FcmService::class)->configured());
         Http::assertNothingSent();
+    }
+
+    public function test_a_notification_that_never_touched_the_old_event_still_pushes(): void
+    {
+        $this->useServiceAccount();
+
+        $owner = User::factory()->create(['username' => 'fcm_reminder']);
+        DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-reminder', 'platform' => 'android']);
+
+        // The reminder notifies directly, without the NotificationCreated event.
+        $owner->notify(new \App\Notifications\SocialActivity(
+            message: 'مناسبة قعدة بتبدأ بكره 🎉',
+            url: '/events/3',
+            kind: 'event',
+        ));
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send')
+            && $request['message']['token'] === 'tok-reminder'
+            && $request['message']['data']['url'] === '/events/3');
+    }
+
+    public function test_a_bell_entry_is_pushed_once_even_when_the_old_event_fires_too(): void
+    {
+        $this->useServiceAccount();
+
+        $owner = User::factory()->create(['username' => 'fcm_once']);
+        DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-once', 'platform' => 'android']);
+
+        $owner->notify(new \App\Notifications\SocialActivity(message: 'حد عمل لايك', url: '/posts/4'));
+        NotificationCreated::dispatch($owner->id, 'حد عمل لايك', '/posts/4', 1);
+
+        $sent = 0;
+        Http::assertSent(function ($request) use (&$sent) {
+            if (str_contains($request->url(), 'messages:send') && $request['message']['token'] === 'tok-once') {
+                $sent++;
+            }
+
+            return true;
+        });
+
+        $this->assertSame(1, $sent);
     }
 }
