@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'video', 'audio', 'kind', 'client_id', 'reply_to_id', 'read_at', 'edited_at'])]
+#[Fillable(['sender_id', 'receiver_id', 'body', 'image', 'video', 'audio', 'kind', 'client_id', 'reply_to_id', 'forwarded_from_id', 'read_at', 'edited_at'])]
 class Message extends Model
 {
     protected function casts(): array
@@ -17,6 +17,12 @@ class Message extends Model
     public function reactions(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(MessageReaction::class);
+    }
+
+    /** The message this one was passed on from, when it was forwarded. */
+    public function forwardedFrom(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'forwarded_from_id');
     }
 
     public function replyTo(): BelongsTo

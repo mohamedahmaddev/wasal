@@ -838,5 +838,6 @@
     "اللي خلص خلص": "Already behind us",
     "المناسبة خلصت": "This event is over",
     "الاتجاهات": "Directions",
-    "تعليقات: :count": "Comments: :count"
+    "تعليقات: :count": "Comments: :count",
+    "الرسالة دي مش نص ينفع يتحوّل.": "That message is not text, so it cannot be forwarded."
 }

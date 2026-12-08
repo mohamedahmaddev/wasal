@@ -806,6 +806,15 @@ class _ChatScreenState extends State<ChatScreen> {
                 setState(() => _replyTo = message);
               },
             ),
+            if (!message.deleted && message.body != null && message.body!.trim().isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.forward_rounded),
+                title: Text(t('forwardMessage')),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _forward(message);
+                },
+              ),
             if (message.mine && !message.deleted)
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded),
@@ -819,6 +828,56 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       ),
     );
+  }
+
+  /// Pass a message on to another chat, without retyping it.
+  Future<void> _forward(ChatMessage message) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final List<Conversation> chats;
+    try {
+      chats = await state.api.conversations();
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t('actionFailed'))));
+      return;
+    }
+    if (!mounted) return;
+
+    final target = await showModalBottomSheet<Conversation>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(t('forwardTo'), style: Theme.of(ctx).textTheme.titleSmall),
+            ),
+            for (final chat in chats)
+              ListTile(
+                leading: Avatar(author: chat.partner, size: 32),
+                title: Text(chat.partner.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () => Navigator.of(ctx).pop(chat),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (target == null) return;
+
+    try {
+      await state.api.send(
+        target.partner.username,
+        '',
+        clientId: 'fwd-${DateTime.now().microsecondsSinceEpoch}',
+        forwardOf: message.id,
+      );
+      messenger.showSnackBar(SnackBar(content: Text(t('forwarded'))));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t('actionFailed'))));
+    }
   }
 
   /// An empty thread is an invitation, not a dead end: one line and a few

@@ -67,6 +67,7 @@ class ChatService
             'kind' => $data->kind,
             'client_id' => $data->clientId,
             'reply_to_id' => $replyId,
+            'forwarded_from_id' => $data->forwardedFromId,
             'image' => $this->media->store($data->image, 'chat'),
             'video' => $this->media->store($data->video, 'chat/video'),
             'audio' => $this->media->store($data->audio, 'chat/voice'),

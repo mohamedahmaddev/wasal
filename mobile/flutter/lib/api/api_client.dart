@@ -884,13 +884,20 @@ class ApiClient {
     return ChatMessage.fromJson(Map<String, dynamic>.from((decoded as Map)['data'] as Map));
   }
 
-  Future<ChatMessage> send(String username, String body, {required String clientId, int? replyToId}) async {
+  Future<ChatMessage> send(
+    String username,
+    String body, {
+    required String clientId,
+    int? replyToId,
+    int? forwardOf,
+  }) async {
     final res = Map<String, dynamic>.from(await _post(
       '/chats/$username/messages',
       body: {
         'body': body,
         'client_id': clientId,
         if (replyToId != null) 'reply_to_id': replyToId,
+        if (forwardOf != null) 'forward_of': forwardOf,
       },
     ) as Map);
     return ChatMessage.fromJson(Map<String, dynamic>.from(res['data'] as Map));

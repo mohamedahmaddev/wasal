@@ -42,6 +42,12 @@ class InboxController extends Controller
             'reply_to' => $m->reply_to_id && $m->relationLoaded('replyTo') && $m->replyTo
                 ? ['id' => $m->replyTo->id, 'snippet' => $m->replyTo->snippet(), 'mine' => $m->replyTo->sender_id === $me->id]
                 : null,
+            'forwarded_from' => $m->forwarded_from_id && $m->relationLoaded('forwardedFrom') && $m->forwardedFrom
+                ? [
+                    'id' => $m->forwardedFrom->id,
+                    'sender' => $m->forwardedFrom->sender?->name,
+                ]
+                : null,
             'client_id' => $m->client_id,
             'reactions' => $m->relationLoaded('reactions') ? $m->reactions->map(fn ($r) => ['user_id' => $r->user_id, 'emoji' => $r->emoji])->values() : [],
             'created_at' => $m->created_at?->toIso8601String(),
@@ -210,7 +216,7 @@ class InboxController extends Controller
         } else {
             [$rows, $hasMore] = $this->messages->conversationPage($me, $user, $limit, $before > 0 ? $before : null);
         }
-        $rows->loadMissing(['reactions', 'replyTo']);
+        $rows->loadMissing(['reactions', 'replyTo', 'forwardedFrom.sender']);
 
         return response()->json([
             'data' => $rows->map(fn ($m) => self::message($m, $me))->values(),
@@ -228,6 +234,7 @@ class InboxController extends Controller
             'body' => ['nullable', 'string', 'max:2000'],
             'client_id' => ['nullable', 'string', 'max:40'],
             'reply_to_id' => ['nullable', 'integer'],
+            'forward_of' => ['nullable', 'integer'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
             'audio' => ['nullable', 'file', 'mimes:mp3,m4a,aac,ogg,wav,webm,3gp,mp4', 'max:15360'],
             'video' => ['nullable', 'file', 'mimes:mp4,webm,mov,m4v', 'max:20480'],
@@ -236,17 +243,35 @@ class InboxController extends Controller
         $audio = $request->file('audio');
         $image = $request->file('image');
         $video = $request->file('video');
-        abort_if(! $audio && ! $image && ! $video && blank($v['body'] ?? null), 422, __('اكتب رسالة أو ابعت صورة أو صوت أو فيديو.'));
+
+        // Passing a message on: the text comes from the original, and only from
+        // a conversation I am part of.
+        $source = null;
+        if (! empty($v['forward_of'])) {
+            $source = Message::query()->find((int) $v['forward_of']);
+            abort_if(
+                $source === null || ($source->sender_id !== $me->id && $source->receiver_id !== $me->id),
+                404,
+            );
+            abort_if(blank($source->body) || $source->kind !== 'text', 422, __('الرسالة دي مش نص ينفع يتحوّل.'));
+        }
+
+        abort_if(
+            ! $audio && ! $image && ! $video && blank($v['body'] ?? null) && $source === null,
+            422,
+            __('اكتب رسالة أو ابعت صورة أو صوت أو فيديو.'),
+        );
 
         $kind = $video ? 'video' : ($audio ? 'voice' : 'text');
         $data = new SendMessageData(
-            $kind === 'text' ? ($v['body'] ?? null) : null,
+            $kind === 'text' ? ($v['body'] ?? $source?->body) : null,
             $image,
             $audio,
             $video,
             $kind,
             $v['client_id'] ?? null,
             isset($v['reply_to_id']) ? (int) $v['reply_to_id'] : null,
+            $source?->id,
         );
         $message = $data->clientId
             ? ($chat->byClientId($me, $data->clientId) ?? $chat->send($me, $user, $data))
@@ -260,7 +285,7 @@ class InboxController extends Controller
             }
         }
 
-        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo']), $me)], 201);
+        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo', 'forwardedFrom.sender']), $me)], 201);
     }
 
     public function edit(Request $request, User $user, Message $message): JsonResponse
@@ -283,7 +308,7 @@ class InboxController extends Controller
             report($e);
         }
 
-        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo']), $me)]);
+        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo', 'forwardedFrom.sender']), $me)]);
     }
 
     public function destroyMessage(Request $request, User $user, Message $message): JsonResponse
@@ -303,7 +328,7 @@ class InboxController extends Controller
             }
         }
 
-        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo']), $me)]);
+        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo', 'forwardedFrom.sender']), $me)]);
     }
 
     public function react(Request $request, User $user, Message $message): JsonResponse
@@ -331,7 +356,7 @@ class InboxController extends Controller
             MessageReaction::create(['message_id' => $message->id, 'user_id' => $me->id, 'emoji' => $emoji]);
         }
 
-        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo']), $me)]);
+        return response()->json(['data' => self::message($message->load(['reactions', 'replyTo', 'forwardedFrom.sender']), $me)]);
     }
 
     /** The app polls, so "typing" is a short-lived cache flag instead of a socket event. */

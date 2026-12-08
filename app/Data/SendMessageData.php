@@ -15,6 +15,7 @@ final readonly class SendMessageData
         public string $kind = 'text',
         public ?string $clientId = null,
         public ?int $replyToId = null,
+        public ?int $forwardedFromId = null,
     ) {}
 
     public static function fromRequest(SendMessageRequest $request): self
