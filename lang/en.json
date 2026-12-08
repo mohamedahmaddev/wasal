@@ -486,7 +486,7 @@
     "ابعتلي لينك": "Send me a link",
     "اترفضت": "Declined",
     "احفظ الباسورد": "Save password",
-    "احفظ التعديل": "Save the change",
+    "احفظ التعديل": "Save changes",
     "اختار باسورد جديد لحسابك.": "Pick a new password for your account.",
     "اختار للهايلايت": "Choose for the highlight",
     "استكشف بوستات تانية": "Explore other posts",
@@ -824,5 +824,7 @@
     "وصال — منصة التواصل العربي": "Wasal - the Arabic social platform",
     "مناسبات": "Events",
     "بعد :when": "in :when",
-    "شارك المناسبة": "Share this event"
+    "شارك المناسبة": "Share this event",
+    "المناسبة اتعدلت ✅": "Event updated",
+    "عدّل المناسبة": "Edit event"
 }

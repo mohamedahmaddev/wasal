@@ -73,6 +73,41 @@ class EventController extends Controller
         return redirect()->route('events.show', $event)->with('status', __('المناسبة اتعملت ✅'));
     }
 
+    public function edit(Request $request, Event $event): View
+    {
+        abort_unless($event->isHostedBy($request->user()), 403);
+
+        return view('events.edit', ['event' => $event]);
+    }
+
+    /** The host fixes a typo, a time or the place. */
+    public function update(Request $request, Event $event, MediaService $media): RedirectResponse
+    {
+        abort_unless($event->isHostedBy($request->user()), 403);
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'place' => ['nullable', 'string', 'max:120'],
+            'starts_at' => ['required', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'privacy' => ['nullable', 'in:public,private'],
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+        ]);
+
+        $event->update([
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'place' => $data['place'] ?? null,
+            'starts_at' => $data['starts_at'],
+            'ends_at' => $data['ends_at'] ?? null,
+            'privacy' => $data['privacy'] ?? 'public',
+            'cover' => $request->hasFile('cover') ? $media->store($request->file('cover'), 'events') : $event->cover,
+        ]);
+
+        return redirect()->route('events.show', $event)->with('status', __('المناسبة اتعدلت ✅'));
+    }
+
     public function show(Request $request, Event $event): View
     {
         abort_if($event->privacy !== 'public' && $request->user()?->id !== $event->user_id, 404);

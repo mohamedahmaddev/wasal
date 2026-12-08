@@ -114,6 +114,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('draft/post', [DraftController::class, 'destroy'])->name('draft.destroy');
     Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');
     Route::get('events/create', [EventController::class, 'create'])->name('events.create');
+    Route::get('events/{event}/edit', [EventController::class, 'edit'])->whereNumber('event')->name('events.edit');
+    Route::put('events/{event}', [EventController::class, 'update'])->whereNumber('event')->name('events.update')->middleware('throttle:20,1');
     Route::post('events', [EventController::class, 'store'])->name('events.store')->middleware('throttle:20,1');
     Route::post('events/{event}/join', [EventController::class, 'join'])->whereNumber('event')->name('events.join')->middleware('throttle:60,1');
     Route::post('events/{event}/invite', [EventController::class, 'invite'])->whereNumber('event')->name('events.invite')->middleware('throttle:20,1');

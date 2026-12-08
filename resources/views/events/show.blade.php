@@ -19,6 +19,7 @@
                         data-share-url="{{ route('events.show', $event) }}" data-share-title="{{ $event->title }}"
                         onclick="var u=this.dataset.shareUrl,t=this.dataset.shareTitle,me=this;if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else{navigator.clipboard.writeText(u);me.title='{{ __('اتنسخ اللينك') }}'}"><x-icon name="send" :size="18"/></button>
                 @if($event->isHostedBy(auth()->user()))
+                    <a href="{{ route('events.edit', $event) }}" class="ib" style="width:38px;height:38px" title="{{ __('عدّل المناسبة') }}" aria-label="{{ __('عدّل المناسبة') }}"><x-icon name="edit" :size="18"/></a>
                     <form method="POST" action="{{ route('events.destroy', $event) }}" data-confirm="{{ __('تمسح المناسبة؟') }}" data-confirm-text="{{ __('هتتشال معاها تسجيلات الناس.') }}">
                         @csrf @method('DELETE')
                         <button class="ib" style="color:#fb7185;width:38px;height:38px" title="{{ __('مسح') }}"><x-icon name="trash" :size="18"/></button>
