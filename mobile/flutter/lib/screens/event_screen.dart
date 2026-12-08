@@ -84,6 +84,20 @@ class _EventScreenState extends State<EventScreen> {
     }
   }
 
+  /// Hands the place to the phone's maps app, so nobody types an address.
+  Future<void> _openMaps(String place) async {
+    final uri = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=${Uri.encodeQueryComponent(place)}',
+    );
+
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      final t = T(AppScope.of(context).lang);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('mapsFailed'))));
+    }
+  }
+
   /// Hands the event to the phone's own calendar app as a .ics file.
   Future<void> _addToCalendar() async {
     final state = AppScope.of(context);
@@ -341,12 +355,17 @@ class _EventScreenState extends State<EventScreen> {
                 ),
                 if (event.place != null) ...[
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.place_outlined, size: 16, color: muted),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(event.place!, style: TextStyle(color: muted))),
-                    ],
+                  InkWell(
+                    onTap: () => _openMaps(event.place!),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Row(
+                      children: [
+                        Icon(Icons.place_outlined, size: 16, color: muted),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(event.place!, style: TextStyle(color: muted))),
+                        Icon(Icons.open_in_new_rounded, size: 14, color: muted),
+                      ],
+                    ),
                   ),
                 ],
                 if (event.host != null) ...[
