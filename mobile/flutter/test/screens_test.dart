@@ -729,4 +729,18 @@ void main() {
     expect(find.text('إزيك؟ 👋'), findsNWidgets(2));
   });
 
+  testWidgets('picking a feed order is saved for the next visit', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('الأحدث'));
+    await tester.pumpAndSettle();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('feed_sort'), 'latest');
+  });
 }
