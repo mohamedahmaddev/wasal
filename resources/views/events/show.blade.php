@@ -10,6 +10,9 @@
             <div class="flex items-start gap-3">
                 <div class="min-w-0 flex-1">
                     <h1 class="font-bold text-xl" style="word-break:break-word">{{ $event->title }}</h1>
+                    @if($event->isPast())
+                        <div class="text-xs muted mt-2 flex items-center gap-1"><x-icon name="clock" :size="13"/>{{ __('المناسبة خلصت') }}</div>
+                    @endif
                     <a href="{{ route('profile.show', $event->host) }}" class="text-xs muted flex items-center gap-2 mt-2">
                         <img src="{{ $event->host->avatarUrl() }}" class="w-6 h-6 rounded-full object-cover" alt="">
                         <span>{{ __('منظم المناسبة: :name', ['name' => $event->host->name]) }}</span>

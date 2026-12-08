@@ -833,5 +833,8 @@
     "التعليق اتضاف ✅": "Comment posted ✅",
     "التعليق اتشال.": "Comment removed.",
     ":name كتب على مناسبتك :title 💬": ":name commented on your event :title 💬",
-    "ضيفها على تقويمك": "Add it to your calendar"
+    "ضيفها على تقويمك": "Add it to your calendar",
+    "مناسبات فاتت": "Past events",
+    "اللي خلص خلص": "Already behind us",
+    "المناسبة خلصت": "This event is over"
 }

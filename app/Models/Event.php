@@ -53,6 +53,12 @@ class Event extends Model
         return $query->where('starts_at', '>=', now())->orderBy('starts_at');
     }
 
+    /** The ones already behind us, most recent first. */
+    public function scopePast(Builder $query): Builder
+    {
+        return $query->where('starts_at', '<', now())->orderByDesc('starts_at');
+    }
+
     public function isPast(): bool
     {
         return $this->starts_at?->isPast() ?? false;

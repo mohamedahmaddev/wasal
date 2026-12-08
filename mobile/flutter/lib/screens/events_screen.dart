@@ -38,6 +38,7 @@ class _EventsScreenState extends State<EventsScreen> {
   List<EventItem>? _events;
   String? _error;
   bool _started = false;
+  bool _past = false;
 
   @override
   void didChangeDependencies() {
@@ -49,7 +50,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Future<void> _load() async {
     try {
-      final rows = await AppScope.of(context).api.events();
+      final rows = await AppScope.of(context).api.events(past: _past);
       if (!mounted) return;
       setState(() {
         _events = rows;
@@ -64,6 +65,14 @@ class _EventsScreenState extends State<EventsScreen> {
   /// The events I answered first, then everything else.
   List<Widget> _sections(BuildContext context, T t, ColorScheme scheme) {
     final events = _events ?? const <EventItem>[];
+
+    // What already happened is one plain list: nobody is "going" any more.
+    if (_past) {
+      return [
+        for (final event in events) _card(context, t, scheme, event),
+      ];
+    }
+
     final mine = events.where((event) => event.myStatus != null).toList();
     final rest = events.where((event) => event.myStatus == null).toList();
 
@@ -202,6 +211,33 @@ class _EventsScreenState extends State<EventsScreen> {
                   },
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  icon: const Icon(Icons.event_available_outlined, size: 18),
+                  label: Text(t('eventsUpcoming')),
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: const Icon(Icons.archive_outlined, size: 18),
+                  label: Text(t('eventsPast')),
+                ),
+              ],
+              selected: {_past},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) {
+                setState(() {
+                  _past = selection.first;
+                  _events = null;
+                  _error = null;
+                });
+                _load();
+              },
             ),
           ),
           Expanded(

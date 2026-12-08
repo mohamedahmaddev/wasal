@@ -13,11 +13,13 @@ use Illuminate\Http\Request;
 /** What is coming up, and answering it, for the app. */
 class EventController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $past = $request->boolean('past');
+
         $events = Event::query()
             ->where('privacy', 'public')
-            ->upcoming()
+            ->when($past, fn ($query) => $query->past(), fn ($query) => $query->upcoming())
             ->with('host')
             ->withCount(['going as going_count', 'interested as interested_count'])
             ->limit(30)

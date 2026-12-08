@@ -54,11 +54,19 @@ class EventTest extends TestCase
             'privacy' => 'private',
         ]);
 
-        $this->get(route('events.index'))
-            ->assertOk()
-            ->assertSee('قاعدين بكرة')
-            ->assertDontSee('فات خلاص')
-            ->assertDontSee('سري');
+        $response = $this->get(route('events.index'))->assertOk()->assertSee('قاعدين بكرة');
+
+        // Upcoming means upcoming: the event still ahead, and nothing else.
+        $this->assertSame(
+            ['قاعدين بكرة'],
+            collect($response->viewData('mine'))
+                ->merge($response->viewData('events')->items())
+                ->pluck('title')->all(),
+        );
+
+        // A past event has its own section now; a private one appears nowhere.
+        $this->assertSame(['فات خلاص'], collect($response->viewData('past'))->pluck('title')->all());
+        $response->assertDontSee('سري');
     }
 
     public function test_a_member_says_they_are_going_and_then_leaves(): void

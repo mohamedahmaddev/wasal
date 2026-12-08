@@ -38,7 +38,16 @@ class EventController extends Controller
             ->withCount(['going as going_count', 'interested as interested_count'])
             ->paginate(12);
 
-        return view('events.index', ['events' => $events, 'mine' => $mine]);
+        // What already happened stays visible: people look back at who came.
+        $past = Event::query()
+            ->where('privacy', 'public')
+            ->past()
+            ->with('host')
+            ->withCount(['going as going_count', 'interested as interested_count'])
+            ->limit(6)
+            ->get();
+
+        return view('events.index', ['events' => $events, 'mine' => $mine, 'past' => $past]);
     }
 
     public function create(): View
