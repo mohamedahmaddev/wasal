@@ -133,6 +133,7 @@ class T {
     'eventDeleted': 'المناسبة اتشالت.',
     'eventPeople': 'اللي جايين',
     'deleteEvent': 'تمسح المناسبة؟',
+    'shareEvent': 'شارك المناسبة',
     'deleteEventBody': 'المناسبة هتتشال للكل ومش هترجع تاني.',
 
     'goingCount': 'جاي',
@@ -517,6 +518,7 @@ class T {
     'eventDeleted': 'Event deleted.',
     'eventPeople': 'Coming',
     'deleteEvent': 'Delete this event?',
+    'shareEvent': 'Share this event',
     'deleteEventBody': 'The event goes away for everyone and cannot come back.',
 
     'goingCount': 'going',

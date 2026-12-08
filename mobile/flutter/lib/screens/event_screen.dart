@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -204,6 +205,18 @@ class _EventScreenState extends State<EventScreen> {
             child: ScreenHeader(
               title: event.title,
               actions: [
+                IconButton(
+                  tooltip: t('shareEvent'),
+                  icon: const Icon(Icons.ios_share_rounded),
+                  onPressed: () async {
+                    final site = state.api.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+                    await Clipboard.setData(ClipboardData(text: '$site/events/${event.id}'));
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(t('linkCopied'))),
+                    );
+                  },
+                ),
                 if (event.host != null && event.host!.id == state.me?.id)
                   IconButton(
                     tooltip: t('deleteEvent'),
