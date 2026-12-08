@@ -105,7 +105,7 @@ class InboxController extends Controller
 
                 return [
                 'id' => $n->id,
-                'message' => $n->data['message'] ?? '',
+                'message' => \App\Support\NotificationText::for($n->data),
                 'url' => $n->data['url'] ?? null,
                 'kind' => $n->data['kind'] ?? null,
                 'read' => $n->read_at !== null,

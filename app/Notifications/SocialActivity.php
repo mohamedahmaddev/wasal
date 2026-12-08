@@ -21,6 +21,9 @@ class SocialActivity extends Notification
         public string $url,
         public ?string $kind = null,
         public ?int $actorId = null,
+        /** The message before translation, so the reader's own language wins. */
+        public ?string $template = null,
+        public array $vars = [],
     ) {}
 
     /**
@@ -63,6 +66,8 @@ class SocialActivity extends Notification
             'url' => $this->url,
             'kind' => $this->kind,
             'actor_id' => $this->actorId,
+            'template' => $this->template,
+            'vars' => $this->vars ?: null,
         ], fn ($value) => $value !== null);
     }
 }

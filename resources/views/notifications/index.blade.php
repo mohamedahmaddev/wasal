@@ -50,7 +50,7 @@
                     <img src="{{ $actor->avatarUrl() }}" alt="" class="w-9 h-9 rounded-full object-cover" style="flex:0 0 auto">
                 @endif
                 <div style="color:var(--text)">
-                    {{ $notification->data['message'] ?? '' }}
+                    {{ \App\Support\NotificationText::for($notification->data) }}
                     @if($row['others'] > 0)
                         <span class="text-xs muted">· {{ __('و :n كمان', ['n' => $row['others']]) }}</span>
                     @endif
