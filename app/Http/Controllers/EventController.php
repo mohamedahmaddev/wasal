@@ -74,10 +74,22 @@ class EventController extends Controller
     {
         $data = $request->validate(['status' => ['nullable', 'in:going,interested']]);
 
+        $before = $event->statusFor($request->user());
+
         $event->attendees()->updateOrCreate(
             ['user_id' => $request->user()->id],
             ['status' => $data['status'] ?? 'going'],
         );
+
+        // The host hears about a new yes, not about someone changing their mind twice.
+        if ($before === null && ! $event->isHostedBy($request->user())) {
+            $event->host?->notify(new \App\Notifications\SocialActivity(
+                message: __(':name جاي لمناسبتك :title 🎉', ['name' => $request->user()->name, 'title' => $event->title]),
+                url: route('events.show', $event, false),
+                kind: 'event',
+                actorId: $request->user()->id,
+            ));
+        }
 
         return back()->with('status', __('تمام، سجلناك في المناسبة ✅'));
     }

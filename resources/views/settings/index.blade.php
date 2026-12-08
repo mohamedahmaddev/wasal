@@ -30,7 +30,7 @@
         @php($mutedNotifications = \App\Services\NotificationPrefs::muted(auth()->user()))
         <form method="POST" action="{{ route('settings.notifications') }}" class="space-y-1">
             @csrf
-            @foreach(['likes' => __('الإعجابات'), 'comments' => __('التعليقات والردود'), 'follows' => __('المتابعات الجديدة')] as $group => $label)
+            @foreach(['likes' => __('الإعجابات'), 'comments' => __('التعليقات والردود'), 'follows' => __('المتابعات الجديدة'), 'events' => __('المناسبات')] as $group => $label)
                 <label class="flex items-center gap-3 py-1" style="cursor:pointer">
                     <input type="checkbox" name="notify_{{ $group }}" value="1" @checked(! in_array($group, $mutedNotifications, true))>
                     <span class="text-sm">{{ $label }}</span>

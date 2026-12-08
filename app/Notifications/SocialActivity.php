@@ -14,7 +14,7 @@ class SocialActivity extends Notification
      * The kinds of activity the bell carries. A reader can narrow the list to
      * one of them, so every notification says which one it is.
      */
-    public const KINDS = ['like', 'comment', 'reply', 'repost', 'reaction', 'follow'];
+    public const KINDS = ['like', 'comment', 'reply', 'repost', 'reaction', 'follow', 'event'];
 
     public function __construct(
         public string $message,

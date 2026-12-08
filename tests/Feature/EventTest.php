@@ -140,4 +140,25 @@ class EventTest extends TestCase
             ->assertJsonPath('data.my_status', 'going')
             ->assertJsonPath('data.going', 2);
     }
+
+    public function test_the_host_hears_when_someone_says_they_are_coming(): void
+    {
+        $host = User::factory()->create(['username' => 'event_host_nine']);
+        $guest = User::factory()->create(['username' => 'event_guest_three', 'name' => 'زائر']);
+        $event = $this->makeEvent($host);
+
+        $this->actingAs($guest)->post(route('events.join', $event), ['status' => 'going'])->assertRedirect();
+
+        $this->assertSame(1, $host->fresh()->notifications()->count());
+    }
+
+    public function test_the_host_is_not_told_about_their_own_answer(): void
+    {
+        $host = User::factory()->create(['username' => 'event_host_ten']);
+        $event = $this->makeEvent($host);
+
+        $this->actingAs($host)->post(route('events.join', $event), ['status' => 'interested']);
+
+        $this->assertSame(0, $host->fresh()->notifications()->count());
+    }
 }

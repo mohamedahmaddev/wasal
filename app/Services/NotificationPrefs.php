@@ -15,6 +15,7 @@ class NotificationPrefs
         'likes' => ['like', 'reaction'],
         'comments' => ['comment', 'reply'],
         'follows' => ['follow'],
+        'events' => ['event'],
     ];
 
     /** @return list<string> */
