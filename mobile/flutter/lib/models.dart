@@ -95,7 +95,7 @@ class Visitor {
 
   factory Visitor.fromJson(Map<String, dynamic> j) => Visitor(
     user: Author.fromJson(Map<String, dynamic>.from(j['user'] as Map)),
-    seenOn: _date(j['seen_on']),
+    seenOn: _date(j['seen_at']),
   );
 }
 

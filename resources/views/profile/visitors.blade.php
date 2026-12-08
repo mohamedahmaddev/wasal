@@ -21,7 +21,7 @@
                 </div>
             </a>
             <div class="flex items-center gap-2 shrink-0">
-                <span class="text-xs muted flex items-center gap-1"><x-icon name="clock" :size="13"/>{{ __('آخر زيارة :time', ['time' => $visit->viewed_on->diffForHumans()]) }}</span>
+                <span class="text-xs muted flex items-center gap-1"><x-icon name="clock" :size="13"/>{{ __('آخر زيارة :time', ['time' => $visit->updated_at->diffForHumans()]) }}</span>
                 <form method="POST" data-follow action="{{ route('users.follow', $visit->viewer) }}">
                     @csrf
                     <button class="ib" style="width:34px;height:34px" title="{{ __('متابعة') }}"><x-icon name="plus" :size="15"/></button>

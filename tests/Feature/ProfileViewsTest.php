@@ -90,6 +90,7 @@ class ProfileViewsTest extends TestCase
         $this->getJson('/api/v1/visitors', ['Authorization' => 'Bearer '.$plain])
             ->assertOk()
             ->assertJsonPath('count', 1)
-            ->assertJsonPath('data.0.user.username', 'api_visitor');
+            ->assertJsonPath('data.0.user.username', 'api_visitor')
+            ->assertJsonStructure(['data' => [['user', 'seen_at']]]);
     }
 }

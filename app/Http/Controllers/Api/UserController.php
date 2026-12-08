@@ -29,7 +29,7 @@ class UserController extends Controller
             'data' => \App\Models\ProfileView::recentFor($request->user())
                 ->map(fn (\App\Models\ProfileView $visit) => [
                     'user' => new UserResource($visit->viewer),
-                    'seen_on' => $visit->viewed_on?->toDateString(),
+                    'seen_at' => $visit->updated_at?->toIso8601String(),
                 ])
                 ->values(),
             'count' => \App\Models\ProfileView::countFor($request->user()),
