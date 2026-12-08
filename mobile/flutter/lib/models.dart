@@ -268,6 +268,10 @@ class Post {
     this.reactions = const Reactions(),
     this.savedByMe = false,
     this.poll,
+    this.reposts = 0,
+    this.repostedByMe = false,
+    this.repostOf,
+    this.repostOfId,
   });
 
   final int id;
@@ -283,6 +287,14 @@ class Post {
   bool pinned;
   final bool edited;
   final DateTime? createdAt;
+
+  /// How many people reposted this post, and whether I am one of them.
+  int reposts;
+  bool repostedByMe;
+
+  /// The post this one carries, when this row is a repost.
+  Post? repostOf;
+  int? repostOfId;
 
   factory Post.fromJson(Map<String, dynamic> j) => Post(
     id: _int(j['id']) ?? 0,
@@ -301,6 +313,12 @@ class Post {
     savedByMe: j['saved_by_me'] == true,
     poll: j['poll'] is Map
         ? PostPoll.fromJson(Map<String, dynamic>.from(j['poll'] as Map))
+        : null,
+    reposts: _int(j['reposts']) ?? 0,
+    repostedByMe: j['reposted_by_me'] == true,
+    repostOfId: _int(j['repost_of_id']),
+    repostOf: j['repost_of'] is Map
+        ? Post.fromJson(Map<String, dynamic>.from(j['repost_of'] as Map))
         : null,
   );
 }

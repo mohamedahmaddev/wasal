@@ -42,7 +42,14 @@ class ContentController extends Controller
             'likes' => $p->likes_count ?? $p->likes()->count(),
             'comments' => $p->comments_count ?? $p->comments()->count(),
             'liked_by_me' => $p->isLikedBy($me),
+            'reposts' => $p->reposts_count ?? $p->reposts()->count(),
+            // Whether the person asking has reposted the post this row carries.
+            'reposted_by_me' => (bool) ($p->reposted_by_me ?? false),
             'repost_of_id' => $p->repost_of_id,
+            // A repost carries the post it quotes, so the phone can draw it.
+            'repost_of' => $p->repost_of_id && $p->relationLoaded('repostOf') && $p->repostOf
+                ? self::post($p->repostOf, $me)
+                : null,
             'pinned' => (bool) $p->pinned_at,
             'edited' => (bool) $p->edited_at,
             'reactions' => \App\Support\ReactionSummary::for($p, $me),
@@ -118,13 +125,29 @@ class ContentController extends Controller
 
     private function page(LengthAwarePaginator $p, Request $r): JsonResponse
     {
-        $items = $p->getCollection()->loadMissing('user')->loadCount(['likes', 'comments']);
+        $items = $p->getCollection()->loadMissing('user', 'repostOf.user')->loadCount(['likes', 'comments', 'reposts']);
+        $this->markReposted($items, $r->user());
 
         return response()->json([
             'data' => $items->map(fn (Post $post) => self::post($post, $r->user()))->values(),
             'page' => $p->currentPage(),
             'has_more' => $p->hasMorePages(),
         ]);
+    }
+
+    /** One query per page: which of these posts the person asking already reposted. */
+    private function markReposted(\Illuminate\Support\Collection $items, ?User $me): void
+    {
+        if ($me === null || $items->isEmpty()) {
+            return;
+        }
+
+        $targets = $items->map(fn (Post $p) => $p->repost_of_id ?: $p->id)->unique()->values()->all();
+        $mine = Post::where('user_id', $me->id)->whereIn('repost_of_id', $targets)->pluck('repost_of_id')->all();
+
+        foreach ($items as $item) {
+            $item->reposted_by_me = in_array($item->repost_of_id ?: $item->id, $mine, true);
+        }
     }
 
     /** Which notification kinds this person muted, for the app's settings page. */
@@ -172,9 +195,24 @@ class ContentController extends Controller
     public function show(Request $request, Post $post): JsonResponse
     {
         abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
-        $post->load('user')->loadCount(['likes', 'comments']);
+        $post->load('user', 'repostOf.user')->loadCount(['likes', 'comments', 'reposts']);
+        $this->markReposted(collect([$post]), $request->user());
 
         return response()->json(['data' => self::post($post, $request->user())]);
+    }
+
+    /** Repost a post, or take my repost back. A caption turns it into a quote. */
+    public function repost(Request $request, Post $post, PostService $posts): JsonResponse
+    {
+        $data = $request->validate(['body' => ['nullable', 'string', 'max:500']]);
+
+        $result = $posts->toggleRepost($request->user(), $post, $data['body'] ?? null);
+        $target = $post->repost_of_id ? $post->repostOf : $post;
+
+        return response()->json([
+            'reposted' => $result !== 'removed',
+            'count' => $target ? $target->reposts()->count() : 0,
+        ]);
     }
 
     /** Pin or unpin my own post at the top of my profile. One pin at a time, like the website. */

@@ -377,6 +377,16 @@ class ApiClient {
     return Comment.fromJson(Map<String, dynamic>.from(res['data'] as Map));
   }
 
+  /// Reposts a post, or takes my repost back. A caption turns it into a quote.
+  Future<({bool reposted, int count})> toggleRepost(int id, {String? caption}) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/posts/$id/repost', body: {
+        if (caption != null && caption.trim().isNotEmpty) 'body': caption.trim(),
+      }) as Map,
+    );
+    return (reposted: body['reposted'] == true, count: (body['count'] as num?)?.toInt() ?? 0);
+  }
+
   Future<bool> hidePost(int postId) async {
     final res = Map<String, dynamic>.from(await _post('/posts/$postId/hide') as Map);
     return res['hidden'] == true;

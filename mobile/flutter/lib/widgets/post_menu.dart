@@ -82,6 +82,12 @@ Future<void> showPostMenu(
               ),
               if (!mine) ...[
                 _MenuTile(
+                  icon: Icons.format_quote_rounded,
+                  label: t('quotePost'),
+                  value: 'quote',
+                  onPick: (v) => Navigator.of(ctx).pop(v),
+                ),
+                _MenuTile(
                   icon: Icons.visibility_off_outlined,
                   label: t('hidePost'),
                   value: 'hide',
@@ -348,6 +354,40 @@ Future<void> showPostMenu(
         toast('$e');
       }
       break;
+
+    case 'quote':
+      final controller = TextEditingController();
+      final text = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t('quotePost')),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLines: 3,
+            maxLength: 500,
+            decoration: InputDecoration(hintText: t('quoteHint')),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(t('no')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+              child: Text(t('repost')),
+            ),
+          ],
+        ),
+      );
+      if (text == null || text.isEmpty) return;
+      try {
+        await state.api.toggleRepost(post.id, caption: text);
+        toast(t('repostDone'));
+      } catch (_) {
+        toast(t('actionFailed'));
+      }
+      return;
 
     case 'archive':
       try {

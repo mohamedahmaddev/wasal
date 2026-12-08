@@ -82,6 +82,26 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
+  /// Repost it, or take my repost back. The website keeps the same count.
+  Future<void> _toggleRepost() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    try {
+      final res = await state.api.toggleRepost(widget.post.id);
+      if (!mounted) return;
+      setState(() {
+        widget.post.reposts = res.count;
+        widget.post.repostedByMe = res.reposted;
+      });
+      widget.onChanged?.call();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t('actionFailed'))),
+      );
+    }
+  }
+
   Future<void> _vote(int optionId) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -173,6 +193,28 @@ class _PostCardState extends State<PostCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (post.repostOf != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.repeat_rounded, size: 15, color: scheme.primary),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '${author?.name ?? ''} · ${t('repostedBy')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -308,6 +350,63 @@ class _PostCardState extends State<PostCard> {
               const SizedBox(height: 12),
               _PollBox(poll: post.poll!, t: t, onVote: _vote),
             ],
+            if (post.repostOf != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: scheme.onSurface.withValues(alpha: 0.12),
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Avatar(author: post.repostOf!.author, size: 26),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            post.repostOf!.author?.name ?? '—',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (post.repostOf!.body.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        post.repostOf!.body,
+                        maxLines: 6,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
+                    if (post.repostOf!.image != null &&
+                        post.repostOf!.image!.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.network(
+                          post.repostOf!.image!,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          errorBuilder: (_, __, ___) =>
+                              const SizedBox.shrink(),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             ReactionStrip(reactions: post.reactions, t: t, onPick: _react),
             const SizedBox(height: 4),
@@ -331,6 +430,14 @@ class _PostCardState extends State<PostCard> {
                   icon: Icons.mode_comment_outlined,
                   count: post.comments,
                   onTap: open,
+                ),
+                _Action(
+                  label: t('repost'),
+                  icon: Icons.repeat_rounded,
+                  count: post.reposts,
+                  active: post.repostedByMe,
+                  activeColor: scheme.primary,
+                  onTap: _toggleRepost,
                 ),
                 _Action(
                   label: t('share'),
