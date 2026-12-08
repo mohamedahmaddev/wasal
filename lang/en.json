@@ -735,6 +735,6 @@
     "صوتك اتسجل ✅": "Your vote is in ✅",
     "ينقضي :time": "Ends :time",
     "تقدر تغيّر صوتك": "You can change your vote",
-    ":count صوت|:count أصوات": ":count vote|:count votes",
-    "استطلاع": "Poll"
+    "استطلاع": "Poll",
+    "مفيش أصوات|صوت واحد|صوتين|:count أصوات|:count صوت|:count صوت": "no votes|:count vote|:count votes"
 }

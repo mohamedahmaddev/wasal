@@ -43,7 +43,7 @@
         @endif
         <div class="text-xs muted" style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <x-icon name="chart" :size="14"/>
-            <span>{{ trans_choice(':count صوت|:count أصوات', $pollTotal, ['count' => $pollTotal]) }}</span>
+            <span>{{ trans_choice('مفيش أصوات|صوت واحد|صوتين|:count أصوات|:count صوت|:count صوت', $pollTotal, ['count' => $pollTotal]) }}</span>
             @if($poll->ends_at)
                 <span>·</span>
                 <span>{{ $pollClosed ? __('الاستطلاع قفل') : __('ينقضي :time', ['time' => $poll->ends_at->diffForHumans()]) }}</span>
