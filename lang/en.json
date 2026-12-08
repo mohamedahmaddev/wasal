@@ -843,6 +843,7 @@
     "تحويل": "Forward",
     "محوّلة من :name": "Forwarded from :name",
     "مفيش محادثات تانية تحوّلها.": "You have no other conversation to forward it to.",
+    "بيتحمّل…": "Loading…",
     "اتبعتت لـ :name": "Forwarded to :name",
     "التحويل ما تمش، جرّب تاني.": "The forward did not go through, try again."
 }

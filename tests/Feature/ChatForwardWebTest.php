@@ -97,4 +97,21 @@ class ChatForwardWebTest extends TestCase
         $this->assertStringContainsString('محوّلة من سارة', $html);
         $this->assertStringContainsString('الرابط ده مهم', $html);
     }
+
+    public function test_the_chat_page_has_the_forward_list_ready_before_it_is_asked_for(): void
+    {
+        $me = User::factory()->create(['message_privacy' => 'everyone']);
+        $partner = User::factory()->create(['message_privacy' => 'everyone']);
+
+        $this->message($partner, $me);
+
+        $html = $this->actingAs($me)->get('/chat/@'.$partner->username)->assertOk()->getContent();
+
+        // The list is fetched while the page is idle, so tapping forward never
+        // waits on a request that sits behind the page's own polling.
+        // The URL is JSON-escaped in the page, so match the path without slashes.
+        $this->assertStringContainsString('forward-targets', $html);
+        $this->assertStringContainsString('loadForwardTargets', $html);
+        $this->assertStringContainsString('setTimeout(loadForwardTargets', $html);
+    }
 }

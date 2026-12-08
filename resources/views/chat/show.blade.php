@@ -562,6 +562,7 @@
         edit: @json(__('تعديل')), save: @json(__('حفظ')), failedEdit: @json(__('التعديل ما تمش، جرّب تاني.')), picked: @json(__('محدد')), deletedMsg: @json(__('رسالة اتمسحت')),
         failedReact: @json(__('معرفتش أبعت الرياكشن.')), failedDel: @json(__('المسح ما تمش، جرّب تاني.')),
         forward: @json(__('تحويل')), forwardedTo: @json(__('اتبعتت لـ :name')), noTargets: @json(__('مفيش محادثات تانية تحوّلها.')),
+        loading: @json(__('بيتحمّل…')),
         failedForward: @json(__('التحويل ما تمش، جرّب تاني.')),
     };
     const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -768,16 +769,28 @@
 
     // ---- Forward a text message into another conversation: pick the person,
     // then the server copies the text and keeps the link to the original.
-    async function openForward(row) {
-        let targets = [];
-        try {
-            const res = await fetch(forwardTargetsUrl, {headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
-            if (res.ok) targets = (await res.json()).targets || [];
-        } catch (e) { targets = []; }
-        if (! targets.length) {
-            window.wasalDialog({title: T.noTargets, actions: [{label: 'OK', value: true, kind: 'primary'}]});
-            return;
-        }
+    //
+    // The list is fetched once while the page is idle, not on the tap: this page
+    // keeps polling, and on a busy server a request made at tap time can sit
+    // behind those for many seconds, so the sheet looked dead. Now it opens at
+    // once from what is already here, and shows a loading row only if it has to
+    // wait.
+    let forwardTargets = null;
+    let forwardFetch = null;
+
+    function loadForwardTargets() {
+        if (forwardTargets) return Promise.resolve(forwardTargets);
+        if (forwardFetch) return forwardFetch;
+        forwardFetch = fetch(forwardTargetsUrl, {headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}})
+            .then(function (r) { return r.ok ? r.json() : {targets: []}; })
+            .then(function (j) { forwardTargets = (j && j.targets) || []; forwardFetch = null; return forwardTargets; })
+            .catch(function () { forwardFetch = null; return []; });
+        return forwardFetch;
+    }
+
+    setTimeout(loadForwardTargets, 2000);
+
+    function openForward(row) {
         window.wasalDialog({
             sheet: true,
             title: T.forward,
@@ -785,20 +798,32 @@
             build: function (sheet, close) {
                 const list = el('div', '');
                 list.style.cssText = 'max-height:52vh;overflow:auto';
-                targets.forEach(function (t) {
-                    const b = el('button', 'wd-btn', t.name || t.username);
-                    b.type = 'button';
-                    b.style.cssText = 'display:flex;gap:10px;align-items:center;width:100%';
-                    if (t.avatar) {
-                        const im = document.createElement('img');
-                        im.src = t.avatar; im.alt = '';
-                        im.style.cssText = 'width:34px;height:34px;border-radius:50%;object-fit:cover';
-                        b.appendChild(im);
-                    }
-                    b.addEventListener('click', function () { close(null); sendForward(t, row); });
-                    list.appendChild(b);
-                });
                 sheet.appendChild(list);
+
+                const render = function (targets) {
+                    list.innerHTML = '';
+                    if (! targets.length) {
+                        list.appendChild(el('div', 'wd-text', T.noTargets));
+                        return;
+                    }
+                    targets.forEach(function (t) {
+                        const b = el('button', 'wd-btn', t.name || t.username);
+                        b.type = 'button';
+                        b.style.cssText = 'display:flex;gap:10px;align-items:center;width:100%';
+                        if (t.avatar) {
+                            const im = document.createElement('img');
+                            im.src = t.avatar; im.alt = '';
+                            im.style.cssText = 'width:34px;height:34px;border-radius:50%;object-fit:cover';
+                            b.appendChild(im);
+                        }
+                        b.addEventListener('click', function () { close(null); sendForward(t, row); });
+                        list.appendChild(b);
+                    });
+                };
+
+                if (forwardTargets) { render(forwardTargets); return; }
+                list.appendChild(el('div', 'wd-text', T.loading));
+                loadForwardTargets().then(render);
             },
         });
     }
