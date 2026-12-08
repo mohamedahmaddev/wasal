@@ -21,6 +21,10 @@ class EnglishCoverageTest extends TestCase
             'resources/views/partials/first-steps.blade.php',
             'resources/views/partials/stories.blade.php',
             'resources/views/partials/flash.blade.php',
+            'resources/views/chat/index.blade.php',
+            'resources/views/chat/show.blade.php',
+            'resources/views/partials/message.blade.php',
+            'resources/views/partials/messages.blade.php',
             'app/Services/FirstStepsService.php',
             'app/Listeners/SendSocialNotification.php',
         ];
