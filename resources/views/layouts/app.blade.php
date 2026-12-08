@@ -12,9 +12,6 @@
         @include('partials.og', [
             'ogTitle' => in_array(request()->path(), ['/', 'login', 'register'], true) ? __('وصال — منصة التواصل العربي') : ($title ?? __('وصال')),
             'ogDescription' => __('منصة عربية للتواصل: بوستات، شات، مجموعات، مناسبات، ومكالمات.'),
-            'ogImage' => url('og/wasal-og.png').'?v='.(is_file(public_path('og/wasal-og.png')) ? substr(md5_file(public_path('og/wasal-og.png')), 0, 8) : '1'),
-            'ogImageWidth' => 1200,
-            'ogImageHeight' => 630,
             'ogUrl' => url()->current(),
         ])
     @endif
