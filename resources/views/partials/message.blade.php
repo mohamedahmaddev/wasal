@@ -17,6 +17,9 @@
                     <span>{{ $quoted ? $quoted->snippet() : __('رسالة اتمسحت') }}</span>
                 </a>
             @endif
+            @if($message->forwarded_from_id)
+                <div class="text-[11px] mb-1 opacity-70">↪ {{ __('محوّلة من :name', ['name' => $message->forwardedFrom?->sender?->name ?? '']) }}</div>
+            @endif
             @if($message->image)
                 <img src="{{ $message->imageThumbUrl() ?? $message->imageUrl() }}" data-full="{{ $message->imageUrl() }}" class="rounded-2xl max-w-full mb-1" alt="{{ trim(strip_tags((string) $message->body)) !== '' ? trim(strip_tags((string) $message->body)) : __('صورة في المحادثة') }}" data-lightbox>
             @endif

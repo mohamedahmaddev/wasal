@@ -246,15 +246,7 @@ class InboxController extends Controller
 
         // Passing a message on: the text comes from the original, and only from
         // a conversation I am part of.
-        $source = null;
-        if (! empty($v['forward_of'])) {
-            $source = Message::query()->find((int) $v['forward_of']);
-            abort_if(
-                $source === null || ($source->sender_id !== $me->id && $source->receiver_id !== $me->id),
-                404,
-            );
-            abort_if(blank($source->body) || $source->kind !== 'text', 422, __('الرسالة دي مش نص ينفع يتحوّل.'));
-        }
+        $source = empty($v['forward_of']) ? null : Message::forwardableFor($me, (int) $v['forward_of']);
 
         abort_if(
             ! $audio && ! $image && ! $video && blank($v['body'] ?? null) && $source === null,

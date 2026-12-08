@@ -839,5 +839,10 @@
     "المناسبة خلصت": "This event is over",
     "الاتجاهات": "Directions",
     "تعليقات: :count": "Comments: :count",
-    "الرسالة دي مش نص ينفع يتحوّل.": "That message is not text, so it cannot be forwarded."
+    "الرسالة دي مش نص ينفع يتحوّل.": "That message is not text, so it cannot be forwarded.",
+    "تحويل": "Forward",
+    "محوّلة من :name": "Forwarded from :name",
+    "مفيش محادثات تانية تحوّلها.": "You have no other conversation to forward it to.",
+    "اتبعتت لـ :name": "Forwarded to :name",
+    "التحويل ما تمش، جرّب تاني.": "The forward did not go through, try again."
 }

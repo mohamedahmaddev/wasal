@@ -3,6 +3,7 @@
 namespace App\Data;
 
 use App\Http\Requests\SendMessageRequest;
+use App\Models\Message;
 use Illuminate\Http\UploadedFile;
 
 final readonly class SendMessageData
@@ -18,7 +19,7 @@ final readonly class SendMessageData
         public ?int $forwardedFromId = null,
     ) {}
 
-    public static function fromRequest(SendMessageRequest $request): self
+    public static function fromRequest(SendMessageRequest $request, ?Message $forwardedFrom = null): self
     {
         $validated = $request->validated();
         $audio = $request->file('audio');
@@ -27,13 +28,14 @@ final readonly class SendMessageData
         $kind = $audio ? 'voice' : ((($validated['kind'] ?? 'text') === 'like') ? 'like' : 'text');
 
         return new self(
-            $kind === 'text' ? ($validated['body'] ?? null) : null,
+            $kind === 'text' ? ($validated['body'] ?? $forwardedFrom?->body) : null,
             $request->file('image'),
             $audio,
             $request->file('video'),
             $kind,
             $validated['client_id'] ?? null,
             isset($validated['reply_to_id']) ? (int) $validated['reply_to_id'] : null,
+            $forwardedFrom?->id,
         );
     }
 }

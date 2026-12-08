@@ -16,15 +16,15 @@ class SendMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['nullable', 'string', 'max:2000', 'required_without_all:image,audio,kind'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120', 'required_without_all:body,audio,kind'],
+            'body' => ['nullable', 'string', 'max:2000', 'required_without_all:image,audio,kind,forward_of'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120', 'required_without_all:body,audio,kind,forward_of'],
             // Phones disagree about the container: Android Chrome sends webm,
             // iOS Safari sends mp4/m4a, Firefox sends ogg. Accept any audio and
             // the two containers that carry audio, instead of a fixed list that
             // silently rejected real recordings.
             'audio' => [
                 'nullable', 'file', 'max:10240',
-                'required_without_all:body,image,kind', 'required_if:kind,voice',
+                'required_without_all:body,image,kind,forward_of', 'required_if:kind,voice',
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if (! $value instanceof UploadedFile) {
                         return;
@@ -45,6 +45,8 @@ class SendMessageRequest extends FormRequest
             ],
             'client_id' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
             'reply_to_id' => ['nullable', 'integer'],
+            // Passing a message on: the text comes from the original.
+            'forward_of' => ['nullable', 'integer'],
             'kind' => ['nullable', 'in:text,like,voice'],
         ];
     }

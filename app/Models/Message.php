@@ -20,6 +20,25 @@ class Message extends Model
     }
 
     /** The message this one was passed on from, when it was forwarded. */
+    /**
+     * The message a forward copies from: it has to be mine to see, and it has
+     * to be text, because a photo or a voice note is not something you pass on
+     * as a message.
+     */
+    public static function forwardableFor(User $me, int $id): self
+    {
+        $source = static::query()->find($id);
+
+        abort_if(
+            $source === null || ($source->sender_id !== $me->id && $source->receiver_id !== $me->id),
+            404,
+        );
+
+        abort_if(blank($source->body) || $source->kind !== 'text', 422, __('الرسالة دي مش نص ينفع يتحوّل.'));
+
+        return $source;
+    }
+
     public function forwardedFrom(): BelongsTo
     {
         return $this->belongsTo(self::class, 'forwarded_from_id');

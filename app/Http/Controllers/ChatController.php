@@ -64,6 +64,23 @@ class ChatController extends Controller
         ]);
     }
 
+    /** Who the forward sheet offers: the conversations this person already has. */
+    public function forwardTargets(Request $request): JsonResponse
+    {
+        $me = $request->user();
+
+        $targets = $this->users->byIds($this->messages->partnerIds($me)->all())
+            ->map(fn (User $partner) => [
+                'name' => $partner->name,
+                'username' => $partner->username,
+                'avatar' => $partner->avatarUrl(),
+                'url' => route('chat.store', $partner, false),
+            ])
+            ->values();
+
+        return response()->json(['targets' => $targets]);
+    }
+
     public function show(Request $request, User $user): View
     {
         $me = $request->user();
@@ -270,7 +287,13 @@ class ChatController extends Controller
 
         abort_unless($me->canMessage($user), 403);
 
-        $data = SendMessageData::fromRequest($request);
+        // Passing a message on: the body comes from the original, and only a
+        // text message from a conversation I am part of can be forwarded.
+        $source = $request->filled('forward_of')
+            ? Message::forwardableFor($me, (int) $request->input('forward_of'))
+            : null;
+
+        $data = SendMessageData::fromRequest($request, $source);
 
         // A client id makes a send idempotent: a retry after a dropped reply
         // returns the stored message instead of creating a second one. Without

@@ -552,6 +552,7 @@
     const PARTNER = @json($partner->name);
     const reactUrl = function (id) { return @json(url('chat/@'.$partner->username.'/messages')) + '/' + id + '/react'; };
     const deleteUrl = @json(route('chat.delete', $partner));
+    const forwardTargetsUrl = @json(route('chat.forward-targets'));
     const editUrl = function (id) { return @json(url('chat/@'.$partner->username.'/messages')) + '/' + id; };
     const T = {
         you: @json(__('انت')), reply: @json(__('رد')), del: @json(__('مسح')), cancel: @json(__('إلغاء')),
@@ -560,6 +561,8 @@
         forMeNote: @json(__('الطرف التاني هيفضل شايفها.')), forAllNote: @json(__('هتختفي عند الاتنين وهتبان "رسالة اتمسحت".')),
         edit: @json(__('تعديل')), save: @json(__('حفظ')), failedEdit: @json(__('التعديل ما تمش، جرّب تاني.')), picked: @json(__('محدد')), deletedMsg: @json(__('رسالة اتمسحت')),
         failedReact: @json(__('معرفتش أبعت الرياكشن.')), failedDel: @json(__('المسح ما تمش، جرّب تاني.')),
+        forward: @json(__('تحويل')), forwardedTo: @json(__('اتبعتت لـ :name')), noTargets: @json(__('مفيش محادثات تانية تحوّلها.')),
+        failedForward: @json(__('التحويل ما تمش، جرّب تاني.')),
     };
     const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
     const EMOJI = [
@@ -741,6 +744,13 @@
                     r.addEventListener('click', function () { close(null); setReply(row); });
                     acts.appendChild(r);
                 }
+                // Any text message can be passed on, mine or theirs.
+                if (! deleted && row.querySelector('.whitespace-pre-line')) {
+                    const fw = el('button', 'wd-btn', '↪ ' + T.forward);
+                    fw.type = 'button';
+                    fw.addEventListener('click', function () { close(null); openForward(row); });
+                    acts.appendChild(fw);
+                }
                 if (row.dataset.mine === '1' && ! deleted && row.querySelector('.whitespace-pre-line') && ! row.querySelector('audio')) {
                     const ed = el('button', 'wd-btn', '✏️ ' + T.edit);
                     ed.type = 'button';
@@ -754,6 +764,56 @@
                 sheet.appendChild(acts);
             },
         });
+    }
+
+    // ---- Forward a text message into another conversation: pick the person,
+    // then the server copies the text and keeps the link to the original.
+    async function openForward(row) {
+        let targets = [];
+        try {
+            const res = await fetch(forwardTargetsUrl, {headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
+            if (res.ok) targets = (await res.json()).targets || [];
+        } catch (e) { targets = []; }
+        if (! targets.length) {
+            window.wasalDialog({title: T.noTargets, actions: [{label: 'OK', value: true, kind: 'primary'}]});
+            return;
+        }
+        window.wasalDialog({
+            sheet: true,
+            title: T.forward,
+            actions: [],
+            build: function (sheet, close) {
+                const list = el('div', '');
+                list.style.cssText = 'max-height:52vh;overflow:auto';
+                targets.forEach(function (t) {
+                    const b = el('button', 'wd-btn', t.name || t.username);
+                    b.type = 'button';
+                    b.style.cssText = 'display:flex;gap:10px;align-items:center;width:100%';
+                    if (t.avatar) {
+                        const im = document.createElement('img');
+                        im.src = t.avatar; im.alt = '';
+                        im.style.cssText = 'width:34px;height:34px;border-radius:50%;object-fit:cover';
+                        b.appendChild(im);
+                    }
+                    b.addEventListener('click', function () { close(null); sendForward(t, row); });
+                    list.appendChild(b);
+                });
+                sheet.appendChild(list);
+            },
+        });
+    }
+
+    async function sendForward(target, row) {
+        try {
+            const d = new FormData();
+            d.set('_token', csrf);
+            d.set('forward_of', row.dataset.msgId);
+            const res = await fetch(target.url, {method: 'POST', body: d, headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}});
+            if (! res.ok) throw new Error('http ' + res.status);
+            window.wasalDialog({title: T.forwardedTo.replace(':name', target.name || target.username), actions: [{label: 'OK', value: true, kind: 'primary'}]});
+        } catch (e) {
+            window.wasalDialog({title: T.failedForward, actions: [{label: 'OK', value: true, kind: 'primary'}]});
+        }
     }
 
     // ---- Edit my own text message in place.
