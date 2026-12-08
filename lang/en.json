@@ -872,5 +872,8 @@
     "الرسايل اللي بعتها بتفضل في محادثة الطرف التاني، لأنها جزء من محادثته هو كمان، لكن بتظهر باسم «حساب محذوف» من غير اسمك ولا صورتك. مفيش حد يقدر يدخل حسابك بعد كده، والإيميل بتاعك بيرجع فاضي فتسجّل بيه من جديد لو حبيت.": "The messages you sent stay in the other person's conversation, because they are part of it too, but they show as «حساب محذوف», without your name or photo. Nobody can sign in to the account afterwards, and your email is freed so you can register with it again if you want.",
     "لو مش قادر تدخل حسابك": "If you cannot sign in",
     "ابعت من الإيميل اللي سجّلت بيه على support@wasal.app وقول إنك عايز تقفل الحساب، وهنعمله من عندنا بعد ما نتأكد إنه حسابك.": "Write from the email you signed up with to support@wasal.app and say you want the account closed. We will do it for you once we are sure the account is yours.",
-    "بياناتك قبل الحذف: تقدر تنزّل نسخة منها من «بياناتي» في الإعدادات.": "Before you delete: you can download a copy of your data from «بياناتي» in settings."
+    "بياناتك قبل الحذف: تقدر تنزّل نسخة منها من «بياناتي» في الإعدادات.": "Before you delete: you can download a copy of your data from «بياناتي» in settings.",
+    "قبل ما تحذف": "Before you delete",
+    "نزّل نسخة من بياناتك الأول من «بياناتي» في الإعدادات، عشان يفضل معاك كل اللي كتبته.": "Download a copy of your data first from «بياناتي» in settings, so you keep everything you wrote.",
+    "لسه بنجهّز طريق تواصل للحالات دي، وهيتكتب هنا أول ما يبقى جاهز.": "We are still setting up a way to contact us for these cases, and it will be written here as soon as it is ready."
 }

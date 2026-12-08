@@ -15,7 +15,7 @@ class AccountDeletionPageTest extends TestCase
         $this->get('/delete-account')
             ->assertOk()
             ->assertSee('حذف الحساب')
-            ->assertSee('support@wasal.app');
+            ->assertSee('بياناتي');
     }
 
     public function test_the_privacy_page_points_at_it(): void
