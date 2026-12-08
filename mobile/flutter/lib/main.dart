@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/api_client.dart';
 import 'app_state.dart';
+import 'push/deep_link.dart';
 import 'push/push_service.dart';
 import 'calls/call_manager.dart';
 import 'screens/call_screen.dart';
@@ -41,6 +42,7 @@ class WasalApp extends StatelessWidget {
           final t = T(state.lang);
           return MaterialApp(
             title: t('app'),
+            navigatorKey: DeepLink.navigatorKey,
             debugShowCheckedModeBanner: false,
             locale: Locale(state.lang),
             supportedLocales: const [Locale('ar'), Locale('en')],
