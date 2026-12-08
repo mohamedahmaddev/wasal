@@ -58,6 +58,7 @@
             </div>
         </a>
     @empty
+        @if($mine->isEmpty())
         <div class="glass p-10 text-center">
             <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:var(--soft);color:var(--muted)"><x-icon name="clock" :size="26"/></div>
             <div class="font-bold mb-1">{{ __('لسه مفيش مناسبات قدامنا.') }}</div>
@@ -66,6 +67,7 @@
                 <a href="{{ route('events.create') }}" class="btn"><x-icon name="plus" :size="18"/>{{ __('اعمل مناسبة') }}</a>
             @endauth
         </div>
+        @endif
     @endforelse
 
     {{ $events->withQueryString()->links() }}
