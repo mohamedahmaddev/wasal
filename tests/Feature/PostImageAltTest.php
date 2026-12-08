@@ -27,4 +27,12 @@ class PostImageAltTest extends TestCase
 
         $this->actingAs($user)->get('/')->assertOk()->assertSee('alt="صورة من مريم تجربة"', false);
     }
+
+    public function test_line_breaks_in_the_words_become_spaces(): void
+    {
+        $user = User::factory()->create();
+        Post::create(['user_id' => $user->id, 'body' => "سطر أول\nسطر تاني", 'image' => 'posts/two.jpg']);
+
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('alt="سطر أول سطر تاني"', false);
+    }
 }

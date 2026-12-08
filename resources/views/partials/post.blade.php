@@ -50,7 +50,7 @@
     @endif
     @if($post->original()->image)
         @php
-            $imageAlt = trim(\Illuminate\Support\Str::limit(strip_tags((string) $post->original()->body), 120));
+            $imageAlt = trim(preg_replace('/\s+/u', ' ', \Illuminate\Support\Str::limit(strip_tags((string) $post->original()->body), 120)));
         @endphp
         <img src="{{ $post->original()->imageThumbUrl() }}" data-full="{{ $post->original()->imageUrl() }}" class="postimg mb-3" alt="{{ $imageAlt !== '' ? $imageAlt : __('صورة من :name', ['name' => $post->original()->user->name]) }}" loading="lazy">
     @endif
