@@ -88,6 +88,8 @@ Route::prefix('v1')->group(function () {
         Route::post('events/{event}/join', [\App\Http\Controllers\Api\V1\EventController::class, 'join'])->whereNumber('event')->middleware('throttle:60,1');
         Route::post('events/{event}/leave', [\App\Http\Controllers\Api\V1\EventController::class, 'leave'])->whereNumber('event')->middleware('throttle:60,1');
         Route::post('events/{event}/invite', [\App\Http\Controllers\Api\V1\EventController::class, 'invite'])->whereNumber('event')->middleware('throttle:20,1');
+        Route::post('events', [\App\Http\Controllers\Api\V1\EventController::class, 'store'])->middleware('throttle:20,1');
+        Route::delete('events/{event}', [\App\Http\Controllers\Api\V1\EventController::class, 'destroy'])->whereNumber('event')->middleware('throttle:20,1');
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);

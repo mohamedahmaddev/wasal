@@ -34,6 +34,45 @@ class EventController extends Controller
         return response()->json(['data' => self::event(self::loaded($event), $request->user())]);
     }
 
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'place' => ['nullable', 'string', 'max:120'],
+            'starts_at' => ['required', 'date', 'after:now'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'privacy' => ['nullable', 'in:public,private'],
+        ]);
+
+        $event = Event::create([
+            'user_id' => $request->user()->id,
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'place' => $data['place'] ?? null,
+            'starts_at' => $data['starts_at'],
+            'ends_at' => $data['ends_at'] ?? null,
+            'privacy' => $data['privacy'] ?? 'public',
+        ]);
+
+        // Whoever made the event is coming to it.
+        $event->attendees()->create(['user_id' => $request->user()->id, 'status' => 'going']);
+
+        return response()->json(
+            ['data' => self::event(self::loaded($event), $request->user())],
+            201,
+        );
+    }
+
+    public function destroy(Request $request, Event $event): JsonResponse
+    {
+        abort_unless($event->isHostedBy($request->user()), 403);
+
+        $event->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
     public function join(Request $request, Event $event): JsonResponse
     {
         $data = $request->validate(['status' => ['nullable', 'in:going,interested']]);
@@ -83,7 +122,7 @@ class EventController extends Controller
 
     private static function loaded(Event $event): Event
     {
-        return $event->fresh()->load('host')->loadCount([
+        return $event->fresh()->load(['host', 'attendees.user'])->loadCount([
             'going as going_count',
             'interested as interested_count',
         ]);
@@ -104,6 +143,19 @@ class EventController extends Controller
             'going' => $event->going_count ?? $event->going()->count(),
             'interested' => $event->interested_count ?? $event->interested()->count(),
             'my_status' => $event->statusFor($me),
+            'people' => $event->relationLoaded('attendees')
+                ? $event->attendees
+                    ->filter(fn ($a) => $a->user !== null)
+                    ->take(40)
+                    ->map(fn ($a) => [
+                        'id' => $a->user->id,
+                        'name' => $a->user->name,
+                        'username' => $a->user->username,
+                        'avatar' => \App\Services\MediaService::signedUrlFor($a->user->avatar),
+                        'status' => $a->status,
+                    ])
+                    ->values()
+                : null,
         ];
     }
 }

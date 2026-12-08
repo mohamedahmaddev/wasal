@@ -223,4 +223,70 @@ class EventTest extends TestCase
             ->post(route('events.invite', $event), ['user_id' => $friend->id])
             ->assertStatus(422);
     }
+
+    public function test_the_app_creates_an_event_and_the_host_is_coming(): void
+    {
+        $host = User::factory()->create(['username' => 'app_event_host']);
+        [, $plain] = ApiToken::issue($host);
+        $headers = ['Authorization' => 'Bearer '.$plain];
+
+        $response = $this->postJson('/api/v1/events', [
+            'title' => 'مناسبة من التطبيق',
+            'description' => 'تفاصيل',
+            'place' => 'الزقازيق',
+            'starts_at' => now()->addDays(5)->toIso8601String(),
+        ], $headers)->assertCreated();
+
+        $response->assertJsonPath('data.title', 'مناسبة من التطبيق')
+            ->assertJsonPath('data.my_status', 'going')
+            ->assertJsonPath('data.going', 1);
+
+        $event = Event::latest('id')->firstOrFail();
+        $this->assertTrue($event->isHostedBy($host));
+        $this->assertSame('public', $event->privacy);
+    }
+
+    public function test_the_app_will_not_take_an_event_in_the_past(): void
+    {
+        $host = User::factory()->create(['username' => 'app_event_host_two']);
+        [, $plain] = ApiToken::issue($host);
+
+        $this->postJson('/api/v1/events', [
+            'title' => 'فاتت',
+            'starts_at' => now()->subDay()->toIso8601String(),
+        ], ['Authorization' => 'Bearer '.$plain])->assertStatus(422);
+    }
+
+    public function test_only_the_host_deletes_the_event_from_the_app(): void
+    {
+        $host = User::factory()->create(['username' => 'app_event_host_three']);
+        $guest = User::factory()->create(['username' => 'app_event_guest_three']);
+        $event = $this->makeEvent($host);
+
+        [, $guestPlain] = ApiToken::issue($guest);
+        $this->deleteJson("/api/v1/events/{$event->id}", [], ['Authorization' => 'Bearer '.$guestPlain])
+            ->assertForbidden();
+
+        [, $hostPlain] = ApiToken::issue($host);
+        $this->deleteJson("/api/v1/events/{$event->id}", [], ['Authorization' => 'Bearer '.$hostPlain])
+            ->assertOk();
+
+        $this->assertDatabaseMissing('events', ['id' => $event->id]);
+    }
+
+    public function test_the_app_shows_who_is_coming(): void
+    {
+        $host = User::factory()->create(['username' => 'app_event_host_four']);
+        $guest = User::factory()->create(['username' => 'app_event_guest_four', 'name' => 'واحد جاي']);
+        $event = $this->makeEvent($host);
+        $this->actingAs($guest)->post(route('events.join', $event), ['status' => 'going']);
+
+        [, $plain] = ApiToken::issue($guest);
+        $response = $this->getJson("/api/v1/events/{$event->id}", ['Authorization' => 'Bearer '.$plain])
+            ->assertOk();
+
+        $names = collect($response->json('data.people'))->pluck('name');
+        $this->assertContains('واحد جاي', $names);
+        $this->assertContains($host->name, $names);
+    }
 }

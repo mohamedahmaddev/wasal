@@ -20,6 +20,61 @@ class EventScreen extends StatefulWidget {
 class _EventScreenState extends State<EventScreen> {
   late EventItem _event = widget.event;
   bool _busy = false;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _refresh();
+  }
+
+  /// Open with what the server knows now: who is coming, and the counts.
+  Future<void> _refresh() async {
+    try {
+      final fresh = await AppScope.of(context).api.event(_event.id);
+      if (!mounted || fresh == null) return;
+      setState(() => _event = fresh);
+    } catch (_) {
+      // Keep what we already have; the screen still works.
+    }
+  }
+
+  /// The host can take the event down for everyone.
+  Future<void> _delete() async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t('deleteEvent')),
+        content: Text(t('deleteEventBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(t('delete')),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+
+    try {
+      await state.api.deleteEvent(_event.id);
+      messenger.showSnackBar(SnackBar(content: Text(t('eventDeleted'))));
+      navigator.pop(true);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
 
   Future<void> _answer(String status) async {
     if (_busy) return;
@@ -144,7 +199,20 @@ class _EventScreenState extends State<EventScreen> {
       backgroundColor: Colors.transparent,
       body: Column(
         children: [
-          SafeArea(bottom: false, child: ScreenHeader(title: event.title)),
+          SafeArea(
+            bottom: false,
+            child: ScreenHeader(
+              title: event.title,
+              actions: [
+                if (event.host != null && event.host!.id == state.me?.id)
+                  IconButton(
+                    tooltip: t('deleteEvent'),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    onPressed: _delete,
+                  ),
+              ],
+            ),
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
@@ -208,6 +276,32 @@ class _EventScreenState extends State<EventScreen> {
                   '${event.going} ${t('goingCount')} · ${event.interested} ${t('interestedCount')}',
                   style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
                 ),
+                if (event.people.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    t('eventPeople'),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final person in event.people)
+                        Chip(
+                          avatar: CircleAvatar(
+                            backgroundImage: person.author.avatar == null
+                                ? null
+                                : NetworkImage(person.author.avatar!),
+                            child: person.author.avatar == null
+                                ? const Icon(Icons.person_outline, size: 14)
+                                : null,
+                          ),
+                          label: Text(person.author.name),
+                        ),
+                    ],
+                  ),
+                ],
                 if ((event.description ?? '').isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(event.description!, style: const TextStyle(height: 1.7)),

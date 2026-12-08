@@ -527,6 +527,44 @@ class ApiClient {
     return body['ok'] == true;
   }
 
+  Future<EventItem?> event(int id) async {
+    final body = Map<String, dynamic>.from(await _get('/events/$id') as Map);
+    final data = body['data'];
+    return data is Map
+        ? EventItem.fromJson(Map<String, dynamic>.from(data))
+        : null;
+  }
+
+  /// Make an event; whoever makes it is coming to it.
+  Future<EventItem?> createEvent({
+    required String title,
+    String? description,
+    String? place,
+    required DateTime startsAt,
+    DateTime? endsAt,
+    String privacy = 'public',
+  }) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/events', body: {
+        'title': title,
+        if (description != null && description.isNotEmpty) 'description': description,
+        if (place != null && place.isNotEmpty) 'place': place,
+        'starts_at': startsAt.toUtc().toIso8601String(),
+        if (endsAt != null) 'ends_at': endsAt.toUtc().toIso8601String(),
+        'privacy': privacy,
+      }) as Map,
+    );
+    final data = body['data'];
+    return data is Map
+        ? EventItem.fromJson(Map<String, dynamic>.from(data))
+        : null;
+  }
+
+  /// The host can take the event down for everyone.
+  Future<void> deleteEvent(int id) async {
+    await _delete('/events/$id');
+  }
+
   Future<EventItem?> leaveEvent(int id) async {
     final body = Map<String, dynamic>.from(
       await _post('/events/$id/leave') as Map,

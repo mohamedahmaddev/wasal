@@ -87,6 +87,19 @@ class Reactions {
 }
 
 /// Something coming up on وصال: a date, a place and who said yes.
+/// Someone who answered an event, and how they answered.
+class EventPerson {
+  EventPerson({required this.author, required this.status});
+
+  final Author author;
+  final String status;
+
+  factory EventPerson.fromJson(Map<String, dynamic> j) => EventPerson(
+    author: Author.fromJson(j),
+    status: _str(j['status']) ?? 'going',
+  );
+}
+
 class EventItem {
   EventItem({
     required this.id,
@@ -100,6 +113,7 @@ class EventItem {
     this.going = 0,
     this.interested = 0,
     this.myStatus,
+    this.people = const [],
   });
 
   final int id;
@@ -113,6 +127,7 @@ class EventItem {
   int going;
   int interested;
   String? myStatus;
+  List<EventPerson> people;
 
   factory EventItem.fromJson(Map<String, dynamic> j) => EventItem(
     id: _int(j['id']) ?? 0,
@@ -128,6 +143,12 @@ class EventItem {
     going: _int(j['going']) ?? 0,
     interested: _int(j['interested']) ?? 0,
     myStatus: _str(j['my_status']),
+    people: j['people'] is List
+        ? (j['people'] as List)
+              .whereType<Map>()
+              .map((row) => EventPerson.fromJson(Map<String, dynamic>.from(row)))
+              .toList()
+        : const [],
   );
 }
 

@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
+import 'create_event_screen.dart';
 import 'event_screen.dart';
 
 String _two(int value) => value.toString().padLeft(2, '0');
@@ -60,7 +61,34 @@ class _EventsScreenState extends State<EventsScreen> {
       backgroundColor: Colors.transparent,
       body: Column(
         children: [
-          SafeArea(bottom: false, child: ScreenHeader(title: t('events'))),
+          SafeArea(
+            bottom: false,
+            child: ScreenHeader(
+              title: t('events'),
+              actions: [
+                IconButton(
+                  tooltip: t('createEvent'),
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  onPressed: () async {
+                    final made = await Navigator.of(context).push<EventItem>(
+                      MaterialPageRoute(
+                        builder: (_) => const CreateEventScreen(),
+                      ),
+                    );
+                    if (!mounted) return;
+                    if (made != null) {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => EventScreen(event: made),
+                        ),
+                      );
+                    }
+                    if (mounted) _load();
+                  },
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: _error != null
                 ? ErrorState(message: _error!, onRetry: _load)
