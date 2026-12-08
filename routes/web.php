@@ -67,6 +67,12 @@ Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show
 Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
 Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
 
+// Google sends the consent screen back here. The URL is signed, so the only
+// way in is a link this server made.
+Route::get('oauth/google/callback', \App\Http\Controllers\OAuthCallbackController::class)
+    ->middleware('signed')
+    ->name('oauth.google.callback');
+
 Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 

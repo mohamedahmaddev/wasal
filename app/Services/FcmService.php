@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PushCredential;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -19,7 +20,26 @@ class FcmService
 
     public function configured(): bool
     {
-        return $this->credentials() !== null;
+        return $this->credentials() !== null || $this->refreshToken() !== null;
+    }
+
+    /**
+     * The consent flow leaves a refresh token instead of a key file, which is
+     * narrower: it can only ask for push and nothing else in the project.
+     */
+    private function refreshToken(): ?string
+    {
+        try {
+            return PushCredential::current()?->refresh_token;
+        } catch (\Throwable) {
+            // A fresh install without the table simply has no push.
+            return null;
+        }
+    }
+
+    private function projectId(): string
+    {
+        return (string) ($this->credentials()['project_id'] ?? config('services.firebase.project_id'));
     }
 
     /** @return array{client_email:string,private_key:string,project_id:string}|null */
@@ -47,20 +67,18 @@ class FcmService
 
     public function send(string $deviceToken, string $title, string $body, array $data = []): bool
     {
-        $credentials = $this->credentials();
-
-        if ($credentials === null || $deviceToken === '') {
+        if ($deviceToken === '') {
             return false;
         }
 
-        $access = $this->accessToken($credentials);
+        $access = $this->accessToken();
 
         if ($access === null) {
             return false;
         }
 
         $response = Http::withToken($access)->acceptJson()->post(
-            'https://fcm.googleapis.com/v1/projects/'.$credentials['project_id'].'/messages:send',
+            'https://fcm.googleapis.com/v1/projects/'.$this->projectId().'/messages:send',
             [
                 'message' => [
                     'token' => $deviceToken,
@@ -76,8 +94,48 @@ class FcmService
         return $response->successful();
     }
 
+    private function accessToken(): ?string
+    {
+        $credentials = $this->credentials();
+
+        if ($credentials !== null) {
+            return $this->serviceAccountToken($credentials);
+        }
+
+        $refresh = $this->refreshToken();
+
+        return $refresh === null ? null : $this->refreshTokenAccessToken($refresh);
+    }
+
+    private function refreshTokenAccessToken(string $refreshToken): ?string
+    {
+        $cacheKey = 'fcm_refresh_access';
+        $cached = Cache::get($cacheKey);
+
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        $response = Http::asForm()->post(self::TOKEN_URL, [
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $refreshToken,
+            'client_id' => (string) config('services.firebase.client_id'),
+            'client_secret' => (string) config('services.firebase.client_secret'),
+        ]);
+
+        $token = $response->json('access_token');
+
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        Cache::put($cacheKey, $token, now()->addMinutes(50));
+
+        return $token;
+    }
+
     /** @param array{client_email:string,private_key:string,project_id:string} $credentials */
-    private function accessToken(array $credentials): ?string
+    private function serviceAccountToken(array $credentials): ?string
     {
         $cacheKey = 'fcm_access:'.$credentials['client_email'];
         $cached = Cache::get($cacheKey);

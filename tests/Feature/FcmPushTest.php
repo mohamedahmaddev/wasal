@@ -85,6 +85,34 @@ class FcmPushTest extends TestCase
         $this->assertTrue(app(FcmService::class)->configured());
     }
 
+    public function test_a_stored_refresh_token_is_enough_to_send(): void
+    {
+        config(['services.firebase.credentials' => null]);
+        config([
+            'services.firebase.client_id' => 'client-123.apps.googleusercontent.com',
+            'services.firebase.client_secret' => 'shh-secret',
+        ]);
+        \App\Models\PushCredential::create(['refresh_token' => 'refresh-abc']);
+
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'ya29.refreshed']),
+            'fcm.googleapis.com/*' => Http::response(['name' => 'projects/wasal-app-9543c/messages/2']),
+        ]);
+
+        $owner = User::factory()->create(['username' => 'fcm_refresh']);
+        DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-refresh', 'platform' => 'android']);
+
+        NotificationCreated::dispatch($owner->id, 'وصلتك رسالة جديدة', '/chat', 1);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'oauth2.googleapis.com/token')
+            && $request['grant_type'] === 'refresh_token'
+            && $request['refresh_token'] === 'refresh-abc');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send')
+            && $request['message']['token'] === 'tok-refresh'
+            && $request->hasHeader('Authorization', 'Bearer ya29.refreshed'));
+    }
+
     public function test_without_a_service_account_nothing_is_sent_and_nothing_breaks(): void
     {
         config(['services.firebase.credentials' => null]);
