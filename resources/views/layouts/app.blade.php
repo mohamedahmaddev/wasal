@@ -6,6 +6,18 @@
     {{-- Every in-place upload and socket subscription reads this token. --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? config('app.name', 'Wasal') }}</title>
+    @hasSection('og')
+        @yield('og')
+    @else
+        @include('partials.og', [
+            'ogTitle' => in_array(request()->path(), ['/', 'login', 'register'], true) ? __('وصال — منصة التواصل العربي') : ($title ?? __('وصال')),
+            'ogDescription' => __('منصة عربية للتواصل: بوستات، شات، مجموعات، مناسبات، ومكالمات.'),
+            'ogImage' => url('og/wasal-og.png').'?v='.(is_file(public_path('og/wasal-og.png')) ? substr(md5_file(public_path('og/wasal-og.png')), 0, 8) : '1'),
+            'ogImageWidth' => 1200,
+            'ogImageHeight' => 630,
+            'ogUrl' => url()->current(),
+        ])
+    @endif
     @yield('head')
     <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -1,6 +1,6 @@
 @extends('layouts.app', ['title' => $profileUser->name.' - '.__('وصال')])
 
-@section('head')
+@section('og')
     @include('partials.og', [
         'ogType' => 'profile',
         'ogTitle' => $profileUser->name.' (@'.$profileUser->username.')',

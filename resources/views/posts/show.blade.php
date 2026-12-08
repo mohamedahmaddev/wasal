@@ -1,6 +1,6 @@
 @extends('layouts.app', ['title' => __('بوست').' - '.$post->user->name])
 
-@section('head')
+@section('og')
     @include('partials.og', [
         'ogType' => 'article',
         'ogTitle' => $post->user->name.' - '.__('وصال'),
