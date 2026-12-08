@@ -8,7 +8,10 @@ import 'events_screen.dart';
 
 /// Make an event: a name, the details, where and when, and who can see it.
 class CreateEventScreen extends StatefulWidget {
-  const CreateEventScreen({super.key});
+  const CreateEventScreen({super.key, this.event});
+
+  /// When set, the screen changes this event instead of making a new one.
+  final EventItem? event;
 
   @override
   State<CreateEventScreen> createState() => _CreateEventScreenState();
@@ -22,6 +25,21 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   DateTime? _endsAt;
   bool _private = false;
   bool _busy = false;
+
+  bool get _editing => widget.event != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final event = widget.event;
+    if (event == null) return;
+    _title.text = event.title;
+    _details.text = event.description ?? '';
+    _place.text = event.place ?? '';
+    _startsAt = event.startsAt?.toLocal();
+    _endsAt = event.endsAt?.toLocal();
+    _private = event.privacy == 'private';
+  }
 
   @override
   void dispose() {
@@ -69,16 +87,27 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
     setState(() => _busy = true);
     try {
-      final made = await state.api.createEvent(
-        title: title,
-        description: _details.text.trim(),
-        place: _place.text.trim(),
-        startsAt: startsAt,
-        endsAt: _endsAt,
-        privacy: _private ? 'private' : 'public',
-      );
+      final existing = widget.event;
+      final made = existing == null
+          ? await state.api.createEvent(
+              title: title,
+              description: _details.text.trim(),
+              place: _place.text.trim(),
+              startsAt: startsAt,
+              endsAt: _endsAt,
+              privacy: _private ? 'private' : 'public',
+            )
+          : await state.api.updateEvent(
+              existing.id,
+              title: title,
+              description: _details.text.trim(),
+              place: _place.text.trim(),
+              startsAt: startsAt,
+              endsAt: _endsAt,
+              privacy: _private ? 'private' : 'public',
+            );
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(t('eventCreated'))));
+      messenger.showSnackBar(SnackBar(content: Text(t(_editing ? 'eventUpdated' : 'eventCreated'))));
       navigator.pop<EventItem>(made);
     } catch (e) {
       if (!mounted) return;
@@ -100,7 +129,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           SafeArea(
             bottom: false,
             child: ScreenHeader(
-              title: t('createEvent'),
+              title: _editing ? t('editEvent') : t('createEvent'),
               leading: IconButton(
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => Navigator.of(context).pop(),

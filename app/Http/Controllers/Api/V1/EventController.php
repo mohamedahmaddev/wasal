@@ -64,6 +64,31 @@ class EventController extends Controller
         );
     }
 
+    public function update(Request $request, Event $event): JsonResponse
+    {
+        abort_unless($event->isHostedBy($request->user()), 403);
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'place' => ['nullable', 'string', 'max:120'],
+            'starts_at' => ['required', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'privacy' => ['nullable', 'in:public,private'],
+        ]);
+
+        $event->update([
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'place' => $data['place'] ?? null,
+            'starts_at' => $data['starts_at'],
+            'ends_at' => $data['ends_at'] ?? null,
+            'privacy' => $data['privacy'] ?? 'public',
+        ]);
+
+        return response()->json(['data' => self::event(self::loaded($event), $request->user())]);
+    }
+
     public function destroy(Request $request, Event $event): JsonResponse
     {
         abort_unless($event->isHostedBy($request->user()), 403);
@@ -136,6 +161,7 @@ class EventController extends Controller
             'title' => $event->title,
             'description' => $event->description,
             'place' => $event->place,
+            'privacy' => $event->privacy,
             'starts_at' => $event->starts_at?->toIso8601String(),
             'ends_at' => $event->ends_at?->toIso8601String(),
             'cover' => $event->coverUrl(),

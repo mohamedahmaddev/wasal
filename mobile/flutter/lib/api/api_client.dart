@@ -560,6 +560,30 @@ class ApiClient {
         : null;
   }
 
+  /// The host changes an event after making it.
+  Future<EventItem?> updateEvent(
+    int id, {
+    required String title,
+    String? description,
+    String? place,
+    required DateTime startsAt,
+    DateTime? endsAt,
+    String privacy = 'public',
+  }) async {
+    final body = Map<String, dynamic>.from(
+      await _put('/events/$id', body: {
+        'title': title,
+        if (description != null && description.isNotEmpty) 'description': description,
+        if (place != null && place.isNotEmpty) 'place': place,
+        'starts_at': startsAt.toUtc().toIso8601String(),
+        if (endsAt != null) 'ends_at': endsAt.toUtc().toIso8601String(),
+        'privacy': privacy,
+      }) as Map,
+    );
+    final data = body['data'];
+    return data is Map ? EventItem.fromJson(Map<String, dynamic>.from(data)) : null;
+  }
+
   /// The host can take the event down for everyone.
   Future<void> deleteEvent(int id) async {
     await _delete('/events/$id');

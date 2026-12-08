@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
+import 'create_event_screen.dart';
 import 'events_screen.dart';
 import 'profile_screen.dart';
 
@@ -205,6 +206,17 @@ class _EventScreenState extends State<EventScreen> {
             child: ScreenHeader(
               title: event.title,
               actions: [
+                if (_event.host != null && _event.host!.id == state.me?.id)
+                  IconButton(
+                    tooltip: t('editEvent'),
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () async {
+                      final changed = await Navigator.of(context).push<EventItem>(
+                        MaterialPageRoute(builder: (_) => CreateEventScreen(event: _event)),
+                      );
+                      if (changed != null && mounted) setState(() => _event = changed);
+                    },
+                  ),
                 IconButton(
                   tooltip: t('shareEvent'),
                   icon: const Icon(Icons.ios_share_rounded),

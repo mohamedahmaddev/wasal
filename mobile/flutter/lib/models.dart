@@ -114,6 +114,7 @@ class EventItem {
     this.interested = 0,
     this.myStatus,
     this.people = const [],
+    this.privacy = 'public',
   });
 
   final int id;
@@ -128,10 +129,12 @@ class EventItem {
   int interested;
   String? myStatus;
   List<EventPerson> people;
+  final String privacy;
 
   factory EventItem.fromJson(Map<String, dynamic> j) => EventItem(
     id: _int(j['id']) ?? 0,
     title: _str(j['title']) ?? '',
+    privacy: _str(j['privacy']) ?? 'public',
     description: _str(j['description']),
     place: _str(j['place']),
     startsAt: _date(j['starts_at']),

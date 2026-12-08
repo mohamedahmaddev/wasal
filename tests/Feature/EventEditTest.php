@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,5 +81,35 @@ class EventEditTest extends TestCase
         $event = $this->event($host);
 
         $this->get(route('events.edit', $event))->assertRedirect(route('login'));
+    }
+
+    public function test_the_app_can_change_an_event_too(): void
+    {
+        $host = User::factory()->create(['username' => 'edit_api_host']);
+        $stranger = User::factory()->create(['username' => 'edit_api_stranger']);
+        $event = $this->event($host);
+
+        $bearer = function (User $who) {
+            [, $plain] = ApiToken::issue($who);
+
+            return ['Authorization' => 'Bearer '.$plain];
+        };
+
+        $this->withHeaders($bearer($host))
+            ->putJson('/api/v1/events/'.$event->id, [
+                'title' => 'قعدة اتعدلت من التطبيق',
+                'starts_at' => now()->addDays(2)->toIso8601String(),
+                'privacy' => 'private',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'قعدة اتعدلت من التطبيق')
+            ->assertJsonPath('data.privacy', 'private');
+
+        $this->withHeaders($bearer($stranger))
+            ->putJson('/api/v1/events/'.$event->id, [
+                'title' => 'محاولة',
+                'starts_at' => now()->addDays(3)->toIso8601String(),
+            ])
+            ->assertForbidden();
     }
 }
