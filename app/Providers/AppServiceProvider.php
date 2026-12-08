@@ -32,6 +32,18 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // The live site keeps its database on a server of its own, so every
+        // cache and session write was a network round trip and each page waited
+        // on two of them. Cache and sessions live in local files on the host
+        // instead. This sits here rather than in .env because the deploy job
+        // only pulls code; it has nothing that writes environment values.
+        if (! $this->app->runningUnitTests() && $this->app->environment('production')) {
+            config([
+                'cache.default' => 'file',
+                'session.driver' => 'file',
+            ]);
+        }
+
         View::composer('layouts.app', LayoutComposer::class);
 
         // A new post or comment may name people with @username; the observer
