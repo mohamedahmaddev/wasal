@@ -56,6 +56,19 @@ class FirstStepsTest extends TestCase
         $this->actingAs($me)->get('/')->assertOk()->assertSee('id="first-steps"', false);
     }
 
+    public function test_settings_offers_to_bring_the_card_back(): void
+    {
+        $me = $this->me();
+
+        $this->actingAs($me)->get('/settings')->assertOk()->assertDontSee('id="first-steps-setting"', false);
+
+        $this->actingAs($me)->post(route('first-steps.hide'))->assertRedirect();
+
+        $this->actingAs($me)->get('/settings')->assertOk()
+            ->assertSee('id="first-steps-setting"', false)
+            ->assertSee('رجّع خطواتك الأولى');
+    }
+
     public function test_the_app_reads_and_hides_the_checklist(): void
     {
         $me = $this->me();

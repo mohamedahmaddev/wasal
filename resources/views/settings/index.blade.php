@@ -24,6 +24,16 @@
         </div>
     </div>
 
+    @if(auth()->user()->first_steps_hidden_at)
+        <div class="glass p-5" id="first-steps-setting">
+            <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="sparkles" :size="20"/>{{ __('خطواتك الأولى') }}</h2>
+            <p class="text-sm muted mb-3">{{ __('خبيتها من الرئيسية. لو عايز ترجّعها، دوس هنا.') }}</p>
+            <form method="POST" action="{{ route('first-steps.restore') }}">@csrf
+                <button class="ab">{{ __('رجّع خطواتك الأولى') }}</button>
+            </form>
+        </div>
+    @endif
+
     <div class="glass p-5">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="lock" :size="20"/>{{ __('تغيير الباسورد') }}</h2>
         <p class="muted text-xs mb-4">{{ __('لو الإدارة عملتلك باسورد مؤقت، غيّره من هنا لباسورد بتاعك.') }}</p>

@@ -21,6 +21,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   SettingsData? _data;
+  bool _stepsHidden = false;
   bool _loading = true;
   String? _error;
   String? _busy;
@@ -39,9 +40,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     try {
       final data = await AppScope.of(context).api.settings();
+      var stepsHidden = false;
+      try {
+        final steps = await AppScope.of(context).api.firstSteps();
+        stepsHidden = steps['hidden'] == true;
+      } catch (_) {
+        // Without the flag the row stays hidden; nothing breaks.
+      }
       if (!mounted) return;
       setState(() {
         _data = data;
+        _stepsHidden = stepsHidden;
         _loading = false;
       });
     } catch (e) {
@@ -50,6 +59,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _loading = false;
         _error = '$e';
       });
+    }
+  }
+
+  /// Bring the first-steps card back to the home feed after it was hidden.
+  Future<void> _restoreFirstSteps() async {
+    final state = AppScope.of(context);
+    try {
+      await state.api.setFirstStepsHidden(false);
+      if (!mounted) return;
+      setState(() => _stepsHidden = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T(state.lang)('firstStepsRestored'))));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -250,6 +273,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     if (changed == true) _load();
                                   },
                                 ),
+                                if (_stepsHidden)
+                                  _row(
+                                    icon: Icons.auto_awesome_rounded,
+                                    title: t('firstSteps'),
+                                    onTap: _restoreFirstSteps,
+                                  ),
                                 _row(
                                   icon: Icons.lock_outline_rounded,
                                   title: t('changePassword'),
