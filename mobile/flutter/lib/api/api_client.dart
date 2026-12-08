@@ -558,6 +558,23 @@ class ApiClient {
         .toList();
   }
 
+  /// The words this person never wants to run into, the same list the website keeps.
+  Future<List<({int id, String word})>> mutedWords() async {
+    final body = Map<String, dynamic>.from(await _get('/muted-words') as Map);
+    return (body['data'] as List? ?? const [])
+        .whereType<Map>()
+        .map((row) => (id: (row['id'] as num).toInt(), word: '${row['word']}'))
+        .toList();
+  }
+
+  Future<void> addMutedWord(String word) async {
+    await _post('/muted-words', body: {'word': word});
+  }
+
+  Future<void> removeMutedWord(int id) async {
+    await _delete('/muted-words/$id');
+  }
+
   /// The conversation on an event page.
   Future<List<EventComment>> eventComments(int eventId) async {
     final body = Map<String, dynamic>.from(await _get('/events/$eventId/comments') as Map);

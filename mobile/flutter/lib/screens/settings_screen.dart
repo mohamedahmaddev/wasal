@@ -11,6 +11,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'blocked_screen.dart';
+import 'muted_words_screen.dart';
 import 'story_archive_screen.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
@@ -445,6 +446,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   title: t('blockedAccounts'),
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const BlockedScreen()),
+                                  ),
+                                ),
+                                _row(
+                                  icon: Icons.volume_off_rounded,
+                                  title: t('mutedWords'),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const MutedWordsScreen()),
                                   ),
                                 ),
                                 _row(

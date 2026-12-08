@@ -82,8 +82,9 @@ class SettingsController extends Controller
         $followers = $me->followers()->orderBy('name')->get();
         $closeIds = $me->closeFriends()->pluck('users.id')->all();
         $hiddenIds = $me->storyHidden()->pluck('users.id')->all();
+        $mutedWords = $me->mutedWords()->orderBy('word')->get();
 
-        return view('settings.index', compact('blocked', 'followers', 'closeIds', 'hiddenIds'));
+        return view('settings.index', compact('blocked', 'followers', 'closeIds', 'hiddenIds', 'mutedWords'));
     }
 
     /** Everything we hold about me, as a file I can keep. */

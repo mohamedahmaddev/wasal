@@ -120,6 +120,12 @@ class User extends Authenticatable
             ->where('user_id', $this->id)->pluck('post_id');
     }
 
+    /** The words this person asked never to see in the feed. */
+    public function mutedWords(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(MutedWord::class);
+    }
+
     public function blockedUserIds(): \Illuminate\Support\Collection
     {
         return \Illuminate\Support\Facades\DB::table('blocks')

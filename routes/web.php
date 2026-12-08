@@ -8,6 +8,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\LikeController;
+use App\Http\Controllers\MutedWordsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\BlockController;
@@ -112,6 +113,8 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/close-friends/{user}', [SettingsController::class, 'toggleCloseFriend'])->name('settings.close')->middleware('throttle:60,1');
     Route::post('settings/story-hidden/{user}', [SettingsController::class, 'toggleStoryHidden'])->name('settings.hidden')->middleware('throttle:60,1');
     Route::post('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications')->middleware('throttle:30,1');
+    Route::post('settings/muted-words', [MutedWordsController::class, 'store'])->name('settings.mutedWords.store')->middleware('throttle:30,1');
+    Route::delete('settings/muted-words/{word}', [MutedWordsController::class, 'destroy'])->name('settings.mutedWords.destroy')->middleware('throttle:30,1');
     Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware(['throttle:90,1', 'json.poll']);
 
     Route::get('draft/post', [DraftController::class, 'show'])->name('draft.show');

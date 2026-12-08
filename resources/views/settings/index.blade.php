@@ -97,6 +97,31 @@
         </div>
     </div>
 
+    <div class="glass p-5" id="muted-words">
+        <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="ban" :size="20" style="color:#fbbf24"/>{{ __('الكلمات المخفية') }}</h2>
+        <p class="muted text-xs mb-4">{{ __('أي كلمة تكتبها هنا، أي بوست فيها مش هيظهر لك في الفيد ولا في استكشف. الكلمة بتتقارن من غير ما تفرق حروف كبيرة أو صغيرة.') }}</p>
+
+        <form method="POST" action="{{ route('settings.mutedWords.store') }}" class="flex items-center gap-2">
+            @csrf
+            <div class="field-wrap flex-1"><x-icon name="ban" :size="20"/><input type="text" name="word" maxlength="40" required placeholder="{{ __('كلمة أو اسم') }}" class="field"></div>
+            <button class="btn btn-soft" style="padding:.55rem 1rem"><x-icon name="plus" :size="16"/>{{ __('ضيف') }}</button>
+        </form>
+        @error('word')<p class="text-xs mt-2" style="color:#fb7185">{{ $message }}</p>@enderror
+
+        <div class="flex items-center gap-2 flex-wrap mt-4">
+            @foreach($mutedWords as $word)
+                <form method="POST" action="{{ route('settings.mutedWords.destroy', $word) }}">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-soft" style="padding:.4rem .7rem" title="{{ __('شيلها من القائمة') }}">
+                        <x-icon name="x" :size="14"/>{{ $word->word }}
+                    </button>
+                </form>
+            @endforeach
+        </div>
+
+        <p class="muted text-sm mt-3 {{ $mutedWords->count() ? 'hidden' : '' }}">{{ __('مفيش كلمات مخفية دلوقتي.') }}</p>
+    </div>
+
     <div class="glass p-5" id="blocked">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="ban" :size="20" style="color:#fb7185"/>{{ __('الحسابات المحظورة') }}</h2>
         <p class="muted text-xs mb-4">{{ __('المحظورين مش بيشوفوا بوستاتك ومش بيوصلوك رسايل، ومش بيظهروا لك في الفيد ولا في البحث.') }}</p>

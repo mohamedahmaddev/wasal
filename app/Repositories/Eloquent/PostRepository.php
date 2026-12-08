@@ -6,6 +6,7 @@ use App\Models\Hashtag;
 use App\Models\Post;
 use App\Models\User;
 use App\Repositories\Contracts\PostRepositoryInterface;
+use App\Services\MutedWords;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Collection;
@@ -18,6 +19,8 @@ class PostRepository implements PostRepositoryInterface
 
     /** @var array<int, string> */
     private const FEED_RELATIONS = ['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'];
+
+    public function __construct(private MutedWords $muted) {}
 
     public function create(User $author, array $attributes): Post
     {
@@ -69,18 +72,18 @@ class PostRepository implements PostRepositoryInterface
     {
         $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds());
 
-        return Post::with(self::FEED_RELATIONS)
+        return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
             ->whereIn('user_id', $authorIds)
             // "مش مهتم" takes a post out of the feed for the person who hid it.
-            ->whereNotIn('id', $user->hiddenPostIds())
+            ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->latest()->paginate($perPage);
     }
 
     public function exploreFor(User $user, int $perPage = 10): LengthAwarePaginator
     {
-        return Post::with(self::FEED_RELATIONS)
+        return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
             ->whereNotIn('user_id', $user->blockedUserIds())
-            ->whereNotIn('id', $user->hiddenPostIds())
+            ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->latest()->paginate($perPage);
     }
 
@@ -150,11 +153,11 @@ class PostRepository implements PostRepositoryInterface
     /** @param Collection<int, int|string> $blocked */
     private function rankCandidates(User $user, Collection $blocked, ?\DateTimeInterface $since, int $limit): Collection
     {
-        return Post::query()
+        return $this->muted->hideFrom(Post::query()
             ->select('id', 'user_id', 'body', 'image', 'repost_of_id', 'created_at')
             ->withCount(['likes', 'comments', 'reposts'])
             ->whereNotIn('user_id', $blocked)
-            ->whereNotIn('id', $user->hiddenPostIds())
+            ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
             ->latest()
             ->limit($limit)
