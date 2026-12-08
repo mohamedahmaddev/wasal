@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,14 +13,29 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'group_id', 'page_id', 'body', 'image', 'repost_of_id', 'edited_at', 'pinned_at'])]
+#[Fillable(['user_id', 'group_id', 'page_id', 'body', 'image', 'repost_of_id', 'edited_at', 'pinned_at', 'archived_at'])]
 class Post extends Model
 {
     use HasFactory;
 
     protected function casts(): array
     {
-        return ['edited_at' => 'datetime', 'pinned_at' => 'datetime'];
+        return ['edited_at' => 'datetime', 'pinned_at' => 'datetime', 'archived_at' => 'datetime'];
+    }
+
+    /**
+     * An archived post is off the profile and out of every list, for everyone,
+     * until its owner brings it back. The archive screen asks for it by name.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('archived', fn (Builder $query) => $query->whereNull('posts.archived_at'));
+    }
+
+    /** Archived posts too: for the archive itself, the data copy and deletion. */
+    public function scopeWithArchived(Builder $query): Builder
+    {
+        return $query->withoutGlobalScope('archived');
     }
 
     /** @return HasMany<PostRevision, $this> */

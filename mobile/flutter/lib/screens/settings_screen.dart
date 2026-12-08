@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'blocked_screen.dart';
 import 'muted_words_screen.dart';
+import 'post_archive_screen.dart';
 import 'story_archive_screen.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
@@ -460,6 +461,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   title: t('storyArchive'),
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const StoryArchiveScreen()),
+                                  ),
+                                ),
+                                _row(
+                                  icon: Icons.archive_outlined,
+                                  title: t('archiveTitle'),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const PostArchiveScreen()),
                                   ),
                                 ),
                                 _row(

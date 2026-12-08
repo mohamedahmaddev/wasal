@@ -93,6 +93,12 @@
                 @csrf
                 <button class="ab" style="opacity:.7" title="{{ __('مش مهتم') }}" aria-label="{{ __('مش مهتم') }}"><x-icon name="eyeOff" :size="18"/></button>
             </form>
+        @elseif(auth()->check() && ! $post->original()->repost_of_id && ! $post->original()->group_id && ! $post->original()->page_id)
+            {{-- الأرشفة: البوست يتشال من البروفايل من غير ما يتمسح. --}}
+            <form method="POST" action="{{ route('posts.archive', $post->original()->id) }}">
+                @csrf
+                <button class="ab" style="opacity:.7" title="{{ __('أرشفة البوست') }}" aria-label="{{ __('أرشفة البوست') }}"><x-icon name="archive" :size="18"/></button>
+            </form>
         @endif
     </div>
 

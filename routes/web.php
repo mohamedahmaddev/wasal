@@ -115,6 +115,9 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications')->middleware('throttle:30,1');
     Route::post('settings/muted-words', [MutedWordsController::class, 'store'])->name('settings.mutedWords.store')->middleware('throttle:30,1');
     Route::delete('settings/muted-words/{word}', [MutedWordsController::class, 'destroy'])->name('settings.mutedWords.destroy')->middleware('throttle:30,1');
+    Route::get('archive', \App\Http\Controllers\ArchiveController::class)->name('archive');
+    Route::post('posts/{post}/archive', [PostController::class, 'archive'])->name('posts.archive')->middleware('throttle:30,1');
+    Route::delete('posts/{post}/archive', [PostController::class, 'archiveDestroy'])->name('posts.archive.delete')->middleware('throttle:30,1');
     Route::get('search/suggest', [SearchController::class, 'suggest'])->name('search.suggest')->middleware(['throttle:90,1', 'json.poll']);
 
     Route::get('draft/post', [DraftController::class, 'show'])->name('draft.show');

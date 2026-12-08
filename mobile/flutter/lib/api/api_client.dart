@@ -498,6 +498,15 @@ class ApiClient {
         .toList();
   }
 
+  /// Takes my post off my profile, or puts it back. Nothing is deleted.
+  Future<bool> archivePost(int id) async {
+    final body = Map<String, dynamic>.from(await _post('/posts/$id/archive') as Map);
+    return body['archived'] == true;
+  }
+
+  /// The posts I took off my profile, newest archive first.
+  Future<List<Post>> archivedPosts() async => _posts(await _get('/posts/archive')).posts;
+
   Future<PostPage> saved({int page = 1, String q = ''}) =>
       _get('/saved', query: {'page': '$page', if (q.trim().isNotEmpty) 'q': q.trim()}).then(_posts);
 

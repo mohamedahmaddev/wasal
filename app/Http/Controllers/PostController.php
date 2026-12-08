@@ -193,4 +193,28 @@ class PostController extends Controller
 
         return back()->with('status', __('مش هتشوف البوست ده في الفيد تاني'));
     }
+
+    /** Takes my post off my profile, or puts it back. Nothing is deleted. */
+    public function archive(Request $request, int $post): RedirectResponse
+    {
+        $row = Post::withArchived()->findOrFail($post);
+        abort_unless($row->user_id === $request->user()->id && ! $row->repost_of_id && ! $row->group_id && ! $row->page_id, 403);
+
+        $row->forceFill(['archived_at' => $row->archived_at ? null : now()])->save();
+
+        return back()->with('status', $row->archived_at
+            ? __('اتأرشف. البوست اتشال من بروفايلك، ولسه موجود عندك في الأرشيف.')
+            : __('رجع لبروفايلك تاني.'));
+    }
+
+    /** Deleting from the archive: an archived post is out of reach of normal binding. */
+    public function archiveDestroy(Request $request, int $post, PostService $posts): RedirectResponse
+    {
+        $row = Post::withArchived()->findOrFail($post);
+        abort_unless($row->user_id === $request->user()->id, 403);
+
+        $posts->delete($row);
+
+        return back()->with('status', __('البوست اتمسح.'));
+    }
 }

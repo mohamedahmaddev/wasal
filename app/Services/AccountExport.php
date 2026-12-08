@@ -27,14 +27,14 @@ class AccountExport
                 'email_verified' => $user->email_verified_at !== null,
             ],
             'counts' => [
-                'posts' => $user->posts()->count(),
+                'posts' => $user->posts()->withArchived()->count(),
                 'comments' => $user->comments()->count(),
                 'stories' => $user->stories()->count(),
                 'messages_sent' => DB::table('messages')->where('sender_id', $id)->count(),
                 'followers' => DB::table('follows')->where('followed_id', $id)->count(),
                 'following' => DB::table('follows')->where('follower_id', $id)->count(),
             ],
-            'posts' => $user->posts()->latest()->get()->map(fn ($p) => [
+            'posts' => $user->posts()->withArchived()->latest()->get()->map(fn ($p) => [
                 'body' => $p->body,
                 'image' => $p->image,
                 'created_at' => $p->created_at?->toIso8601String(),

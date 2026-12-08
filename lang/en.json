@@ -883,5 +883,15 @@
     "كلمة أو اسم": "A word or a name",
     "ضيف": "Add",
     "شيلها من القائمة": "Remove it from the list",
-    "مفيش كلمات مخفية دلوقتي.": "No hidden words yet."
+    "مفيش كلمات مخفية دلوقتي.": "No hidden words yet.",
+    "أرشفة البوست": "Archive post",
+    "اتأرشف. البوست اتشال من بروفايلك، ولسه موجود عندك في الأرشيف.": "Archived. The post is off your profile and still in your archive.",
+    "رجع لبروفايلك تاني.": "It is back on your profile.",
+    "الأرشيف - وصال": "Archive - Wasal",
+    "الأرشيف": "Archive",
+    "البوستات اللي شيلتها من بروفايلك. محدش بيشوفها غيرك، وهي لسه موجودة هنا لحد ما ترجّعها أو تمسحها خلاص.": "The posts you took off your profile. Nobody else sees them, and they stay here until you put them back or delete them for good.",
+    "رجّعه لبروفايلي": "Put it back on my profile",
+    "امسحه خلاص": "Delete it for good",
+    "متأكد؟ البوست هيتمسح خلاص ومش هيرجع.": "Sure? The post will be deleted for good and cannot come back.",
+    "مفيش بوستات في الأرشيف. لو شيلت بوست من بروفايلك هتلاقيه هنا.": "No posts in the archive. If you take a post off your profile it lands here."
 }

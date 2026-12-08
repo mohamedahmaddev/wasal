@@ -96,6 +96,13 @@ Future<void> showPostMenu(
               ],
               if (mine)
                 _MenuTile(
+                  icon: Icons.archive_outlined,
+                  label: t('archivePost'),
+                  value: 'archive',
+                  onPick: (v) => Navigator.of(ctx).pop(v),
+                ),
+              if (mine)
+                _MenuTile(
                   icon: Icons.delete_outline_rounded,
                   label: t('delete'),
                   value: 'delete',
@@ -341,6 +348,17 @@ Future<void> showPostMenu(
         toast('$e');
       }
       break;
+
+    case 'archive':
+      try {
+        final archived = await state.api.archivePost(post.id);
+        toast(archived ? t('postArchived') : t('postRestored'));
+        // An archived post leaves the profile it was sitting on.
+        if (archived) onDeleted?.call();
+      } catch (_) {
+        toast(t('actionFailed'));
+      }
+      return;
 
     case 'delete':
       final ok = await showDialog<bool>(

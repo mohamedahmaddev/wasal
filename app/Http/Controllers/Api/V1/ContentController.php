@@ -564,6 +564,33 @@ class ContentController extends Controller
         return response()->json(['deleted' => true]);
     }
 
+    /** Takes my post off my profile, or puts it back. Nothing is deleted. */
+    public function archive(Request $request, int $post): JsonResponse
+    {
+        $row = Post::withArchived()->findOrFail($post);
+        abort_unless($row->user_id === $request->user()->id && ! $row->repost_of_id && ! $row->group_id && ! $row->page_id, 403);
+
+        $row->forceFill(['archived_at' => $row->archived_at ? null : now()])->save();
+
+        return response()->json(['archived' => (bool) $row->archived_at]);
+    }
+
+    /** The posts I took off my profile, newest archive first. */
+    public function archiveList(Request $request): JsonResponse
+    {
+        $rows = Post::withArchived()
+            ->where('user_id', $request->user()->id)
+            ->whereNotNull('archived_at')
+            ->with('user')
+            ->latest('archived_at')
+            ->limit(100)
+            ->get();
+
+        return response()->json(['data' => $rows->map(fn (Post $p) => self::post($p, $request->user()) + [
+            'archived_at' => $p->archived_at?->toIso8601String(),
+        ])->values()]);
+    }
+
     public function destroyComment(Request $request, Post $post, Comment $comment): JsonResponse
     {
         abort_unless($comment->post_id === $post->id, 404);

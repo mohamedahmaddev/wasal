@@ -108,6 +108,8 @@ Route::prefix('v1')->group(function () {
         Route::get('muted-words', [MutedWordsController::class, 'index'])->middleware('throttle:60,1');
         Route::post('muted-words', [MutedWordsController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('muted-words/{word}', [MutedWordsController::class, 'destroy'])->middleware('throttle:30,1');
+        Route::get('posts/archive', [ContentController::class, 'archiveList'])->middleware('throttle:60,1');
+        Route::post('posts/{post}/archive', [ContentController::class, 'archive'])->whereNumber('post')->middleware('throttle:30,1');
 
         Route::get('stories', [StoryController::class, 'index']);
         Route::get('users/{user:username}/stories', [StoryController::class, 'byUser']);

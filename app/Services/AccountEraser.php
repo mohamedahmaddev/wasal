@@ -19,7 +19,7 @@ class AccountEraser
         DB::transaction(function () use ($user) {
             // Their own content. Deleting through the models keeps the media
             // cleanup observer working, so the photos go with them.
-            $user->posts()->get()->each->delete();
+            $user->posts()->withArchived()->get()->each->delete();
             $user->comments()->get()->each->delete();
             $user->stories()->get()->each->delete();
 
