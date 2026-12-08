@@ -21,7 +21,7 @@ class EventController extends Controller
             ->where('privacy', 'public')
             ->when($past, fn ($query) => $query->past(), fn ($query) => $query->upcoming())
             ->with('host')
-            ->withCount(['going as going_count', 'interested as interested_count'])
+            ->withCount(['going as going_count', 'interested as interested_count', 'comments as comments_count'])
             ->limit(30)
             ->get();
 
@@ -211,6 +211,7 @@ class EventController extends Controller
         return $event->fresh()->load(['host', 'attendees.user'])->loadCount([
             'going as going_count',
             'interested as interested_count',
+            'comments as comments_count',
         ]);
     }
 
@@ -229,6 +230,7 @@ class EventController extends Controller
             'host' => $event->host ? new UserResource($event->host) : null,
             'going' => $event->going_count ?? $event->going()->count(),
             'interested' => $event->interested_count ?? $event->interested()->count(),
+            'comments' => $event->comments_count ?? $event->comments()->count(),
             'my_status' => $event->statusFor($me),
             'people' => $event->relationLoaded('attendees')
                 ? $event->attendees

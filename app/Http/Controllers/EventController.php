@@ -24,7 +24,7 @@ class EventController extends Controller
                 ->whereHas('attendees', fn ($query) => $query->where('user_id', $me->id))
                 ->upcoming()
                 ->with('host')
-                ->withCount(['going as going_count', 'interested as interested_count'])
+                ->withCount(['going as going_count', 'interested as interested_count', 'comments as comments_count'])
                 ->orderBy('starts_at')
                 ->limit(6)
                 ->get()
@@ -35,7 +35,7 @@ class EventController extends Controller
             ->upcoming()
             ->when($mine->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $mine->pluck('id')))
             ->with('host')
-            ->withCount(['going as going_count', 'interested as interested_count'])
+            ->withCount(['going as going_count', 'interested as interested_count', 'comments as comments_count'])
             ->paginate(12);
 
         // What already happened stays visible: people look back at who came.
@@ -43,7 +43,7 @@ class EventController extends Controller
             ->where('privacy', 'public')
             ->past()
             ->with('host')
-            ->withCount(['going as going_count', 'interested as interested_count'])
+            ->withCount(['going as going_count', 'interested as interested_count', 'comments as comments_count'])
             ->limit(6)
             ->get();
 

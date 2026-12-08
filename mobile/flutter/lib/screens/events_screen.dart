@@ -160,7 +160,8 @@ class _EventsScreenState extends State<EventsScreen> {
                       ],
                       const SizedBox(height: 6),
                       Text(
-                        '${event.going} ${t('goingCount')} · ${event.interested} ${t('interestedCount')}',
+                        '${event.going} ${t('goingCount')} · ${event.interested} ${t('interestedCount')}'
+                        '${event.comments > 0 ? ' · ${event.comments} ${t('commentsCount')}' : ''}',
                         style: TextStyle(fontSize: 12, color: scheme.primary),
                       ),
                     ],

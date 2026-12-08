@@ -32,7 +32,7 @@
                             <div class="font-semibold truncate">{{ $event->title }}</div>
                             <div class="text-xs muted">{{ $event->starts_at->translatedFormat('D j M · g:i A') }}@if($event->startsIn()) · <span style="color:var(--acc)">{{ $event->startsIn() }}</span>@endif</div>
                         </div>
-                        <span class="text-xs" style="color:var(--accent)">{{ __('جاي: :count', ['count' => $event->going_count]) }}</span>
+                        <span class="text-xs" style="color:var(--accent)">{{ __('جاي: :count', ['count' => $event->going_count]) }}@if(($event->comments_count ?? 0) > 0) · {{ __('تعليقات: :count', ['count' => $event->comments_count]) }}@endif</span>
                     </a>
                 @endforeach
             </div>
@@ -53,7 +53,7 @@
                     @if($event->place)
                         <div class="text-xs muted mt-1 flex items-center gap-1"><x-icon name="pin" :size="13"/>{{ $event->place }}</div>
                     @endif
-                    <div class="text-xs muted mt-1 flex items-center gap-1"><x-icon name="users" :size="13"/>{{ __('جاي: :count', ['count' => $event->going_count]) }} · {{ __('مهتمين: :count', ['count' => $event->interested_count]) }}</div>
+                    <div class="text-xs muted mt-1 flex items-center gap-1"><x-icon name="users" :size="13"/>{{ __('جاي: :count', ['count' => $event->going_count]) }} · {{ __('مهتمين: :count', ['count' => $event->interested_count]) }}@if(($event->comments_count ?? 0) > 0) · {{ __('تعليقات: :count', ['count' => $event->comments_count]) }}@endif</div>
                 </div>
             </div>
         </a>

@@ -139,6 +139,7 @@ class EventItem {
     this.host,
     this.going = 0,
     this.interested = 0,
+    this.comments = 0,
     this.myStatus,
     this.people = const [],
     this.privacy = 'public',
@@ -154,6 +155,7 @@ class EventItem {
   final Author? host;
   int going;
   int interested;
+  int comments;
   String? myStatus;
   List<EventPerson> people;
   final String privacy;
@@ -172,6 +174,7 @@ class EventItem {
         : null,
     going: _int(j['going']) ?? 0,
     interested: _int(j['interested']) ?? 0,
+    comments: _int(j['comments']) ?? 0,
     myStatus: _str(j['my_status']),
     people: j['people'] is List
         ? (j['people'] as List)

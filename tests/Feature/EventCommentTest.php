@@ -155,6 +155,32 @@ class EventCommentTest extends TestCase
         $this->assertDatabaseMissing('event_comments', ['id' => $created]);
     }
 
+    public function test_the_events_list_says_how_many_comments_there_are(): void
+    {
+        $host = User::factory()->create();
+        $event = $this->event($host);
+        $event->comments()->create(['user_id' => $host->id, 'body' => 'أول']);
+        $event->comments()->create(['user_id' => $host->id, 'body' => 'تاني']);
+
+        $this->get(route('events.index'))
+            ->assertOk()
+            ->assertSee('تعليقات: 2');
+    }
+
+    public function test_the_api_counts_the_comments_on_an_event(): void
+    {
+        $host = User::factory()->create();
+        $event = $this->event($host);
+        $event->comments()->create(['user_id' => $host->id, 'body' => 'واحد']);
+
+        [, $token] = ApiToken::issue($host);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson("/api/v1/events/{$event->id}")
+            ->assertOk()
+            ->assertJsonPath('data.comments', 1);
+    }
+
     public function test_the_api_hides_a_private_event_from_strangers(): void
     {
         $host = User::factory()->create();
