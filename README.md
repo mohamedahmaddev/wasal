@@ -139,3 +139,16 @@ php artisan media:import --prune  # ينقل الملفات ويمسح الأص�
     صفحة عن طريق `app/Http/Middleware/RunDueWork.php`. ولو فيه cron متاح، الأفضل:
     `* * * * * cd /home/USER/wasal && php artisan schedule:run`
     و`*/5 * * * * cd /home/USER/wasal && php artisan queue:work --stop-when-empty --max-time=50`.
+
+## بناء التطبيق على استضافة معينة
+
+التطبيق بياخد عنوان الـ API وقت البناء من `WASAL_API` (القيمة الافتراضية هي استضافة Render القديمة)،
+فلو الموقع اتنقل لدومين جديد، أعِد بناء الـ APK بالعنوان الجديد:
+
+```bash
+cd mobile/flutter
+flutter build apk --release --dart-define=WASAL_API=https://<الدومين-الجديد>/api/v1
+```
+
+ملف الـ APK اللي بيتنزّل من صفحة `/mobile` بيتحط على GitHub Release (مش جوه الريبو ولا على السيرفر)،
+عشان الملف الكبير مياكلش باندويث الاستضافة.
