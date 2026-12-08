@@ -36,7 +36,7 @@
                         <a href="{{ route('profile.edit') }}" class="btn"><x-icon name="edit" :size="18"/>{{ __('تعديل البروفايل') }}</a>
                         <a href="{{ route('stories.archive') }}" class="ib" title="{{ __('أرشيف الستوريات') }}"><x-icon name="archive" :size="20"/></a>
                         <button type="button" class="ib" title="{{ __('كود البروفايل') }}" onclick="var p=document.getElementById('qr-panel');p.style.display=p.style.display==='none'?'':'none'"><x-icon name="link" :size="20"/></button>
-                    @else
+                    @elseif(auth()->check())
                         <form method="POST" data-follow action="{{ route('users.follow', $profileUser) }}">
                             @csrf
                             <button class="btn {{ auth()->user()->isFollowing($profileUser) ? 'btn-soft' : '' }}">
@@ -62,6 +62,9 @@
                             </button>
                         </form>
                         <button type="button" class="ib" title="{{ __('إبلاغ') }}" data-report-open data-report-url="{{ route('users.report', $profileUser) }}"><x-icon name="flag" :size="20"/></button>
+                    @else
+                        {{-- A guest is reading a shared profile: follow and message need an account. --}}
+                        <a href="{{ route('register') }}" class="btn"><x-icon name="plus" :size="18"/>{{ __('متابعة') }}</a>
                     @endif
                 </div>
             </div>

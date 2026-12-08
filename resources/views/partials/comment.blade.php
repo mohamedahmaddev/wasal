@@ -22,16 +22,20 @@
         @endif
         <div class="muted text-xs mt-1 flex items-center gap-3">
             <span>{{ $comment->created_at->diffForHumans() }}<span data-edited-mark>@if($comment->edited_at) · {{ __('معدّل') }}@endif</span></span>
+            @auth
             <button type="button" data-reply-btn data-parent="{{ $comment->id }}" @if(auth()->id() !== $comment->user_id) data-mention="{{ $comment->user->username }}" @endif class="font-bold hover:opacity-70" title="{{ __('رد') }}" aria-label="{{ __('رد على التعليق') }}" style="display:inline-flex;align-items:center;gap:4px"><x-icon name="reply" :size="14"/>{{ __('رد') }}</button>
+            @endauth
         </div>
         @include('partials.comment-reactions', ['comment' => $comment])
     </div>
     @if(auth()->id() === $comment->user_id && ! $comment->audio)
         <button type="button" data-comment-edit data-url="{{ route('comments.update', $comment) }}" data-body="{{ $comment->body }}" class="muted hover:opacity-70" title="{{ __('تعديل') }}" aria-label="{{ __('تعديل التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none"><x-icon name="edit" :size="14"/></button>
     @endif
+    @auth
     @if(auth()->id() !== $comment->user_id)
         <button type="button" data-report-open data-report-url="{{ route('comments.report', $comment) }}" class="muted hover:opacity-70" title="{{ __('إبلاغ') }}" aria-label="{{ __('إبلاغ عن التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none"><x-icon name="flag" :size="14"/></button>
     @endif
+    @endauth
     @if(auth()->id() === $post->user_id && ! $comment->parent_id)
         <form method="POST" action="{{ route('comments.pin', $comment) }}">
             @csrf

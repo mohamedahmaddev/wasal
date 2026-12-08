@@ -17,7 +17,9 @@ class ProfileController extends Controller
     {
         $me = $request->user();
 
-        if ($me->id !== $user->id && ($me->hasBlocked($user) || $user->hasBlocked($me))) {
+        // A guest opens this page from a shared link. There is no one to block
+        // and no mutual friends to count, so the read-only parts still render.
+        if ($me && $me->id !== $user->id && ($me->hasBlocked($user) || $user->hasBlocked($me))) {
             return view('profile.blocked', ['profileUser' => $user, 'iBlocked' => $me->hasBlocked($user)]);
         }
 
@@ -28,7 +30,7 @@ class ProfileController extends Controller
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),
             'posts' => $posts,
             'highlights' => $user->highlights()->with('stories')->get(),
-            'mutual' => $user->mutualFollowersCount($me),
+            'mutual' => $me ? $user->mutualFollowersCount($me) : 0,
         ]);
     }
 

@@ -61,6 +61,12 @@ Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show
     ->middleware('media.access')
     ->name('media.show');
 
+// A shared link has to open for someone who is not signed in. Without this the
+// preview a friend sees is the login page, so a post and a profile stay
+// readable for guests; everything that changes something still needs an account.
+Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
+Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
+
 Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
@@ -85,7 +91,6 @@ Route::middleware('auth')->group(function () {
     Route::put('draft/post', [DraftController::class, 'save'])->name('draft.save')->middleware('throttle:60,1');
     Route::delete('draft/post', [DraftController::class, 'destroy'])->name('draft.destroy');
     Route::post('posts', [PostController::class, 'store'])->name('posts.store')->middleware('throttle:20,1');
-    Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
     Route::get('posts/{post}/edit', [PostController::class, 'edit'])->name('posts.edit');
     Route::put('posts/{post}', [PostController::class, 'update'])->name('posts.update')->middleware('throttle:20,1');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
@@ -194,7 +199,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove')->middleware('throttle:20,1');
     Route::delete('profile/cover', [ProfileController::class, 'removeCover'])->name('profile.cover.remove')->middleware('throttle:20,1');
     Route::get('qr/@{user:username}', [\App\Http\Controllers\ProfileQrController::class, 'show'])->name('profile.qr')->middleware('throttle:60,1');
-    Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('@{user:username}/followers', [ProfileController::class, 'followers'])->name('profile.followers');
     Route::get('@{user:username}/following', [ProfileController::class, 'following'])->name('profile.following');
 });

@@ -147,12 +147,24 @@ window.wasalCallText = {
 <script src="{{ asset('js/call.js') }}?v={{ @filemtime(public_path('js/call.js')) }}"></script>
 @endauth
 @else
+    {{-- A guest is reading a shared post or profile. They get the page itself,
+         the way in, and nothing that would need an account. --}}
+    <a href="{{ route('login') }}" class="fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
+        <span class="grad w-9 h-9 md:w-10 md:h-10 rounded-2xl flex items-center justify-center"><x-icon name="chat" :size="22"/></span>
+        <span class="text-xl md:text-2xl font-bold grad-text">{{ __('وصال') }}</span>
+    </a>
     <div class="fixed top-4 {{ $isAr ? 'left-4' : 'right-4' }} z-50 glass pill" style="padding:5px">
-        <button type="button" onclick="toggleTheme()"><x-icon name="moon" class="theme-moon"/><x-icon name="sun" class="theme-sun" style="display:none"/></button>
-        <a href="{{ route('lang.switch', $isAr ? 'en' : 'ar') }}"><x-icon name="globe" :size="20"/></a>
+        <button type="button" onclick="toggleTheme()" aria-label="theme"><x-icon name="moon" class="theme-moon"/><x-icon name="sun" class="theme-sun" style="display:none"/></button>
+        <a href="{{ route('lang.switch', $isAr ? 'en' : 'ar') }}" title="{{ $isAr ? 'English' : 'عربي' }}"><x-icon name="globe" :size="20"/></a>
+        <a href="{{ route('login') }}" class="btn" style="padding:6px 14px">{{ __('دخول') }}</a>
+        <a href="{{ route('register') }}" class="btn" style="padding:6px 14px">{{ __('انضم') }}</a>
     </div>
-    <main class="w-full">
+    <main class="w-full pt-20">
         @include('partials.flash')
+        <div class="max-w-3xl mx-auto px-3 mb-4 glass p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-sm">{{ __('بتشوف وصال من غير حساب. اعمل حسابك عشان تعمل لايك وتعلّق وتنشر.') }}</div>
+            <a href="{{ route('register') }}" class="btn shrink-0">{{ __('اعمل حساب') }}</a>
+        </div>
         @yield('content')
     </main>
 @endauth

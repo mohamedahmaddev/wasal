@@ -34,6 +34,7 @@
                     <button class="ib" style="color:#fb7185;width:38px;height:38px" title="{{ __('مسح') }}"><x-icon name="trash" :size="18"/></button>
                 </form>
             @endif
+            @auth
             <button type="button" class="ib" style="width:38px;height:38px" title="{{ __('خيارات') }}"
                     data-post-menu
                     data-post-url="{{ route('posts.show', $post->original()) }}"
@@ -42,6 +43,7 @@
                     @if($post->user_id === auth()->id() && ! $post->repost_of_id && ! $post->group_id && ! $post->page_id) data-pin-url="{{ route('posts.pin', $post) }}" data-pinned="{{ $post->pinned_at ? '1' : '0' }}" @endif
                     @if($post->original()->user_id !== auth()->id()) data-report-url="{{ route('posts.report', $post->original()) }}" @endif
                     data-author="{{ $post->original()->user->name }}"><x-icon name="more" :size="18"/></button>
+            @endauth
         </div>
     </div>
 
@@ -56,15 +58,20 @@
     @endif
 
     <div class="flex items-center gap-2 flex-wrap">
+        @auth
         <form method="POST" action="{{ route('posts.like', $post->original()) }}" data-like>
             @csrf
             <button class="ab like {{ $post->original()->isLikedBy(auth()->user()) ? 'on' : '' }}" aria-label="{{ __('إعجاب') }}"><x-icon name="heart" :size="18"/><span class="count">{{ $post->original()->likes->count() }}</span></button>
         </form>
+        @else
+        <a href="{{ route('login') }}" class="ab" title="{{ __('سجّل دخولك عشان تعمل لايك') }}" aria-label="{{ __('إعجاب') }}"><x-icon name="heart" :size="18"/><span class="count">{{ $post->original()->likes->count() }}</span></a>
+        @endauth
         <a href="{{ route('posts.show', $post->original()) }}" class="ab" aria-label="{{ __('تعليق') }}"><x-icon name="comment" :size="18"/><span class="ccount">{{ $post->original()->comments->count() }}</span></a>
         <button type="button" class="ab" title="{{ __('شارك البوست') }}" aria-label="{{ __('شارك البوست') }}"
                 data-share-url="{{ route('posts.show', $post->original()) }}"
                 data-share-title="{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', strip_tags((string) $post->original()->body)), 80) ?: __('بوست على وصال') }}"
                 onclick="wasalSharePost(this.dataset.shareUrl, this.dataset.shareTitle)"><x-icon name="send" :size="18"/></button>
+        @auth
         @if(auth()->id() !== $post->original()->user_id)
             @php $mine = $post->original()->reposts->contains('user_id', auth()->id()); @endphp
             <form method="POST" action="{{ route('posts.repost', $post->original()) }}" data-repost data-repost-caption="{{ $mine ? '0' : '1' }}" title="{{ $mine ? __('إلغاء الريبوست') : __('ريبوست') }}">
@@ -75,6 +82,9 @@
         @else
             <span class="ab" style="opacity:.6;cursor:default"><x-icon name="repeat" :size="18"/><span class="count">{{ $post->original()->reposts->count() }}</span></span>
         @endif
+        @else
+            <span class="ab" style="opacity:.6;cursor:default" title="{{ __('ريبوست') }}"><x-icon name="repeat" :size="18"/><span class="count">{{ $post->original()->reposts->count() }}</span></span>
+        @endauth
         @if(auth()->check() && auth()->id() !== $post->original()->user_id)
             {{-- "مش مهتم": same toggle the app has, it just takes the post out of my own feed. --}}
             <form method="POST" action="{{ route('posts.hide', $post->original()) }}">
@@ -107,11 +117,15 @@
         @foreach((($showAll ?? false) ? $topComments : $topComments->take(3)) as $comment)
             @include('partials.comment', ['comment' => $comment, 'post' => $post->original(), 'replies' => $replies])
         @endforeach
+        @auth
         <form method="POST" action="{{ route('posts.comments.store', $post->original()) }}" data-comment class="flex gap-2 items-center">
             @csrf
             <input name="body" placeholder="{{ __('اكتب تعليق...') }}" title="{{ __('اكتب @اسم_المستخدم عشان تذكر حد') }}" class="flex-1 text-sm" style="border-radius:999px">
             <button type="button" data-mic class="ib" style="display:none" title="{{ __('تسجيل صوتي') }}"><x-icon name="mic" :size="16"/></button>
             <button class="ib grad" style="color:var(--onacc)" title="{{ __('تعليق') }}"><x-icon name="send" :size="18"/></button>
         </form>
+        @else
+        <a href="{{ route('login') }}" class="btn w-full justify-center">{{ __('ادخل عشان تعلّق') }}</a>
+        @endauth
     </div>
 </article>
