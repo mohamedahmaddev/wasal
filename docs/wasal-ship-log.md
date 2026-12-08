@@ -512,3 +512,8 @@
 - الحد ٥٠ كلمة، والكلمة الواحدة ٤٠ حرف. الرموز اللي بتتحوّل لباترن زي `%` و`_` مرفوضة، والكلمة المتكررة مبتعملش صف تاني.
 - الكلمات خاصة بكل حساب، ومحدش يقدر يشوف قايمة حد تاني ولا يشيل كلمة مش بتاعته.
 - الملفات: migration `2026_12_09_010000_create_muted_words_table`، `app/Models/MutedWord.php`، `app/Services/MutedWords.php`، `app/Repositories/Eloquent/PostRepository.php` (الفلتر في التلات استعلامات: ranked/timeline/explore)، الويب `app/Http/Controllers/MutedWordsController.php` + كارت في `resources/views/settings/index.blade.php`، الـ API `GET|POST /api/v1/muted-words` و`DELETE /api/v1/muted-words/{id}`، والتطبيق شاشة `muted_words_screen.dart` + صف في الإعدادات + `api_client.mutedWords/addMutedWord/removeMutedWord`. اختبارات: tests/Feature/MutedWordsTest.php (٦).
+
+## نسخة التطبيق الجديدة (app-signed-20261209a)
+- دي النسخة اللي تتحمّل دلوقتي، وفيها كل اللي اتعمل لحد دلوقتي: الكلمات المخفية، و«بياناتي» (نسخة من بياناتك)، وتحويل الصور، وأرشيف الستوري، وحذف الحساب من الإعدادات. مبنية على GitHub Actions من الكوميت 00c7b6b وموقّعة بنفس مفتاح التوقيع (البصمة 9E:D9:EE:…:3F)، فبتتثبّت فوق أي نسخة قديمة من غير ما تشيل التطبيق.
+- لينك التحميل: release app-signed-20261209a، الحجم ١٠٣٬٧٣٠٬١٩٧ بايت، والـ sha256 5e59bcb6d8ec6d712695ae63bc8cb9454b483e774ef49cbf23ab8b6513722ac8 (اتطابق مع digest اللي GitHub رجّعه للـ asset).
+- النسخة app-signed-20261208e اتخطّت، لأنها كانت قبل «بياناتي» وتحويل الصور.
