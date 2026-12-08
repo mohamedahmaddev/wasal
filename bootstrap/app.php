@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\TouchPresence::class,
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\SecurityHeaders::class,
+            \App\Http\Middleware\RunDueWork::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':global',
         ]);
 

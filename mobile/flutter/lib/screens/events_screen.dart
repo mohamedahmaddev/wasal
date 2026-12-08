@@ -51,6 +51,110 @@ class _EventsScreenState extends State<EventsScreen> {
     }
   }
 
+  /// The events I answered first, then everything else.
+  List<Widget> _sections(BuildContext context, T t, ColorScheme scheme) {
+    final events = _events ?? const <EventItem>[];
+    final mine = events.where((event) => event.myStatus != null).toList();
+    final rest = events.where((event) => event.myStatus == null).toList();
+
+    Widget heading(String label) => Padding(
+      padding: const EdgeInsets.only(bottom: 10, top: 6),
+      child: Text(label, style: Theme.of(context).textTheme.titleSmall),
+    );
+
+    return [
+      if (mine.isNotEmpty) heading(t('myEvents')),
+      for (final event in mine) _card(context, t, scheme, event),
+      if (rest.isNotEmpty) heading(t('allEvents')),
+      for (final event in rest) _card(context, t, scheme, event),
+    ];
+  }
+
+  Widget _card(BuildContext context, T t, ColorScheme scheme, EventItem event) {
+    final cover = event.cover;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: scheme.onSurface.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => EventScreen(event: event)),
+            );
+            if (mounted) _load();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: cover == null
+                      ? Container(
+                          width: 64,
+                          height: 64,
+                          color: scheme.primary.withValues(alpha: 0.15),
+                          child: const Icon(Icons.event_rounded, size: 26),
+                        )
+                      : Image.network(
+                          cover,
+                          width: 64,
+                          height: 64,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const SizedBox(width: 64, height: 64),
+                        ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        event.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        eventWhen(event.startsAt),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      if (event.place != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          event.place!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Text(
+                        '${event.going} ${t('goingCount')} · ${event.interested} ${t('interestedCount')}',
+                        style: TextStyle(fontSize: 12, color: scheme.primary),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_left_rounded, size: 18),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -101,111 +205,9 @@ class _EventsScreenState extends State<EventsScreen> {
                   )
                 : RefreshIndicator(
                     onRefresh: _load,
-                    child: ListView.separated(
+                    child: ListView(
                       padding: const EdgeInsets.all(16),
-                      itemCount: _events!.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final event = _events![index];
-                        final cover = event.cover;
-                        return Material(
-                          color: scheme.onSurface.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(18),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () async {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => EventScreen(event: event),
-                                ),
-                              );
-                              if (mounted) _load();
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: cover == null
-                                        ? Container(
-                                            width: 64,
-                                            height: 64,
-                                            color: scheme.primary.withValues(
-                                              alpha: 0.15,
-                                            ),
-                                            child: const Icon(
-                                              Icons.event_rounded,
-                                              size: 26,
-                                            ),
-                                          )
-                                        : Image.network(
-                                            cover,
-                                            width: 64,
-                                            height: 64,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, _, _) =>
-                                                const SizedBox(width: 64, height: 64),
-                                          ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          event.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          eventWhen(event.startsAt),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: scheme.onSurface.withValues(
-                                              alpha: 0.6,
-                                            ),
-                                          ),
-                                        ),
-                                        if (event.place != null) ...[
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            event.place!,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: scheme.onSurface
-                                                  .withValues(alpha: 0.6),
-                                            ),
-                                          ),
-                                        ],
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          '${event.going} ${t('goingCount')} · ${event.interested} ${t('interestedCount')}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: scheme.primary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Icon(
-                                    Icons.chevron_left_rounded,
-                                    size: 18,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                      children: _sections(context, t, scheme),
                     ),
                   ),
           ),

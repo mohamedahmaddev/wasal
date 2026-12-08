@@ -10,6 +10,8 @@ class EventAttendee extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = ['reminded_at' => 'datetime'];
+
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);

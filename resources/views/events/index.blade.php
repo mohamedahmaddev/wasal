@@ -13,6 +13,32 @@
         @endauth
     </div>
 
+    @if($mine->isNotEmpty())
+        <div class="glass p-4">
+            <div class="flex items-center gap-2 mb-3">
+                <span class="ib" style="width:30px;height:30px"><x-icon name="bell" :size="16"/></span>
+                <div class="font-bold">{{ __('مناسباتك الجاية') }}</div>
+                <span class="text-xs muted">{{ __('هنفكرك قبلها بيوم') }}</span>
+            </div>
+            <div class="space-y-2">
+                @foreach($mine as $event)
+                    <a href="{{ route('events.show', $event) }}" class="flex items-center gap-3 p-2 rounded-2xl glass-hover">
+                        @if($event->cover)
+                            <img src="{{ $event->coverUrl() }}" class="w-12 h-12 rounded-xl object-cover shrink-0" alt="">
+                        @else
+                            <span class="ib shrink-0" style="width:44px;height:44px"><x-icon name="clock" :size="20"/></span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="font-semibold truncate">{{ $event->title }}</div>
+                            <div class="text-xs muted">{{ $event->starts_at->translatedFormat('D j M · g:i A') }}</div>
+                        </div>
+                        <span class="text-xs" style="color:var(--accent)">{{ __('جاي: :count', ['count' => $event->going_count]) }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @forelse($events as $event)
         <a href="{{ route('events.show', $event) }}" class="glass glass-hover p-4 block">
             <div class="flex items-start gap-3">

@@ -11,17 +11,32 @@ use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    /** What is coming up on وصال. */
-    public function index(): View
+    /** What is coming up on وصال, with the ones I answered first. */
+    public function index(Request $request): View
     {
+        $me = $request->user();
+
+        // Events I said yes or maybe to, soonest first.
+        $mine = $me
+            ? Event::query()
+                ->whereHas('attendees', fn ($query) => $query->where('user_id', $me->id))
+                ->upcoming()
+                ->with('host')
+                ->withCount(['going as going_count', 'interested as interested_count'])
+                ->orderBy('starts_at')
+                ->limit(6)
+                ->get()
+            : collect();
+
         $events = Event::query()
             ->where('privacy', 'public')
             ->upcoming()
+            ->when($mine->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $mine->pluck('id')))
             ->with('host')
             ->withCount(['going as going_count', 'interested as interested_count'])
             ->paginate(12);
 
-        return view('events.index', ['events' => $events]);
+        return view('events.index', ['events' => $events, 'mine' => $mine]);
     }
 
     public function create(): View
