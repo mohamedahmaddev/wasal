@@ -840,6 +840,7 @@
     "الاتجاهات": "Directions",
     "تعليقات: :count": "Comments: :count",
     "الرسالة دي مش نص ينفع يتحوّل.": "That message is not text, so it cannot be forwarded.",
+    "الرسالة دي مش نص ولا صورة تنفع تتحوّل.": "That message is neither text nor a photo, so it cannot be forwarded.",
     "تحويل": "Forward",
     "محوّلة من :name": "Forwarded from :name",
     "مفيش محادثات تانية تحوّلها.": "You have no other conversation to forward it to.",

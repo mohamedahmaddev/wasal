@@ -745,8 +745,8 @@
                     r.addEventListener('click', function () { close(null); setReply(row); });
                     acts.appendChild(r);
                 }
-                // Any text message can be passed on, mine or theirs.
-                if (! deleted && row.querySelector('.whitespace-pre-line')) {
+                // Text or a photo can be passed on, mine or theirs.
+                if (! deleted && (row.querySelector('.whitespace-pre-line') || row.querySelector('img[data-lightbox]'))) {
                     const fw = el('button', 'wd-btn', '↪ ' + T.forward);
                     fw.type = 'button';
                     fw.addEventListener('click', function () { close(null); openForward(row); });

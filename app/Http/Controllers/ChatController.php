@@ -302,6 +302,12 @@ class ChatController extends Controller
             ? ($chat->byClientId($me, $data->clientId) ?? $chat->send($me, $user, $data))
             : ($chat->recentDuplicate($me, $user, $data->body, $data->kind) ?? $chat->send($me, $user, $data));
 
+        // A forwarded photo points at the same stored file, so the person
+        // getting it sees the picture instead of an empty bubble.
+        if ($source && filled($source->image) && blank($message->image)) {
+            $message->forceFill(['image' => $source->image])->save();
+        }
+
         // A message nobody hears about is a message nobody answers. One bell
         // entry per conversation while the earlier one is still unread, so a
         // burst of messages does not bury everything else.

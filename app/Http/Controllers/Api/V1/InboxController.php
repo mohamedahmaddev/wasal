@@ -269,6 +269,10 @@ class InboxController extends Controller
             ? ($chat->byClientId($me, $data->clientId) ?? $chat->send($me, $user, $data))
             : $chat->send($me, $user, $data);
 
+        if ($source && filled($source->image) && blank($message->image)) {
+            $message->forceFill(['image' => $source->image])->save();
+        }
+
         if ($message->wasRecentlyCreated && ! \App\Models\ChatMute::has($user, $me)) {
             $url = route('chat.show', $me, false);
             $already = $user->unreadNotifications()->get()->contains(fn ($n) => ($n->data['url'] ?? null) === $url);

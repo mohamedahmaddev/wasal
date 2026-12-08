@@ -806,7 +806,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 setState(() => _replyTo = message);
               },
             ),
-            if (!message.deleted && message.body != null && message.body!.trim().isNotEmpty)
+            if (!message.deleted &&
+                ((message.body ?? '').trim().isNotEmpty || (message.image ?? '').isNotEmpty))
               ListTile(
                 leading: const Icon(Icons.forward_rounded),
                 title: Text(t('forwardMessage')),

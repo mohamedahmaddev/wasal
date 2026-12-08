@@ -58,7 +58,7 @@ class ChatForwardTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_only_text_is_forwarded_for_now(): void
+    public function test_a_voice_note_is_not_forwarded(): void
     {
         $sender = User::factory()->create();
         $me = User::factory()->create();
