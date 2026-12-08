@@ -1,0 +1,87 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Events\NotificationCreated;
+use App\Models\DeviceToken;
+use App\Models\User;
+use App\Services\FcmService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/**
+ * A bell entry has to reach the phone when the app is closed. That is one push
+ * per phone the account signed in on, addressed to that phone's own token.
+ */
+class FcmPushTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function useServiceAccount(): void
+    {
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $pem);
+
+        config(['services.firebase.credentials' => base64_encode(json_encode([
+            'client_email' => 'push@wasal-app-9543c.iam.gserviceaccount.com',
+            'private_key' => $pem,
+            'project_id' => 'wasal-app-9543c',
+        ]))]);
+
+        Http::fake([
+            'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.fake', 'expires_in' => 3600]),
+            'fcm.googleapis.com/*' => Http::response(['name' => 'projects/wasal-app-9543c/messages/1']),
+        ]);
+    }
+
+    public function test_a_bell_entry_reaches_the_phone_of_the_person_it_is_for(): void
+    {
+        $this->useServiceAccount();
+
+        $owner = User::factory()->create(['username' => 'fcm_owner']);
+        $other = User::factory()->create(['username' => 'fcm_other']);
+        DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-owner', 'platform' => 'android']);
+        DeviceToken::create(['user_id' => $other->id, 'token' => 'tok-other', 'platform' => 'android']);
+
+        NotificationCreated::dispatch($owner->id, 'سارة عملت لايك على البوست بتاعك ❤️', '/posts/3', 1);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send')
+            && $request['message']['token'] === 'tok-owner'
+            && $request['message']['notification']['body'] === 'سارة عملت لايك على البوست بتاعك ❤️'
+            && $request['message']['data']['url'] === '/posts/3');
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'messages:send')
+            && $request['message']['token'] === 'tok-other');
+    }
+
+    public function test_the_push_is_asked_for_with_the_service_account(): void
+    {
+        $this->useServiceAccount();
+
+        $owner = User::factory()->create(['username' => 'fcm_token']);
+        DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-sign', 'platform' => 'android']);
+
+        NotificationCreated::dispatch($owner->id, 'حد عمل ريبوست', '/posts/9', 1);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'oauth2.googleapis.com/token')
+            && str_contains((string) $request['assertion'], '.'));
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send')
+            && $request->hasHeader('Authorization', 'Bearer ya29.fake'));
+    }
+
+    public function test_without_a_service_account_nothing_is_sent_and_nothing_breaks(): void
+    {
+        config(['services.firebase.credentials' => null]);
+        Http::fake();
+
+        $owner = User::factory()->create(['username' => 'fcm_off']);
+        DeviceToken::create(['user_id' => $owner->id, 'token' => 'tok-off', 'platform' => 'android']);
+
+        NotificationCreated::dispatch($owner->id, 'رسالة من غير مفتاح', '/posts/1', 1);
+
+        $this->assertFalse(app(FcmService::class)->configured());
+        Http::assertNothingSent();
+    }
+}

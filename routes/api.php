@@ -36,6 +36,8 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['api.token', 'throttle:120,1'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
+        Route::post('devices', [\App\Http\Controllers\Api\V1\DeviceController::class, 'store'])->middleware('throttle:30,1');
+        Route::delete('devices', [\App\Http\Controllers\Api\V1\DeviceController::class, 'destroy'])->middleware('throttle:30,1');
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/logout-all', [AuthController::class, 'logoutEverywhere']);
 

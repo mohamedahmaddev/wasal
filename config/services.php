@@ -58,4 +58,11 @@ return [
         'turn_username' => env('TURN_USERNAME', ''),
         'turn_credential' => env('TURN_CREDENTIAL', ''),
     ],
+
+    // Firebase Cloud Messaging: the service account as base64 JSON, and the
+    // project it belongs to. Empty means push is simply off.
+    'firebase' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+        'project_id' => env('FIREBASE_PROJECT_ID'),
+    ],
 ];
