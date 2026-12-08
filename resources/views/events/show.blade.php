@@ -74,5 +74,27 @@
             <div class="text-sm muted">{{ __('مفيش حد سجل لسه.') }}</div>
         @endforelse
     </div>
+
+    @auth
+        @if($invitable->isNotEmpty())
+            <div class="glass p-5">
+                <h2 class="font-bold mb-3 flex items-center gap-2"><x-icon name="users" :size="18"/>{{ __('ادعي أصحابك') }}</h2>
+                @foreach($invitable as $friend)
+                    <div class="flex items-center gap-3 py-2">
+                        <img src="{{ $friend->avatarUrl() }}" class="w-9 h-9 rounded-full object-cover" alt="">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-sm font-semibold truncate">{{ $friend->name }}</div>
+                            <div class="text-xs muted" dir="ltr">{{ '@'.$friend->username }}</div>
+                        </div>
+                        <form method="POST" action="{{ route('events.invite', $event) }}">
+                            @csrf
+                            <input type="hidden" name="user_id" value="{{ $friend->id }}">
+                            <button class="ab"><x-icon name="plus" :size="15"/>{{ __('ادعي') }}</button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    @endauth
 </div>
 @endsection

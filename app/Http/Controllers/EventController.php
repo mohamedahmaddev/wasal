@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\User;
 use App\Services\MediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,11 +64,54 @@ class EventController extends Controller
 
         $event->load('host')->loadCount(['going as going_count', 'interested as interested_count']);
 
+        $me = $request->user();
+        $canInvite = $me !== null && ($event->isHostedBy($me) || $event->statusFor($me) !== null);
+
+        // Friends who have not answered yet, so an invitation is one tap.
+        $invitable = $canInvite
+            ? $me->followers()
+                ->whereNotIn('users.id', $event->attendees()->select('user_id'))
+                ->whereNotIn('users.id', $event->invites()->select('invited_id'))
+                ->where('users.id', '!=', $me->id)
+                ->limit(12)
+                ->get()
+            : collect();
+
         return view('events.show', [
             'event' => $event,
             'going' => $event->going()->with('user')->latest()->limit(24)->get(),
-            'myStatus' => $event->statusFor($request->user()),
+            'myStatus' => $event->statusFor($me),
+            'invitable' => $invitable,
         ]);
+    }
+
+    /** Ask a friend to come along; they hear about it in the bell. */
+    public function invite(Request $request, Event $event): RedirectResponse
+    {
+        $me = $request->user();
+        abort_unless($event->isHostedBy($me) || $event->statusFor($me) !== null, 403);
+
+        $data = $request->validate(['user_id' => ['required', 'integer', 'exists:users,id']]);
+        $invited = User::findOrFail($data['user_id']);
+
+        abort_if($invited->id === $me->id, 422);
+        abort_if($event->statusFor($invited) !== null, 422, __('الشخص ده سجل خلاص.'));
+
+        $invite = $event->invites()->firstOrCreate(
+            ['invited_id' => $invited->id],
+            ['inviter_id' => $me->id],
+        );
+
+        if ($invite->wasRecentlyCreated) {
+            $invited->notify(new \App\Notifications\SocialActivity(
+                message: __(':name داعيك لمناسبة :title 🎉', ['name' => $me->name, 'title' => $event->title]),
+                url: route('events.show', $event, false),
+                kind: 'event',
+                actorId: $me->id,
+            ));
+        }
+
+        return back()->with('status', __('الدعوة اتبعتت ✅'));
     }
 
     public function join(Request $request, Event $event): RedirectResponse

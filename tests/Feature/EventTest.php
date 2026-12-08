@@ -161,4 +161,66 @@ class EventTest extends TestCase
 
         $this->assertSame(0, $host->fresh()->notifications()->count());
     }
+
+    public function test_the_host_invites_a_follower_and_they_hear_about_it(): void
+    {
+        $host = User::factory()->create(['username' => 'invite_host']);
+        $friend = User::factory()->create(['username' => 'invite_friend', 'name' => 'صاحب مدعو']);
+        $friend->following()->attach($host->id);
+        $event = $this->makeEvent($host);
+
+        $this->actingAs($host)->get(route('events.show', $event))
+            ->assertOk()
+            ->assertSee('ادعي أصحابك')
+            ->assertSee('صاحب مدعو');
+
+        $this->actingAs($host)
+            ->post(route('events.invite', $event), ['user_id' => $friend->id])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('event_invites', [
+            'event_id' => $event->id,
+            'inviter_id' => $host->id,
+            'invited_id' => $friend->id,
+        ]);
+        $this->assertSame(1, $friend->fresh()->notifications()->count());
+    }
+
+    public function test_the_same_friend_is_not_invited_twice(): void
+    {
+        $host = User::factory()->create(['username' => 'invite_host_two']);
+        $friend = User::factory()->create(['username' => 'invite_friend_two']);
+        $friend->following()->attach($host->id);
+        $event = $this->makeEvent($host);
+
+        $this->actingAs($host)->post(route('events.invite', $event), ['user_id' => $friend->id]);
+        $this->actingAs($host)->post(route('events.invite', $event), ['user_id' => $friend->id]);
+
+        $this->assertSame(1, $event->invites()->count());
+        $this->assertSame(1, $friend->fresh()->notifications()->count());
+    }
+
+    public function test_someone_who_is_not_coming_cannot_invite_people(): void
+    {
+        $host = User::factory()->create(['username' => 'invite_host_three']);
+        $stranger = User::factory()->create(['username' => 'invite_stranger']);
+        $friend = User::factory()->create(['username' => 'invite_friend_three']);
+        $event = $this->makeEvent($host);
+
+        $this->actingAs($stranger)
+            ->post(route('events.invite', $event), ['user_id' => $friend->id])
+            ->assertForbidden();
+    }
+
+    public function test_a_friend_who_already_answered_is_not_invited(): void
+    {
+        $host = User::factory()->create(['username' => 'invite_host_four']);
+        $friend = User::factory()->create(['username' => 'invite_friend_four']);
+        $event = $this->makeEvent($host);
+        $this->actingAs($friend)->post(route('events.join', $event), ['status' => 'going']);
+
+        $this->actingAs($host)
+            ->post(route('events.invite', $event), ['user_id' => $friend->id])
+            ->assertStatus(422);
+    }
 }

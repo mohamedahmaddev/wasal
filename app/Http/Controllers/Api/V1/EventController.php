@@ -46,6 +46,34 @@ class EventController extends Controller
         return response()->json(['data' => self::event(self::loaded($event), $request->user())]);
     }
 
+    public function invite(Request $request, Event $event): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($event->isHostedBy($me) || $event->statusFor($me) !== null, 403);
+
+        $data = $request->validate(['user_id' => ['required', 'integer', 'exists:users,id']]);
+        $invited = User::findOrFail($data['user_id']);
+
+        abort_if($invited->id === $me->id, 422);
+        abort_if($event->statusFor($invited) !== null, 422);
+
+        $invite = $event->invites()->firstOrCreate(
+            ['invited_id' => $invited->id],
+            ['inviter_id' => $me->id],
+        );
+
+        if ($invite->wasRecentlyCreated) {
+            $invited->notify(new \App\Notifications\SocialActivity(
+                message: __(':name داعيك لمناسبة :title 🎉', ['name' => $me->name, 'title' => $event->title]),
+                url: route('events.show', $event, false),
+                kind: 'event',
+                actorId: $me->id,
+            ));
+        }
+
+        return response()->json(['ok' => true, 'invited' => $invite->wasRecentlyCreated]);
+    }
+
     public function leave(Request $request, Event $event): JsonResponse
     {
         $event->attendees()->where('user_id', $request->user()->id)->delete();

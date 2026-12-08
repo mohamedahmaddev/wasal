@@ -27,6 +27,11 @@ class Event extends Model
         return $this->hasMany(EventAttendee::class);
     }
 
+    public function invites(): HasMany
+    {
+        return $this->hasMany(EventInvite::class);
+    }
+
     public function going(): HasMany
     {
         return $this->attendees()->where('status', 'going');
