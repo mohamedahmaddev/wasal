@@ -21,6 +21,8 @@ class EnglishCoverageTest extends TestCase
             'resources/views/partials/first-steps.blade.php',
             'resources/views/partials/stories.blade.php',
             'resources/views/partials/flash.blade.php',
+            'app/Services/FirstStepsService.php',
+            'app/Listeners/SendSocialNotification.php',
         ];
 
         $english = json_decode((string) file_get_contents(lang_path('en.json')), true);

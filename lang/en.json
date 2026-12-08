@@ -302,5 +302,13 @@
     "هاشتاجات": "Hashtags",
     "هيتمسح معاه التعليقات واللايكات.": "Its comments and likes go with it.",
     "و :n كمان": "and :n more",
-    "وصال على الموبايل": "Wasal on your phone"
+    "وصال على الموبايل": "Wasal on your phone",
+    ":count من ٣": ":count of 3",
+    ":name تفاعل :emoji مع البوست بتاعك": ":name reacted :emoji to your post",
+    ":name تفاعل :emoji مع تعليقك": ":name reacted :emoji to your comment",
+    ":name رد على تعليقك 💬": ":name replied to your comment 💬",
+    "اكتب نبذة عنك": "Write a short bio",
+    "انشر أول بوست": "Publish your first post",
+    "تابع ٣ ناس يعنولك": "Follow 3 people you like",
+    "حط صورة شخصية": "Add a profile photo"
 }
