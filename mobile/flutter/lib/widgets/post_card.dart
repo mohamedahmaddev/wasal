@@ -234,6 +234,8 @@ class _PostCardState extends State<PostCard> {
                     post.image!,
                     fit: BoxFit.cover,
                     width: double.infinity,
+                    // Screen readers get the words of the post for the picture.
+                    semanticLabel: post.body.trim().isEmpty ? null : post.body.trim(),
                     errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),

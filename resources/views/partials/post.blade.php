@@ -49,7 +49,10 @@
         <a href="{{ route('posts.show', $post->original()) }}" class="block"><p class="mb-3 leading-8" style="word-break:break-word">{!! $post->original()->linkedBody() !!}</p></a>
     @endif
     @if($post->original()->image)
-        <img src="{{ $post->original()->imageThumbUrl() }}" data-full="{{ $post->original()->imageUrl() }}" class="postimg mb-3" alt="" loading="lazy">
+        @php
+            $imageAlt = trim(\Illuminate\Support\Str::limit(strip_tags((string) $post->original()->body), 120));
+        @endphp
+        <img src="{{ $post->original()->imageThumbUrl() }}" data-full="{{ $post->original()->imageUrl() }}" class="postimg mb-3" alt="{{ $imageAlt !== '' ? $imageAlt : __('صورة من :name', ['name' => $post->original()->user->name]) }}" loading="lazy">
     @endif
 
     <div class="flex items-center gap-2 flex-wrap">
