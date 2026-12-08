@@ -58,4 +58,13 @@ class SearchTest extends TestCase
             ->assertOk()
             ->assertSee(__('مفيش نتائج لـ'));
     }
+    public function test_the_search_page_leaves_room_for_recent_searches(): void
+    {
+        $me = User::factory()->create();
+
+        $this->actingAs($me)->get('/search')->assertOk()
+            ->assertSee('id="recent-searches"', false)
+            ->assertSee('wasal_recent_searches', false);
+    }
+
 }

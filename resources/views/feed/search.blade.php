@@ -8,6 +8,13 @@
     </form>
 
     @if($q === '')
+        <div class="glass p-4 hidden" id="recent-searches">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="font-bold text-sm">{{ __('آخر بحث') }}</h3>
+                <button type="button" id="recent-clear" class="text-xs muted">{{ __('امسح') }}</button>
+            </div>
+            <div class="flex flex-wrap gap-2" id="recent-list"></div>
+        </div>
         <div class="glass p-8 text-center" style="color:var(--muted)">
             <div class="mb-4">{{ __('اكتب اسم أو كلمة للبحث') }}</div>
             <a href="{{ route('people') }}" class="btn"><x-icon name="users" :size="18"/>{{ __('أو شوف كل الناس على وصال') }}</a>
@@ -108,3 +115,47 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+// The searches he already ran, kept on this device so the box is not a blank slate.
+(function () {
+    var KEY = 'wasal_recent_searches';
+    var q = @json($q);
+    function read() {
+        try {
+            return JSON.parse(localStorage.getItem(KEY) || '[]').filter(function (x) { return typeof x === 'string' && x; }).slice(0, 8);
+        } catch (e) { return []; }
+    }
+    function write(list) {
+        try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+    }
+    if (q) {
+        var next = read().filter(function (x) { return x !== q; });
+        next.unshift(q);
+        write(next);
+    }
+    var box = document.getElementById('recent-searches');
+    var holder = document.getElementById('recent-list');
+    if (!box || !holder) return;
+    var items = read();
+    if (!items.length) return;
+    items.forEach(function (text) {
+        var chip = document.createElement('a');
+        chip.className = 'glass px-4 py-2 text-sm';
+        chip.href = @json(route('search')) + '?q=' + encodeURIComponent(text);
+        chip.textContent = text;
+        holder.appendChild(chip);
+    });
+    box.classList.remove('hidden');
+    var clear = document.getElementById('recent-clear');
+    if (clear) {
+        clear.addEventListener('click', function () {
+            write([]);
+            holder.innerHTML = '';
+            box.classList.add('hidden');
+        });
+    }
+})();
+</script>
+@endpush

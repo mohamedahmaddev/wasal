@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -31,6 +32,77 @@ class _SearchScreenState extends State<SearchScreen> {
   List<({String name, int count})> _hashtags = const [];
   List<({String slug, String name, int count, String? subtitle})> _groups = const [];
   List<({String slug, String name, int count, String? subtitle})> _pages = const [];
+  static const _recentKey = 'wasal_recent_searches';
+  List<String> _recent = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecent();
+  }
+
+  /// The searches he already ran, kept on this phone so the box is not blank.
+  Future<void> _loadRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _recent = prefs.getStringList(_recentKey) ?? const []);
+  }
+
+  Future<void> _remember(String q) async {
+    final term = q.trim();
+    if (term.length < 2) return;
+    final next = [term, ..._recent.where((x) => x != term)].take(8).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_recentKey, next);
+    if (!mounted) return;
+    setState(() => _recent = next);
+  }
+
+  Future<void> _clearRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_recentKey);
+    if (!mounted) return;
+    setState(() => _recent = const []);
+  }
+
+  Widget _recentBlock(T t) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: GlassCard(
+        radius: 20,
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(t('recentSearches'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                ),
+                TextButton(onPressed: _clearRecent, child: Text(t('clearLabel'))),
+              ],
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final term in _recent)
+                  ActionChip(
+                    label: Text(term),
+                    onPressed: () {
+                      _controller.text = term;
+                      _controller.selection = TextSelection.collapsed(offset: term.length);
+                      setState(() {});
+                      _run(term);
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -60,6 +132,7 @@ class _SearchScreenState extends State<SearchScreen> {
       _loading = true;
       _error = null;
     });
+    _remember(q);
     try {
       final res = await AppScope.of(context).api.search(q.trim());
       if (!mounted) return;
@@ -128,6 +201,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         EmptyState(icon: Icons.search_rounded, text: t('searchHint')),
+                        if (_recent.isNotEmpty) _recentBlock(t),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 40),
                           child: SizedBox(
