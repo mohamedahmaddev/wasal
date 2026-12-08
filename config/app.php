@@ -68,7 +68,9 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // The people on وصال are in Egypt: a time typed as 8pm has to mean 8pm
+    // there, and every "منذ ساعة" has to be counted in that same clock.
+    'timezone' => env('APP_TIMEZONE', 'Africa/Cairo'),
 
     /*
     |--------------------------------------------------------------------------
