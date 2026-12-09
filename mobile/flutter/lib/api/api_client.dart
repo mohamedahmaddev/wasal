@@ -522,9 +522,12 @@ class ApiClient {
   Future<PostPage> saved({int page = 1, String q = ''}) =>
       _get('/saved', query: {'page': '$page', if (q.trim().isNotEmpty) 'q': q.trim()}).then(_posts);
 
-  /// One hashtag's posts, paged like the feed.
-  Future<PostPage> hashtagPosts(String name, {int page = 1}) =>
-      _get('/hashtags/${Uri.encodeComponent(name)}', query: {'page': '$page'}).then(_posts);
+  /// One hashtag's posts, paged like the feed. `sort: 'top'` is the most liked.
+  Future<PostPage> hashtagPosts(String name, {int page = 1, String sort = 'latest'}) =>
+      _get('/hashtags/${Uri.encodeComponent(name)}', query: {
+        'page': '$page',
+        if (sort == 'top') 'sort': 'top',
+      }).then(_posts);
 
   /// The topics I follow, so the hashtag list can put them first.
   Future<List<({String name, int count})>> followedHashtags() async {

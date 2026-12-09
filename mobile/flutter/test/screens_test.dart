@@ -149,6 +149,17 @@ class _DemoApi extends ApiClient {
         pages: [(slug: 'p1', name: 'صفحة البحث', count: 5, subtitle: null)],
       );
 
+  String lastHashtagSort = 'latest';
+
+  @override
+  Future<PostPage> hashtagPosts(String name, {int page = 1, String sort = 'latest'}) {
+    lastHashtagSort = sort;
+    return Future.value(PostPage(posts: [Post(id: 11, body: 'بوست الهاشتاج', author: _ali)]));
+  }
+
+  @override
+  Future<({bool following, int followers})> hashtagTag(String name) async => (following: false, followers: 4);
+
   bool lastProfileMedia = false;
 
   @override
@@ -699,6 +710,47 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/27-search-tabs.png'));
+  });
+
+  testWidgets('a hashtag sorts by newest or by most liked', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.search_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'وصال');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('#وصال').first);
+    await tester.pumpAndSettle();
+    expect(api.lastHashtagSort, 'latest');
+
+    await tester.tap(find.byKey(const ValueKey('hashtag-sort-top')));
+    await tester.pumpAndSettle();
+    expect(api.lastHashtagSort, 'top');
+    expect(find.text('بوست الهاشتاج'), findsOneWidget);
+  });
+
+  testWidgets('hashtag sort snapshot', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.search_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'وصال');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('#وصال').first);
+    await tester.pumpAndSettle();
+
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/28-hashtag-sort.png'));
   });
 
   testWidgets('post thread snapshot', (tester) async {

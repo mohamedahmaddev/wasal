@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import 'feed_screen.dart';
 
@@ -21,6 +22,9 @@ class _HashtagScreenState extends State<HashtagScreen> {
   int _followers = 0;
   bool _busy = false;
   bool _started = false;
+
+  /// Newest first, or the ones people liked most.
+  String _sort = 'latest';
 
   @override
   void didChangeDependencies() {
@@ -98,13 +102,71 @@ class _HashtagScreenState extends State<HashtagScreen> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+            child: Row(
+              children: [
+                _SortTab(
+                  key: const ValueKey('hashtag-sort-latest'),
+                  label: t('latestPosts'),
+                  active: _sort == 'latest',
+                  onTap: () => setState(() => _sort = 'latest'),
+                ),
+                const SizedBox(width: 8),
+                _SortTab(
+                  key: const ValueKey('hashtag-sort-top'),
+                  label: t('topPosts'),
+                  active: _sort == 'top',
+                  onTap: () => setState(() => _sort = 'top'),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: PostListView(
-              load: (page) => state.api.hashtagPosts(widget.name, page: page),
+              key: ValueKey('hashtag-$_sort'),
+              load: (page) => state.api.hashtagPosts(widget.name, page: page, sort: _sort),
               emptyIcon: Icons.tag_rounded,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One of the two sort pills on a hashtag: newest, or most liked.
+class _SortTab extends StatelessWidget {
+  const _SortTab({super.key, required this.label, required this.active, required this.onTap});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(13),
+        onTap: active ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            gradient: active ? WasalGradients.brand : null,
+            color: active ? null : scheme.onSurface.withValues(alpha: 0.06),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: active ? Colors.white : scheme.onSurface.withValues(alpha: 0.72),
+            ),
+          ),
+        ),
       ),
     );
   }

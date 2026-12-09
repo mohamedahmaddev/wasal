@@ -16,6 +16,15 @@
         </form>
     </div>
 
+    @php $sort = $sort ?? 'latest'; @endphp
+    <div class="flex flex-wrap items-center gap-2" style="font-size:.82rem">
+        @foreach(['latest' => __('الأحدث'), 'top' => __('الأهم')] as $key => $label)
+            <a href="{{ route('hashtags.show', array_filter(['hashtag' => $hashtag, 'sort' => $key === 'top' ? 'top' : null])) }}"
+               class="px-2 py-1"
+               style="border-radius:999px;border:1px solid {{ $sort === $key ? 'var(--acc)' : 'var(--line)' }};color:{{ $sort === $key ? 'var(--acc)' : 'var(--muted)' }};background:var(--soft)">{{ $label }}</a>
+        @endforeach
+    </div>
+
     @forelse($posts as $post)
         @include('partials.post', ['post' => $post])
     @empty
