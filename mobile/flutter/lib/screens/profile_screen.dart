@@ -208,9 +208,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // A fresh list per tab: the media tab is a different question, not a
         // filter over the posts already on screen.
         key: ValueKey('profile-$_tab'),
-        load: (page) => state.api.profilePosts(profile.author.username, page: page, media: _tab == 'media'),
-        emptyIcon: _tab == 'media' ? Icons.photo_library_outlined : Icons.dynamic_feed_rounded,
-        emptyExtra: _tab == 'media' ? Text(t('noPictures')) : null,
+        // A fresh list per tab: the media tab is a different question, not a
+        // filter over the posts already on screen.
+        key: ValueKey('profile-$_tab'),
+        load: (page) => profile.canViewPosts
+            ? state.api.profilePosts(profile.author.username, page: page, media: _tab == 'media')
+            : Future.value(const PostPage(posts: [])),
+        emptyIcon: !profile.canViewPosts
+            ? Icons.lock_outline_rounded
+            : (_tab == 'media' ? Icons.photo_library_outlined : Icons.dynamic_feed_rounded),
+        emptyExtra: !profile.canViewPosts
+            ? Text(t('postsArePrivate'))
+            : (_tab == 'media' ? Text(t('noPictures')) : null),
         grid: _tab == 'media',
         header: _ProfileHeader(
           profile: profile,
