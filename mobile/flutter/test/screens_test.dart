@@ -12,6 +12,8 @@ import 'package:wasal_app/app_state.dart';
 import 'package:wasal_app/strings.dart';
 import 'package:wasal_app/main.dart';
 import 'package:wasal_app/models.dart';
+import 'package:wasal_app/screens/close_friends_screen.dart';
+import 'package:wasal_app/theme.dart';
 import 'package:wasal_app/upload_queue.dart';
 
 const _fontDir = '/usr/share/fonts/truetype/noto';
@@ -445,6 +447,9 @@ class _DemoApi extends ApiClient {
           FollowerRow(author: _ali, close: false, hidden: true),
         ],
       );
+
+  @override
+  Future<bool> toggleClose(String username) async => true;
 
   @override
   Future<({int messages, int notifications, int missedCalls})> counts() async => (messages: 2, notifications: 1, missedCalls: 3);
@@ -982,5 +987,30 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('feed_sort'), 'latest');
+  });
+
+  testWidgets('close friends snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+      MaterialPageRoute(builder: (_) => const CloseFriendsScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    // The two followers the demo account has, one of them already a close friend.
+    expect(find.text('سارة أحمد'), findsOneWidget);
+    expect(find.text('أحمد علي'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/30-close-friends.png'));
+
+    // One tap puts the other one in the list too.
+    await tester.tap(find.byKey(const ValueKey('close-toggle-ahmed_ali')));
+    await tester.pumpAndSettle();
+    expect(find.text('بقى في المقربين.'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNWidgets(2));
   });
 }

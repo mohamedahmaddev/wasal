@@ -11,6 +11,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'blocked_screen.dart';
+import 'close_friends_screen.dart';
 import 'follow_requests_screen.dart';
 import 'muted_words_screen.dart';
 import 'post_archive_screen.dart';
@@ -455,6 +456,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   title: t('followRequests'),
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const FollowRequestsScreen()),
+                                  ),
+                                ),
+                                _row(
+                                  icon: Icons.star_rounded,
+                                  title: t('closeFriends'),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const CloseFriendsScreen()),
                                   ),
                                 ),
                                 _row(
