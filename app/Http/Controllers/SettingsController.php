@@ -83,8 +83,28 @@ class SettingsController extends Controller
         $closeIds = $me->closeFriends()->pluck('users.id')->all();
         $hiddenIds = $me->storyHidden()->pluck('users.id')->all();
         $mutedWords = $me->mutedWords()->orderBy('word')->get();
+        $pendingCount = $me->followRequests()->count();
 
-        return view('settings.index', compact('blocked', 'followers', 'closeIds', 'hiddenIds', 'mutedWords'));
+        return view('settings.index', compact('blocked', 'followers', 'closeIds', 'hiddenIds', 'mutedWords', 'pendingCount'));
+    }
+
+    /** Turning the private-account flag on or off. */
+    public function updatePrivate(Request $request): RedirectResponse|JsonResponse
+    {
+        $data = $request->validate(['private' => ['required', 'boolean']]);
+        $me = $request->user();
+
+        $me->forceFill(['is_private' => (bool) $data['private']])->save();
+
+        $message = $me->is_private
+            ? __('حسابك بقى خاص، وأي حد جديد هيبعت طلب متابعة.')
+            : __('حسابك بقى عام، وأي حد يقدر يتابعك على طول.');
+
+        if ($request->wantsJson()) {
+            return response()->json(['on' => (bool) $me->is_private, 'message' => $message]);
+        }
+
+        return back()->with('status', $message);
     }
 
     /** Everything we hold about me, as a file I can keep. */

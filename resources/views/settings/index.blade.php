@@ -149,6 +149,29 @@
         <p class="muted text-sm {{ $blocked->count() ? 'hidden' : '' }}" id="blocked-empty">{{ __('مفيش حد محظور دلوقتي.') }}</p>
     </div>
 
+    @php($isPrivate = (bool) auth()->user()->is_private)
+    <div class="glass p-5" id="private-account">
+        <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="lock" :size="20"/>{{ __('حساب خاص') }}</h2>
+        <p class="muted text-xs mb-4">{{ __('لما حسابك يبقى خاص، أي حد عايز يتابعك بيبعت طلب وانت اللي تقبله. بوستاتك بتوصل للمتابعين اللي وافقت عليهم بس.') }}</p>
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="text-sm">
+                {{ $isPrivate ? __('دلوقتي حسابك خاص.') : __('دلوقتي حسابك عام.') }}
+                @if($pendingCount)
+                    <a href="{{ route('followRequests.index') }}" class="ab mr-2">{{ __('طلبات المتابعة') }} ({{ $pendingCount }})</a>
+                @else
+                    <a href="{{ route('followRequests.index') }}" class="muted text-xs">{{ __('طلبات المتابعة') }}</a>
+                @endif
+            </div>
+            <form method="POST" action="{{ route('settings.private') }}">
+                @csrf
+                <input type="hidden" name="private" value="{{ $isPrivate ? '0' : '1' }}">
+                <button type="submit" class="btn {{ $isPrivate ? 'btn-soft' : '' }}" style="padding:.45rem .8rem">
+                    <x-icon name="lock" :size="16"/>{{ $isPrivate ? __('خليه عام') : __('خليه خاص') }}
+                </button>
+            </form>
+        </div>
+    </div>
+
     @php($defaultLabel = auth()->user()->story_privacy === 'followers' ? __('المتابعين بس') : __('الكل'))
     <div class="glass p-5" id="story-privacy">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="shield" :size="20"/>{{ __('مين يشوف ستورياتك') }}</h2>

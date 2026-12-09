@@ -98,4 +98,48 @@ class PrivateAccountFollowTest extends TestCase
             ->assertOk()
             ->assertJson(['following' => false, 'requested' => true, 'state' => 'requested']);
     }
+
+    public function test_the_settings_switch_turns_the_account_private(): void
+    {
+        $me = User::factory()->create();
+
+        $this->actingAs($me)->post('/settings/private', ['private' => '1'])->assertRedirect();
+
+        $this->assertTrue($me->fresh()->is_private);
+
+        $this->actingAs($me)->post('/settings/private', ['private' => '0'])->assertRedirect();
+
+        $this->assertFalse($me->fresh()->is_private);
+    }
+
+    public function test_the_owner_answers_from_the_requests_page(): void
+    {
+        $asker = User::factory()->create(['name' => 'سالي']);
+        $owner = User::factory()->create(['is_private' => true]);
+        $interactions = app(InteractionService::class);
+        $interactions->toggleFollow($asker, $owner);
+
+        $this->actingAs($owner)->get('/follow-requests')->assertOk()->assertSee('سالي');
+
+        $this->actingAs($owner)->post('/follow-requests/'.$asker->id.'/accept')->assertRedirect();
+
+        $this->assertTrue($asker->fresh()->isFollowing($owner));
+        $this->assertSame(0, $owner->followRequests()->count());
+        $this->actingAs($owner)->get('/follow-requests')->assertOk()
+            ->assertSee(__('مفيش طلبات متابعة دلوقتي.'));
+    }
+
+    public function test_a_declined_request_disappears_from_the_page(): void
+    {
+        $asker = User::factory()->create(['name' => 'حسن']);
+        $owner = User::factory()->create(['is_private' => true]);
+        app(InteractionService::class)->toggleFollow($asker, $owner);
+
+        $this->actingAs($owner)->post('/follow-requests/'.$asker->id.'/reject')->assertRedirect();
+
+        $this->assertFalse($asker->fresh()->isFollowing($owner));
+        $this->assertSame(0, $owner->followRequests()->count());
+        $this->actingAs($owner)->get('/follow-requests')->assertOk()
+            ->assertSee(__('مفيش طلبات متابعة دلوقتي.'));
+    }
 }

@@ -45,11 +45,13 @@
                         <a href="{{ route('stories.archive') }}" class="ib" title="{{ __('أرشيف الستوريات') }}"><x-icon name="archive" :size="20"/></a>
                         <button type="button" class="ib" title="{{ __('كود البروفايل') }}" onclick="var p=document.getElementById('qr-panel');p.style.display=p.style.display==='none'?'':'none'"><x-icon name="link" :size="20"/></button>
                     @elseif(auth()->check())
+                        @php($following = auth()->user()->isFollowing($profileUser))
+                        @php($pending = ! $following && auth()->user()->sentFollowRequests()->where('users.id', $profileUser->id)->exists())
                         <form method="POST" data-follow action="{{ route('users.follow', $profileUser) }}">
                             @csrf
-                            <button class="btn {{ auth()->user()->isFollowing($profileUser) ? 'btn-soft' : '' }}">
-                                <x-icon name="{{ auth()->user()->isFollowing($profileUser) ? 'check' : 'plus' }}" :size="18"/>
-                                {{ auth()->user()->isFollowing($profileUser) ? __('إلغاء المتابعة') : __('متابعة') }}
+                            <button class="btn {{ $following || $pending ? 'btn-soft' : '' }}">
+                                <x-icon name="{{ $following ? 'check' : ($pending ? 'clock' : 'plus') }}" :size="18"/>
+                                {{ $following ? __('إلغاء المتابعة') : ($pending ? __('طلب مرسل') : __('متابعة')) }}
                             </button>
                         </form>
                         @if(auth()->user()->canMessage($profileUser))
@@ -76,7 +78,12 @@
                     @endif
                 </div>
             </div>
-            <h1 class="text-2xl font-bold mt-3 truncate">{{ $profileUser->name }}</h1>
+            <h1 class="text-2xl font-bold mt-3 truncate flex items-center justify-center gap-2">
+                {{ $profileUser->name }}
+                @if($profileUser->is_private)
+                    <span class="ab text-xs flex items-center gap-1" title="{{ __('حساب خاص') }}"><x-icon name="lock" :size="13"/>{{ __('حساب خاص') }}</span>
+                @endif
+            </h1>
             <div class="muted text-sm"><span dir="ltr">{{ '@'.$profileUser->username }}</span></div>
             @if($profileUser->bio)<p class="mt-3 muted leading-7">{{ $profileUser->bio }}</p>@endif
             @if(($mutual ?? 0) > 0)

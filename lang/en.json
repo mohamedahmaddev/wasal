@@ -908,5 +908,21 @@
     "الستوري": "Story",
     "تفاعل مع الستوري": "React to the story",
     "شيلنا التفاعل.": "Reaction removed.",
-    "تفاعلك وصل لصاحب الستوري ✨": "Your reaction reached the owner ✨"
+    "تفاعلك وصل لصاحب الستوري ✨": "Your reaction reached the owner ✨",
+    "طلب مرسل": "Request sent",
+    "حساب خاص": "Private account",
+    "لما حسابك يبقى خاص، أي حد عايز يتابعك بيبعت طلب وانت اللي تقبله. بوستاتك بتوصل للمتابعين اللي وافقت عليهم بس.": "When your account is private, anyone who wants to follow you sends a request you accept. Your posts reach only the followers you approved.",
+    "دلوقتي حسابك خاص.": "Your account is private now.",
+    "دلوقتي حسابك عام.": "Your account is public now.",
+    "خليه خاص": "Make it private",
+    "خليه عام": "Make it public",
+    "حسابك بقى خاص، وأي حد جديد هيبعت طلب متابعة.": "Your account is private now. New people will send a follow request.",
+    "حسابك بقى عام، وأي حد يقدر يتابعك على طول.": "Your account is public now. Anyone can follow you right away.",
+    "طلبات المتابعة": "Follow requests",
+    "ناس عايزة تتابعك، وانت اللي تقرر.": "People asking to follow you. You decide.",
+    "قبول": "Accept",
+    "رفض": "Decline",
+    "قبلت طلب :name.": "You accepted :name.",
+    "مفيش طلبات متابعة دلوقتي.": "No follow requests right now.",
+    "لما حد يطلب يتابعك وهيبان هنا.": "A request shows up here when someone asks."
 }
