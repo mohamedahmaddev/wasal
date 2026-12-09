@@ -43,9 +43,9 @@ class HashtagController extends Controller
     {
         $blockedIds = $request->user()->blockedUserIds();
 
-        $posts = $hashtag->posts()
+        $posts = app(\App\Services\MutedWords::class)->hideFrom($hashtag->posts()
             ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
-            ->whereNotIn('user_id', $blockedIds)
+            ->whereNotIn('user_id', $blockedIds), $request->user())
             ->latest()
             ->paginate(10);
 

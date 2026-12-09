@@ -24,8 +24,14 @@ class MutedWords
      * Takes out every post whose text carries one of the words. A repost has
      * no text of its own, so it is judged by the post it carries.
      */
-    public function hideFrom(Builder $query, User $user): Builder
+    public function hideFrom(Builder|\Illuminate\Database\Eloquent\Relations\Relation $query, User $user): Builder
     {
+        // A relation (a hashtag's posts, a page's wall) carries its own join, so
+        // the filter goes onto the builder underneath it.
+        if ($query instanceof \Illuminate\Database\Eloquent\Relations\Relation) {
+            $query = $query->getQuery();
+        }
+
         foreach ($this->for($user) as $word) {
             $query->whereRaw(
                 "LOWER(COALESCE(NULLIF(posts.body, ''), (SELECT p2.body FROM posts p2 WHERE p2.id = posts.repost_of_id), '')) NOT LIKE ?",

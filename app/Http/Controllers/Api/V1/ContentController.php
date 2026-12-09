@@ -710,9 +710,9 @@ class ContentController extends Controller
             ->get()
             ->map(fn (User $u) => self::user($u));
 
-        $posts = Post::query()
+        $posts = app(\App\Services\MutedWords::class)->hideFrom(Post::query()
             ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
-            ->whereNotIn('user_id', $blocked)
+            ->whereNotIn('user_id', $blocked), $me)
             ->with('user')
             ->latest()
             ->limit(20)
@@ -771,9 +771,9 @@ class ContentController extends Controller
         $me = $request->user();
         $tag = Hashtag::where('name', ltrim(mb_strtolower($name), '#'))->firstOrFail();
 
-        $posts = $tag->posts()
+        $posts = app(\App\Services\MutedWords::class)->hideFrom($tag->posts()
             ->with('user')
-            ->whereNotIn('user_id', $me->blockedUserIds())
+            ->whereNotIn('user_id', $me->blockedUserIds()), $me)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(15);
