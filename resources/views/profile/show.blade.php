@@ -168,7 +168,13 @@
            style="{{ $tab === 'media' ? 'color:var(--onacc)' : '' }}">{{ __('وسائط') }}</a>
     </div>
 
-    @if($tab === 'media')
+    @if(! $canSeePosts)
+        <div class="glass p-8 text-center">
+            <div class="w-14 h-14 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:var(--soft);color:var(--muted)"><x-icon name="lock" :size="26"/></div>
+            <div class="font-bold mb-1">{{ __('حساب خاص') }}</div>
+            <div class="text-sm muted">{{ __('البوستات دي للمتابعين اللي وافق عليهم بس.') }}</div>
+        </div>
+    @elseif($tab === 'media')
         @if($posts->isEmpty())
             <div class="glass p-8 text-center muted">{{ __('مفيش صور لسه.') }}</div>
         @else
