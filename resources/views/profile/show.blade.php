@@ -159,11 +159,34 @@
         </div>
     @endif
 
-    @forelse($posts as $post)
-        @include('partials.post', ['post' => $post])
-    @empty
-        <div class="glass p-8 text-center muted">{{ __('مفيش بوستات لسه.') }}</div>
-    @endforelse
+    <div class="flex gap-2">
+        <a href="{{ route('profile.show', ['user' => $profileUser]) }}"
+           class="glass px-4 py-2 text-sm {{ $tab === 'posts' ? 'grad' : '' }}"
+           style="{{ $tab === 'posts' ? 'color:var(--onacc)' : '' }}">{{ __('بوستات') }}</a>
+        <a href="{{ route('profile.show', ['user' => $profileUser, 'tab' => 'media']) }}"
+           class="glass px-4 py-2 text-sm {{ $tab === 'media' ? 'grad' : '' }}"
+           style="{{ $tab === 'media' ? 'color:var(--onacc)' : '' }}">{{ __('وسائط') }}</a>
+    </div>
+
+    @if($tab === 'media')
+        @if($posts->isEmpty())
+            <div class="glass p-8 text-center muted">{{ __('مفيش صور لسه.') }}</div>
+        @else
+            <div class="grid grid-cols-3 gap-1" data-media-grid>
+                @foreach($posts as $post)
+                    <a href="{{ route('posts.show', $post) }}" class="block" style="aspect-ratio:1">
+                        <img src="{{ $post->imageThumbUrl() }}" class="w-full h-full object-cover" style="border-radius:12px" alt="">
+                    </a>
+                @endforeach
+            </div>
+        @endif
+    @else
+        @forelse($posts as $post)
+            @include('partials.post', ['post' => $post])
+        @empty
+            <div class="glass p-8 text-center muted">{{ __('مفيش بوستات لسه.') }}</div>
+        @endforelse
+    @endif
 
     {{ $posts->links() }}
 </div>

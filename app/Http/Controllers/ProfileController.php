@@ -24,8 +24,14 @@ class ProfileController extends Controller
             return view('profile.blocked', ['profileUser' => $user, 'iBlocked' => $me->hasBlocked($user)]);
         }
 
+        // Two views of the same person: what they wrote, and the pictures they
+        // posted.
+        $tab = (string) $request->query('tab', 'posts');
+        $tab = in_array($tab, ['posts', 'media'], true) ? $tab : 'posts';
+
         $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
-            ->orderByRaw('pinned_at is null')->orderByDesc('pinned_at')->latest()->paginate(10);
+            ->when($tab === 'media', fn ($q) => $q->whereNotNull('image'))
+            ->orderByRaw('pinned_at is null')->orderByDesc('pinned_at')->latest()->paginate($tab === 'media' ? 18 : 10);
 
         // Someone opened my profile: I get to see that they came by.
         if ($me && $me->id !== $user->id) {
@@ -42,6 +48,7 @@ class ProfileController extends Controller
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),
             'hasStories' => $hasStories,
             'posts' => $posts,
+            'tab' => $tab,
             'highlights' => $user->highlights()->with('stories')->get(),
             'mutual' => $me ? $user->mutualFollowersCount($me) : 0,
             'visitorCount' => $me && $me->id === $user->id ? ProfileView::countFor($user) : 0,
