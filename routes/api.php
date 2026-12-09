@@ -100,6 +100,9 @@ Route::prefix('v1')->group(function () {
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);
+        Route::get('follow-requests', [ContentController::class, 'followRequests']);
+        Route::post('follow-requests/{user:username}/accept', [ContentController::class, 'acceptFollowRequest'])->middleware('throttle:60,1');
+        Route::post('follow-requests/{user:username}/reject', [ContentController::class, 'rejectFollowRequest'])->middleware('throttle:60,1');
         Route::get('users/{user:username}/followers', [ContentController::class, 'followers']);
         Route::get('users/{user:username}/following', [ContentController::class, 'following']);
 

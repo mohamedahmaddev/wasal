@@ -568,7 +568,10 @@ class ContentController extends Controller
             'followers' => $user->followers()->count(),
             'following' => $user->following()->count(),
             'is_me' => $me->id === $user->id,
+            'is_private' => (bool) $user->is_private,
             'followed_by_me' => $me->id !== $user->id && $me->following()->where('users.id', $user->id)->exists(),
+            'requested_by_me' => $me->id !== $user->id && $me->sentFollowRequests()->where('users.id', $user->id)->exists(),
+            'can_view_posts' => $me->id === $user->id || ! $user->is_private || $me->following()->where('users.id', $user->id)->exists(),
             'mutual' => $user->mutualFollowersCount($me),
         ]]);
     }
@@ -597,6 +600,42 @@ class ContentController extends Controller
             'following' => $state === 'following',
             'requested' => $state === 'requested',
             'state' => $state,
+        ]);
+    }
+
+    /** The asks sitting on a private account, waiting for the owner. */
+    public function followRequests(Request $request): JsonResponse
+    {
+        $me = $request->user();
+
+        return response()->json([
+            'users' => $me->followRequests()->orderByDesc('follow_requests.created_at')->get()
+                ->map(fn (User $u) => self::user($u))->values(),
+            'total' => $me->followRequests()->count(),
+        ]);
+    }
+
+    public function acceptFollowRequest(Request $request, User $user, InteractionService $interactions): JsonResponse
+    {
+        abort_if($request->user()->id === $user->id, 422);
+
+        $accepted = $interactions->acceptFollowRequest($request->user(), $user);
+
+        return response()->json([
+            'accepted' => $accepted,
+            'total' => $request->user()->followRequests()->count(),
+        ]);
+    }
+
+    public function rejectFollowRequest(Request $request, User $user, InteractionService $interactions): JsonResponse
+    {
+        abort_if($request->user()->id === $user->id, 422);
+
+        $rejected = $interactions->rejectFollowRequest($request->user(), $user);
+
+        return response()->json([
+            'rejected' => $rejected,
+            'total' => $request->user()->followRequests()->count(),
         ]);
     }
 

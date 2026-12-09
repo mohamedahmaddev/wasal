@@ -54,6 +54,7 @@ class SettingsController extends Controller
 
         return response()->json(['data' => [
             'story_privacy' => $me->story_privacy ?: 'everyone',
+            'is_private' => (bool) $me->is_private,
             'message_privacy' => $me->message_privacy ?: 'everyone',
             'presence_privacy' => $me->presence_privacy ?: 'everyone',
             'blocked' => $blocked,
@@ -67,6 +68,7 @@ class SettingsController extends Controller
 
         $data = $request->validate([
             'story_privacy' => ['sometimes', Rule::in(['everyone', 'followers'])],
+            'is_private' => ['sometimes', 'boolean'],
             'message_privacy' => ['sometimes', Rule::in(['everyone', 'followers', 'off'])],
             'presence_privacy' => ['sometimes', Rule::in(['everyone', 'followers', 'nobody'])],
         ]);
@@ -77,6 +79,7 @@ class SettingsController extends Controller
             'story_privacy' => $me->story_privacy,
             'message_privacy' => $me->message_privacy,
             'presence_privacy' => $me->presence_privacy,
+            'is_private' => (bool) $me->is_private,
         ]]);
     }
 
