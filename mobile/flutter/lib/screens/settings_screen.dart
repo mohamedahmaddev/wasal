@@ -514,6 +514,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   value: !_mutedNotifs.contains('follows'),
                                   onChanged: (on) => _setNotif('follows', on),
                                 ),
+                                _toggleRow(
+                                  icon: Icons.tag_rounded,
+                                  title: t('notifyTopics'),
+                                  value: !_mutedNotifs.contains('topics'),
+                                  onChanged: (on) => _setNotif('topics', on),
+                                ),
                               ],
                             ),
                             _section(

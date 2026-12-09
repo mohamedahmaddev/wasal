@@ -679,7 +679,7 @@
     "الموقع": "Location",
     "النوع": "Type",
     "امسح الصفحة": "Delete the page",
-    "بتتابعها": "You follow",
+    "بتتابعها": "Topics you follow",
     "بعدين، ودّيني للفيد": "Later, take me to the feed",
     "بيجيب الجديد...": "Fetching the new ones...",
     "تطبيق وصال للأندرويد": "The Wasal Android app",
@@ -900,5 +900,6 @@
     "متابعة الهاشتاج": "Follow this hashtag",
     "بتتابع": "Following",
     "تابع": "Follow",
-    "بتتابعها": "Topics you follow"
+    "توبيكات": "Topics",
+    "التوبيكات اللي بتتابعها": "Topics you follow"
 }

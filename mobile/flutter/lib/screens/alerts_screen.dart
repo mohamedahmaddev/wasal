@@ -295,6 +295,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
       ('reaction', 'notifReactions'),
       ('follow', 'notifFollows'),
       ('event', 'notifEvents'),
+      ('topic', 'notifTopics'),
     ];
 
     Widget chip({
