@@ -48,16 +48,25 @@ class HashtagController extends Controller
     {
         $blockedIds = $request->user()->blockedUserIds();
 
-        $posts = app(\App\Services\MutedWords::class)->hideFrom($hashtag->posts()
+        // Newest first, or the ones people liked most: the same two tabs the
+        // hashtag has in the app.
+        $sort = $request->query('sort') === 'top' ? 'top' : 'latest';
+
+        $query = app(\App\Services\MutedWords::class)->hideFrom($hashtag->posts()
             ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
             ->whereNotIn('user_id', $blockedIds)
-            ->visibleTo($request->user()), $request->user())
-            ->latest()
-            ->paginate(10);
+            ->visibleTo($request->user()), $request->user());
+
+        $posts = ($sort === 'top'
+                ? $query->withCount('likes')->orderByDesc('likes_count')->orderByDesc('id')
+                : $query->latest())
+            ->paginate(10)
+            ->withQueryString();
 
         return view('hashtags.show', [
             'hashtag' => $hashtag,
             'posts' => $posts,
+            'sort' => $sort,
             'following' => $hashtag->isFollowedBy($request->user()),
             'followers' => $hashtag->followers()->count(),
         ]);

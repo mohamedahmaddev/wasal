@@ -789,12 +789,16 @@ class ContentController extends Controller
         $me = $request->user();
         $tag = Hashtag::where('name', ltrim(mb_strtolower($name), '#'))->firstOrFail();
 
-        $posts = app(\App\Services\MutedWords::class)->hideFrom($tag->posts()
+        $sort = $request->query('sort') === 'top' ? 'top' : 'latest';
+
+        $query = app(\App\Services\MutedWords::class)->hideFrom($tag->posts()
             ->with('user')
             ->whereNotIn('user_id', $me->blockedUserIds())
-            ->visibleTo($me), $me)
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->visibleTo($me), $me);
+
+        $posts = ($sort === 'top'
+                ? $query->withCount('likes')->orderByDesc('likes_count')->orderByDesc('id')
+                : $query->orderByDesc('created_at')->orderByDesc('id'))
             ->paginate(15);
 
         $page = $this->page($posts, $request)->getData(true);
