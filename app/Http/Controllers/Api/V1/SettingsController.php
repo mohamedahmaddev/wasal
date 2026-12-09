@@ -54,12 +54,16 @@ class SettingsController extends Controller
         $blocked = $me->blockedUsers()->orderBy('name')->get()
             ->map(fn (User $user) => (new UserResource($user))->resolve())->values();
 
+        $muted = $me->mutedUsers()->orderBy('name')->get()
+            ->map(fn (User $user) => (new UserResource($user))->resolve())->values();
+
         return response()->json(['data' => [
             'story_privacy' => $me->story_privacy ?: 'everyone',
             'is_private' => (bool) $me->is_private,
             'message_privacy' => $me->message_privacy ?: 'everyone',
             'presence_privacy' => $me->presence_privacy ?: 'everyone',
             'blocked' => $blocked,
+            'muted' => $muted,
             'followers' => $followers,
         ]]);
     }

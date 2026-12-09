@@ -12,6 +12,7 @@ import 'package:wasal_app/app_state.dart';
 import 'package:wasal_app/strings.dart';
 import 'package:wasal_app/main.dart';
 import 'package:wasal_app/models.dart';
+import 'package:wasal_app/screens/settings_screen.dart';
 import 'package:wasal_app/upload_queue.dart';
 
 const _fontDir = '/usr/share/fonts/truetype/noto';
@@ -440,11 +441,15 @@ class _DemoApi extends ApiClient {
         messagePrivacy: 'followers',
         presencePrivacy: 'everyone',
         blocked: [_ali],
+        muted: [_ali],
         followers: [
           FollowerRow(author: _sara, close: true, hidden: false),
-          FollowerRow(author: _ali, close: false, hidden: true),
+          FollowerRow(author: _ali, close: false, hidden: true, muted: true),
         ],
       );
+
+  @override
+  Future<bool> toggleMute(String username) async => false;
 
   @override
   Future<({int messages, int notifications, int missedCalls})> counts() async => (messages: 2, notifications: 1, missedCalls: 3);
@@ -982,5 +987,33 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('feed_sort'), 'latest');
+  });
+
+  testWidgets('the muted list lets one back in', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    // The muted section sits under the blocked one; scroll it into view.
+    await tester.dragUntilVisible(
+      find.text('الحسابات المكتومة'),
+      find.byType(Scrollable).first,
+      const Offset(0, -240),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('أحمد علي'), findsWidgets);
+
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/31-muted-accounts.png'));
+
+    // One tap on «إلغاء الكتم» puts his posts back in the feed.
+    await tester.tap(find.text('إلغاء الكتم').last);
+    await tester.pumpAndSettle();
+    expect(find.text('رجّعته تاني.'), findsOneWidget);
   });
 }

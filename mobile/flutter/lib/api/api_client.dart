@@ -609,6 +609,15 @@ class ApiClient {
     return body['ok'] == true;
   }
 
+  /// The people I muted: their posts stay out of my feed and search, their
+  /// profile still opens and they are never told.
+  Future<List<Author>> mutedUsers() async {
+    final body = Map<String, dynamic>.from(await _get('/me/muted') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   /// The people I blocked, so I can let one back in.
   Future<List<Author>> blockedUsers() async {
     final body = Map<String, dynamic>.from(await _get('/me/blocked') as Map);
@@ -1174,6 +1183,9 @@ class ApiClient {
 
   Future<bool> toggleHidden(String username) async =>
       Map<String, dynamic>.from(await _post('/settings/hidden/$username') as Map)['on'] == true;
+
+  Future<bool> toggleMute(String username) async =>
+      Map<String, dynamic>.from(await _post('/settings/mute/$username') as Map)['muted'] == true;
 
   Future<bool> toggleBlock(String username) async =>
       Map<String, dynamic>.from(await _post('/users/$username/block') as Map)['blocked'] == true;

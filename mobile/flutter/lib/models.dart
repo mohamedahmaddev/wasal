@@ -649,16 +649,18 @@ class StoryGroup {
 
 /// A follower on the settings page, with the two lists they can be on.
 class FollowerRow {
-  FollowerRow({required this.author, this.close = false, this.hidden = false});
+  FollowerRow({required this.author, this.close = false, this.hidden = false, this.muted = false});
 
   final Author author;
   bool close;
   bool hidden;
+  bool muted;
 
   factory FollowerRow.fromJson(Map<String, dynamic> j) => FollowerRow(
     author: Author.fromJson(j),
     close: j['close'] == true,
     hidden: j['hidden'] == true,
+    muted: j['muted'] == true,
   );
 }
 
@@ -669,14 +671,17 @@ class SettingsData {
     this.messagePrivacy = 'everyone',
     this.presencePrivacy = 'everyone',
     List<Author>? blocked,
+    List<Author>? muted,
     List<FollowerRow>? followers,
   }) : blocked = blocked ?? [],
+       muted = muted ?? [],
        followers = followers ?? [];
 
   String storyPrivacy;
   String messagePrivacy;
   String presencePrivacy;
   List<Author> blocked;
+  List<Author> muted;
   List<FollowerRow> followers;
 
   factory SettingsData.fromJson(Map<String, dynamic> j) => SettingsData(
@@ -684,6 +689,9 @@ class SettingsData {
     messagePrivacy: _str(j['message_privacy']) ?? 'everyone',
     presencePrivacy: _str(j['presence_privacy']) ?? 'everyone',
     blocked: ((j['blocked'] as List?) ?? const [])
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+    muted: ((j['muted'] as List?) ?? const [])
         .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
     followers: ((j['followers'] as List?) ?? const [])

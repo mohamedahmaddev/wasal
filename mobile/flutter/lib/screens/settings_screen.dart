@@ -162,6 +162,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// Muting keeps someone's posts out of my feed and search; they are not told
+  /// and their profile still opens, so it is not the same as a block.
+  Future<void> _toggleMute(FollowerRow row) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = 'mute:${row.author.id}');
+    try {
+      final on = await state.api.toggleMute(row.author.username);
+      if (!mounted) return;
+      setState(() {
+        row.muted = on;
+        final muted = _data?.muted;
+        if (muted != null) {
+          muted.removeWhere((a) => a.id == row.author.id);
+          if (on) muted.add(row.author);
+        }
+      });
+      messenger.showSnackBar(SnackBar(content: Text(t(on ? 'mutedDone' : 'unmutedDone'))));
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
   Future<void> _toggleHidden(FollowerRow row) async {
     final state = AppScope.of(context);
     setState(() => _busy = 'hidden:${row.author.id}');
@@ -596,6 +623,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             _followersSection(t),
                             _blockedSection(t),
+                            _mutedSection(t),
                             _section(
                               t('permissions'),
                               Icons.verified_user_outlined,
@@ -700,6 +728,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         on: row.hidden,
                         busy: _busy == 'hidden:${row.author.id}',
                         onTap: () => _toggleHidden(row),
+                      ),
+                      const SizedBox(width: 6),
+                      _miniChip(
+                        label: t('muteUser'),
+                        icon: Icons.notifications_off_rounded,
+                        on: row.muted,
+                        busy: _busy == 'mute:${row.author.id}',
+                        onTap: () => _toggleMute(row),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+    );
+  }
+
+  Widget _mutedSection(T t) {
+    final muted = _data?.muted ?? const <Author>[];
+    return _section(
+      t('mutedAccounts'),
+      Icons.notifications_off_rounded,
+      muted.isEmpty
+          ? [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+                child: Text(t('noMuted'), style: Theme.of(context).textTheme.bodySmall),
+              ),
+            ]
+          : [
+              for (final person in muted)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Avatar(author: person, size: 38, ring: false),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(person.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                            Text(ltr('@${person.username}'),
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                      _miniChip(
+                        label: t('unmuteUser'),
+                        icon: Icons.notifications_active_rounded,
+                        on: true,
+                        busy: _busy == 'mute:${person.id}',
+                        onTap: () => _toggleMute(FollowerRow(author: person, muted: true)),
                       ),
                     ],
                   ),
