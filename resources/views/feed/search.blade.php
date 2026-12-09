@@ -7,6 +7,16 @@
         <button class="ib grad" style="color:var(--onacc)" title="{{ __('بحث') }}"><x-icon name="search" :size="18"/></button>
     </form>
 
+    @if($q !== '')
+        <div class="flex flex-wrap gap-2 pb-1">
+            @foreach(['all' => __('الكل'), 'people' => __('ناس'), 'posts' => __('بوستات'), 'hashtags' => __('هاشتاجات'), 'groups' => __('جروبات'), 'pages' => __('صفحات')] as $key => $label)
+                <a href="{{ route('search', $key === 'all' ? ['q' => $q] : ['q' => $q, 'type' => $key]) }}"
+                   class="glass px-4 py-2 text-sm whitespace-nowrap {{ ($type ?? 'all') === $key ? 'grad' : '' }}"
+                   style="{{ ($type ?? 'all') === $key ? 'color:var(--onacc)' : '' }}">{{ $label }}</a>
+            @endforeach
+        </div>
+    @endif
+
     @if($q === '')
         <div class="glass p-4 hidden" id="recent-searches">
             <div class="flex items-center justify-between mb-2">
@@ -21,7 +31,7 @@
         </div>
     @else
         @if($hashtags->isNotEmpty())
-            <section class="space-y-2">
+            <section data-section="hashtags" class="space-y-2">
                 <h3 class="font-bold px-1"># {{ __('هاشتاجات') }}</h3>
                 <div class="flex flex-wrap gap-2">
                     @foreach($hashtags as $hashtag)
@@ -35,7 +45,7 @@
         @endif
 
         @if($groups->isNotEmpty())
-            <section class="space-y-2">
+            <section data-section="groups" class="space-y-2">
                 <h3 class="font-bold px-1">{{ __('جروبات') }}</h3>
                 @foreach($groups as $group)
                     <a href="{{ route('groups.show', $group) }}" class="glass p-4 flex items-center justify-between gap-3">
@@ -55,7 +65,7 @@
         @endif
 
         @if($pages->isNotEmpty())
-            <section class="space-y-2">
+            <section data-section="pages" class="space-y-2">
                 <h3 class="font-bold px-1">{{ __('صفحات') }}</h3>
                 @foreach($pages as $page)
                     <a href="{{ route('pages.show', $page) }}" class="glass p-4 flex items-center justify-between gap-3">
@@ -73,7 +83,7 @@
         @endif
 
         @if($users->isNotEmpty())
-            <section class="space-y-2">
+            <section data-section="people" class="space-y-2">
                 <h3 class="font-bold px-1">{{ __('ناس') }}</h3>
                 @foreach($users as $user)
                     <div class="glass p-4 flex items-center justify-between gap-3">
@@ -101,7 +111,7 @@
         @endif
 
         @if($posts->isNotEmpty())
-            <section class="space-y-3">
+            <section data-section="posts" class="space-y-3">
                 <h3 class="font-bold px-1">{{ __('بوستات') }}</h3>
                 @foreach($posts as $post)
                     @include('partials.post', ['post' => $post])

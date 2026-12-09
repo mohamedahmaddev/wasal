@@ -18,6 +18,11 @@ class SearchController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
 
+        // The page used to drop five kinds of result on you at once. The tabs
+        // ask for one at a time; an unknown tab falls back to all of them.
+        $type = (string) $request->query('type', 'all');
+        $type = in_array($type, ['all', 'people', 'posts', 'hashtags', 'groups', 'pages'], true) ? $type : 'all';
+
         $blockedIds = $request->user()->blockedUserIds();
 
         $users = collect();
@@ -70,6 +75,25 @@ class SearchController extends Controller
                 ->orderByDesc('followers_count')
                 ->limit(10)
                 ->get();
+
+            // One tab shows one kind of result, so the others go away.
+            if ($type !== 'all') {
+                if ($type !== 'people') {
+                    $users = collect();
+                }
+                if ($type !== 'posts') {
+                    $posts = collect();
+                }
+                if ($type !== 'hashtags') {
+                    $hashtags = collect();
+                }
+                if ($type !== 'groups') {
+                    $groups = collect();
+                }
+                if ($type !== 'pages') {
+                    $pages = collect();
+                }
+            }
         }
 
         return view('feed.search', [
@@ -79,6 +103,7 @@ class SearchController extends Controller
             'groups' => $groups,
             'pages' => $pages,
             'q' => $q,
+            'type' => $type,
         ]);
     }
 
