@@ -52,7 +52,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   Future<void> _followBack(Author u) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final ok = await AppScope.of(context).api.follow(u.username);
+      final ok = await AppScope.of(context).api.follow(u.username) == 'following';
       if (!mounted || !ok) return;
       setState(() => _followedBack.add(u.username));
     } catch (e) {

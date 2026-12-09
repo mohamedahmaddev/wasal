@@ -25,9 +25,9 @@ class _FakeApi extends ApiClient {
   }
 
   @override
-  Future<bool> follow(String username) async {
+  Future<String> follow(String username) async {
     followed.add(username);
-    return true;
+    return 'following';
   }
 
   @override

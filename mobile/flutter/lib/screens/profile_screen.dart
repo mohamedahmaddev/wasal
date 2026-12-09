@@ -82,10 +82,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (profile == null || profile.isMe) return;
     final api = AppScope.of(context).api;
     try {
-      final following = await api.follow(profile.author.username);
+      final state = await api.follow(profile.author.username);
       if (!mounted) return;
       setState(() {
-        profile.followedByMe = following;
+        profile.followedByMe = state == 'following';
+        profile.requestedByMe = state == 'requested';
       });
       await _load();
     } catch (e) {
@@ -371,7 +372,19 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Text(profile.author.name, style: Theme.of(context).textTheme.titleLarge),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(child: Text(profile.author.name, style: Theme.of(context).textTheme.titleLarge)),
+                          if (profile.isPrivate) ...[
+                            const SizedBox(width: 6),
+                            Tooltip(
+                              message: t('privateAccount'),
+                              child: Icon(Icons.lock_outline_rounded, size: 16, color: scheme.onSurface.withValues(alpha: 0.55)),
+                            ),
+                          ],
+                        ],
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         ltr('@${profile.author.username}'),
@@ -530,11 +543,17 @@ class _ProfileHeader extends StatelessWidget {
                                     icon: const Icon(Icons.check_rounded, size: 18),
                                     label: Text(t('following')),
                                   )
-                                : FilledButton.icon(
-                                    onPressed: onToggleFollow,
-                                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                                    label: Text(t('follow')),
-                                  ),
+                                : profile.requestedByMe
+                                    ? OutlinedButton.icon(
+                                        onPressed: onToggleFollow,
+                                        icon: const Icon(Icons.schedule_rounded, size: 18),
+                                        label: Text(t('requestSent')),
+                                      )
+                                    : FilledButton.icon(
+                                        onPressed: onToggleFollow,
+                                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                                        label: Text(t('follow')),
+                                      ),
                           ),
                         ),
                       const SizedBox(height: 6),
