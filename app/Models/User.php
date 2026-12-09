@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'cover', 'story_privacy', 'message_privacy', 'presence_privacy'])]
+#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'cover', 'story_privacy', 'message_privacy', 'presence_privacy', 'is_private'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -26,6 +26,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'is_private' => 'boolean',
             'last_seen_at' => 'datetime',
             'onboarded_at' => 'datetime',
             'first_steps_hidden_at' => 'datetime',
@@ -65,6 +66,18 @@ class User extends Authenticatable
     public function following(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'follows', 'follower_id', 'followed_id')->withTimestamps();
+    }
+
+    /** People waiting for me to accept their follow request. */
+    public function followRequests(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follow_requests', 'target_id', 'requester_id')->withTimestamps();
+    }
+
+    /** The private accounts I asked to follow. */
+    public function sentFollowRequests(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'follow_requests', 'requester_id', 'target_id')->withTimestamps();
     }
 
     /** Users who follow this user. */
