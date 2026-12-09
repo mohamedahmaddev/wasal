@@ -134,6 +134,21 @@ class _DemoApi extends ApiClient {
   @override
   Future<PostPage> explore({int page = 1}) => feed(page: page);
 
+  @override
+  Future<({
+    List<Author> users,
+    List<Post> posts,
+    List<({String name, int count})> hashtags,
+    List<({String slug, String name, int count, String? subtitle})> groups,
+    List<({String slug, String name, int count, String? subtitle})> pages,
+  })> search(String q) async => (
+        users: [_ali],
+        posts: [Post(id: 9, body: 'بوست في البحث', author: _ali)],
+        hashtags: [(name: 'وصال', count: 3)],
+        groups: [(slug: 'g1', name: 'جروب البحث', count: 2, subtitle: null)],
+        pages: [(slug: 'p1', name: 'صفحة البحث', count: 5, subtitle: null)],
+      );
+
   bool lastProfileMedia = false;
 
   @override
@@ -646,6 +661,44 @@ void main() {
     );
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/26-profile-media.png'));
+  });
+
+  testWidgets('the search tabs narrow the results to one kind', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.search_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'وصال');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+
+    expect(find.text('بوست في البحث'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('search-tab-people')));
+    await tester.pumpAndSettle();
+    expect(find.text('بوست في البحث'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('search-tab-posts')));
+    await tester.pumpAndSettle();
+    expect(find.text('بوست في البحث'), findsOneWidget);
+  });
+
+  testWidgets('search tabs snapshot', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.search_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'وصال');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/27-search-tabs.png'));
   });
 
   testWidgets('post thread snapshot', (tester) async {

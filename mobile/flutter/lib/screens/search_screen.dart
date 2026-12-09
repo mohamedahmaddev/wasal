@@ -32,6 +32,10 @@ class _SearchScreenState extends State<SearchScreen> {
   List<({String name, int count})> _hashtags = const [];
   List<({String slug, String name, int count, String? subtitle})> _groups = const [];
   List<({String slug, String name, int count, String? subtitle})> _pages = const [];
+  /// Which kind of result is on screen. The box searches everything at once,
+  /// the tabs decide what is shown: the same chips as the website.
+  String _tab = 'all';
+
   static const _recentKey = 'wasal_recent_searches';
   List<String> _recent = const [];
 
@@ -153,6 +157,34 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
+  /// The chips under the box. «الكل» keeps everything, the rest narrow it.
+  Widget _tabRow(T t) {
+    const tabs = [
+      ('all', 'all'),
+      ('people', 'people'),
+      ('posts', 'postsPlural'),
+      ('hashtags', 'hashtags'),
+      ('groups', 'groups'),
+      ('pages', 'pages'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (value, label) in tabs)
+            _SearchTab(
+              key: ValueKey('search-tab-$value'),
+              label: t(label),
+              active: _tab == value,
+              onTap: () => setState(() => _tab = value),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
@@ -191,6 +223,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
           ),
+          if (!_loading && _error == null && !empty) _tabRow(t),
           Expanded(
             child: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -220,7 +253,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   : ListView(
                       padding: const EdgeInsets.only(bottom: 24),
                       children: [
-                        if (_hashtags.isNotEmpty)
+                        if (_hashtags.isNotEmpty && (_tab == 'all' || _tab == 'hashtags'))
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                             child: Wrap(
@@ -236,8 +269,9 @@ class _SearchScreenState extends State<SearchScreen> {
                                   .toList(),
                             ),
                           ),
-                        if (_users.isNotEmpty) SectionTitle(t('people')),
-                        ..._users.map(
+                        if (_users.isNotEmpty && (_tab == 'all' || _tab == 'people')) SectionTitle(t('people')),
+                        if (_tab == 'all' || _tab == 'people')
+                          ..._users.map(
                           (u) => ListTile(
                             leading: Avatar(author: u, size: 40),
                             title: Text(u.name, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -248,8 +282,9 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                           ),
                         ),
-                        if (_groups.isNotEmpty) SectionTitle(t('groups')),
-                        ..._groups.map(
+                        if (_groups.isNotEmpty && (_tab == 'all' || _tab == 'groups')) SectionTitle(t('groups')),
+                        if (_tab == 'all' || _tab == 'groups')
+                          ..._groups.map(
                           (g) => ListTile(
                             leading: const Icon(Icons.groups_rounded),
                             title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -260,8 +295,9 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                           ),
                         ),
-                        if (_pages.isNotEmpty) SectionTitle(t('pages')),
-                        ..._pages.map(
+                        if (_pages.isNotEmpty && (_tab == 'all' || _tab == 'pages')) SectionTitle(t('pages')),
+                        if (_tab == 'all' || _tab == 'pages')
+                          ..._pages.map(
                           (p) => ListTile(
                             leading: const Icon(Icons.flag_rounded),
                             title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -272,12 +308,50 @@ class _SearchScreenState extends State<SearchScreen> {
                             ),
                           ),
                         ),
-                        if (_posts.isNotEmpty) SectionTitle(t('posts')),
-                        ..._posts.map((p) => PostCard(post: p)),
+                        if (_posts.isNotEmpty && (_tab == 'all' || _tab == 'posts')) SectionTitle(t('posts')),
+                        if (_tab == 'all' || _tab == 'posts')
+                          ..._posts.map((p) => PostCard(post: p)),
                       ],
                     ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One chip in the search's tab row.
+class _SearchTab extends StatelessWidget {
+  const _SearchTab({super.key, required this.label, required this.active, required this.onTap});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(13),
+        onTap: active ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            gradient: active ? WasalGradients.brand : null,
+            color: active ? null : scheme.onSurface.withValues(alpha: 0.06),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: active ? Colors.white : scheme.onSurface.withValues(alpha: 0.72),
+            ),
+          ),
+        ),
       ),
     );
   }
