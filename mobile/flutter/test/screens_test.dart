@@ -609,14 +609,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.lastProfileMedia, isTrue);
-    // The card sits under the same tall header, so scroll to the post itself.
-    await tester.scrollUntilVisible(
-      find.text('صورة من الوسائط'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    // The wall sits under the same tall header, so scroll to the tile itself.
+    final tile = find.byKey(const ValueKey('media-tile-7'));
+    await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    expect(find.text('صورة من الوسائط'), findsOneWidget);
+    expect(tile, findsOneWidget);
+    // The media tab is a wall of pictures, not post cards.
+    expect(find.text('صورة من الوسائط'), findsNothing);
 
     await tester.ensureVisible(postsTab);
     await tester.pumpAndSettle();
@@ -640,7 +639,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(mediaTab);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(mediaTab, -200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('media-tile-7')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/26-profile-media.png'));
   });

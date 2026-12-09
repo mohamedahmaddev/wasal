@@ -18,6 +18,7 @@ import '../widgets/story_bar.dart';
 import '../widgets/first_steps_card.dart';
 import '../widgets/suggested_people.dart';
 import 'events_screen.dart';
+import 'image_viewer_screen.dart';
 import 'groups_screen.dart';
 import 'pages_screen.dart';
 import 'people_screen.dart';
@@ -33,6 +34,7 @@ class PostListView extends StatefulWidget {
     this.header,
     this.emptyIcon = Icons.dynamic_feed_rounded,
     this.emptyExtra,
+    this.grid = false,
   });
 
   final Future<PostPage> Function(int page) load;
@@ -44,6 +46,9 @@ class PostListView extends StatefulWidget {
 
   /// Shown under the empty state, for a feed that has nothing to show yet.
   final Widget? emptyExtra;
+
+  /// A wall of pictures instead of post cards: the profile's media tab.
+  final bool grid;
 
   @override
   State<PostListView> createState() => PostListViewState();
@@ -153,6 +158,54 @@ class PostListViewState extends State<PostListView> {
 
     if (_loading) return const _FeedSkeleton();
     if (_error != null) return ErrorState(message: _error!, onRetry: _reload);
+
+    if (widget.grid) {
+      return RefreshIndicator(
+        onRefresh: _reload,
+        child: CustomScrollView(
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (widget.header != null) SliverToBoxAdapter(child: widget.header!),
+            if (_posts.isEmpty)
+              SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.3,
+                      child: EmptyState(icon: widget.emptyIcon, text: t('noPosts')),
+                    ),
+                    if (widget.emptyExtra != null) widget.emptyExtra!,
+                  ],
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 4,
+                    crossAxisSpacing: 4,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => _MediaTile(post: _posts[i]),
+                    childCount: _posts.length,
+                  ),
+                ),
+              ),
+            if (_loadingMore)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 112)),
+          ],
+        ),
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: _reload,
@@ -662,6 +715,39 @@ class _Composer extends StatelessWidget {
 }
 
 /// Placeholder cards while the first page loads: no spinner, no layout jump.
+/// One square in the media wall. The picture fills it; the whole tile opens
+/// the viewer with the post's words underneath.
+class _MediaTile extends StatelessWidget {
+  const _MediaTile({required this.post});
+
+  final Post post;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final image = post.image ?? '';
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        key: ValueKey('media-tile-${post.id}'),
+        onTap: image.isEmpty ? null : () => openImage(context, image, caption: post.body),
+        child: Container(
+          color: scheme.onSurface.withValues(alpha: 0.06),
+          child: image.isEmpty
+              ? Icon(Icons.image_outlined, color: scheme.onSurface.withValues(alpha: 0.3))
+              : Image.network(
+                  image,
+                  fit: BoxFit.cover,
+                  semanticLabel: post.body.trim().isEmpty ? null : post.body.trim(),
+                  errorBuilder: (_, __, ___) =>
+                      Icon(Icons.image_outlined, color: scheme.onSurface.withValues(alpha: 0.3)),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class _FeedSkeleton extends StatelessWidget {
   const _FeedSkeleton();
 

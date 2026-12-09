@@ -210,6 +210,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         load: (page) => state.api.profilePosts(profile.author.username, page: page, media: _tab == 'media'),
         emptyIcon: _tab == 'media' ? Icons.photo_library_outlined : Icons.dynamic_feed_rounded,
         emptyExtra: _tab == 'media' ? Text(t('noPictures')) : null,
+        grid: _tab == 'media',
         header: _ProfileHeader(
           profile: profile,
           tab: _tab,
