@@ -9,6 +9,7 @@ use App\Events\PostEngagement;
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Support\ArabicSearch;
 use App\Models\Report;
 use App\Models\Hashtag;
 use App\Models\User;
@@ -697,16 +698,20 @@ class ContentController extends Controller
         }
 
         $blocked = $me->blockedUserIds();
+        // The same normalisation the website uses: «احمد» finds «أحمد».
+        $like = ArabicSearch::like($q);
 
         $users = User::query()
-            ->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+            ->where(fn ($x) => $x
+                ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
+                ->orWhereRaw(ArabicSearch::column('username').' like ?', [$like]))
             ->whereNotIn('id', $blocked)
             ->limit(20)
             ->get()
             ->map(fn (User $u) => self::user($u));
 
         $posts = Post::query()
-            ->where('body', 'like', "%{$q}%")
+            ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
             ->whereNotIn('user_id', $blocked)
             ->with('user')
             ->latest()

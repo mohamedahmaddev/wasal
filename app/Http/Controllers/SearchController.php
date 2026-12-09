@@ -7,6 +7,7 @@ use App\Models\Hashtag;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\ArabicSearch;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -25,14 +26,19 @@ class SearchController extends Controller
         $pages = collect();
 
         if ($q !== '') {
-            $users = User::where(fn ($query) => $query->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+            // «احمد» و«أحمد»، و«مصطفى» و«مصطفي»: نفس الاسم في البحث.
+            $like = ArabicSearch::like($q);
+
+            $users = User::where(fn ($query) => $query
+                ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
+                ->orWhereRaw(ArabicSearch::column('username').' like ?', [$like]))
                 ->whereNotIn('id', $blockedIds)
                 ->paginate(20);
 
             // Search used to look at people only: a post or a hashtag he typed
             // came back empty even though the site had it.
             $posts = Post::query()
-                ->where('body', 'like', "%{$q}%")
+                ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
                 ->whereNotIn('user_id', $blockedIds)
                 ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
                 ->latest()
@@ -84,16 +90,21 @@ class SearchController extends Controller
         }
 
         $blocked = $request->user()->blockedUserIds();
-        $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
+        // Names and posts compare in one shape; a hashtag is a name people
+        // typed exactly, so it keeps its own letters.
+        $rawLike = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
+        $like = ArabicSearch::like(str_replace(['%', '_'], ['\\%', '\\_'], $q));
 
-        $users = User::where(fn ($w) => $w->where('name', 'like', $like)->orWhere('username', 'like', $like))
+        $users = User::where(fn ($w) => $w
+            ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
+            ->orWhereRaw(ArabicSearch::column('username').' like ?', [$like]))
             ->whereNotIn('id', $blocked)->orderByRaw('CASE WHEN username LIKE ? THEN 0 ELSE 1 END', [$q.'%'])->limit(5)->get()
             ->map(fn (User $u) => ['name' => $u->name, 'username' => $u->username, 'avatar' => $u->avatarUrl(), 'url' => route('profile.show', $u)]);
 
-        $tags = Hashtag::where('name', 'like', $like)->withCount('posts')->orderByDesc('posts_count')->limit(5)->get()
+        $tags = Hashtag::where('name', 'like', $rawLike)->withCount('posts')->orderByDesc('posts_count')->limit(5)->get()
             ->map(fn (Hashtag $h) => ['name' => $h->name, 'count' => $h->posts_count, 'url' => route('hashtags.show', $h)]);
 
-        $posts = Post::where('body', 'like', $like)->whereNotIn('user_id', $blocked)->with('user')->latest()->limit(4)->get()
+        $posts = Post::whereRaw(ArabicSearch::column('body').' like ?', [$like])->whereNotIn('user_id', $blocked)->with('user')->latest()->limit(4)->get()
             ->map(fn (Post $p) => ['text' => \Illuminate\Support\Str::limit(preg_replace('/\\s+/u', ' ', (string) $p->body), 70), 'by' => $p->user?->name, 'url' => route('posts.show', $p)]);
 
         return response()->json(['users' => $users, 'hashtags' => $tags, 'posts' => $posts]);
