@@ -655,3 +655,7 @@
 - فلترة الإشعارات (`SocialActivity::whereKind/whereUrl/whereActor`) كانت بتفترض إن أي حاجة مش SQLite يبقى Postgres (`data::json->>'kind'`)، فأي داتابيز تانية كانت هتضرب في كل استعلام إشعارات. بقت تاخد الدرايفر من الاستعلام نفسه: `json_extract` لـ SQLite، `data::json->>` لـ Postgres، و`json_unquote(json_extract(...))` لـ MySQL/MariaDB.
 - لسه مش متأكد السيرفر شغال على أنهي داتابيز (مفيش صلاحية للوحة)، فالكود بقى صح على التلاتة بدل التخمين.
 - اختبار: `tests/Feature/NotificationJsonDriverTest.php` — الإجمالي ٧٨٠ أخضر على main.
+
+## الهاشتاجات بقت بتتفهم بنفس الحروف (9 ديسمبر)
+- بحث الهاشتاجات (صفحة `/hashtags`، ودروب داون البحث، وبحث الموقع، والـ API `hashtags?q=` و`search`) بقى بيوحّد الحروف زي باقي البحث: «ساره» بيلاقي «سارة»، و«اخبار» بيلاقي «أخبار».
+- اختبارات: `tests/Feature/HashtagSearchShapesTest.php` (٣) — الإجمالي ٧٨٣ أخضر على main.

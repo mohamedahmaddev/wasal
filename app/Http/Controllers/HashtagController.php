@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Hashtag;
+use App\Support\ArabicSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,7 +20,7 @@ class HashtagController extends Controller
 
         $hashtags = Hashtag::query()
             ->whereHas('posts')
-            ->when($q !== '', fn ($query) => $query->where('name', 'like', "%{$q}%"))
+            ->when($q !== '', fn ($query) => $query->whereRaw(ArabicSearch::column('name').' like ?', [ArabicSearch::like($q)]))
             ->withCount('posts')
             ->orderByDesc('posts_count')
             ->orderByDesc('id')

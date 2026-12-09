@@ -726,7 +726,7 @@ class ContentController extends Controller
             ->map(fn (Post $p) => self::post($p, $me));
 
         $hashtags = Hashtag::query()
-            ->where('name', 'like', "%{$q}%")
+            ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
             ->withCount('posts')
             ->orderByDesc('posts_count')
             ->limit(10)
@@ -813,7 +813,7 @@ class ContentController extends Controller
 
         $rows = Hashtag::query()
             ->whereHas('posts')
-            ->when($q !== '', fn ($query) => $query->where('name', 'like', "%{$q}%"))
+            ->when($q !== '', fn ($query) => $query->whereRaw(ArabicSearch::column('name').' like ?', [ArabicSearch::like($q)]))
             ->withCount('posts')
             ->orderByDesc('posts_count')
             ->orderByDesc('id')

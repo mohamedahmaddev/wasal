@@ -48,7 +48,7 @@ class SearchController extends Controller
                 ->get();
 
             $hashtags = Hashtag::query()
-                ->where('name', 'like', "%{$q}%")
+                ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
                 ->withCount('posts')
                 ->orderByDesc('posts_count')
                 ->limit(10)
@@ -92,9 +92,8 @@ class SearchController extends Controller
         }
 
         $blocked = $request->user()->blockedUserIds();
-        // Names and posts compare in one shape; a hashtag is a name people
-        // typed exactly, so it keeps its own letters.
-        $rawLike = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
+        // Names and posts compare in one shape; so does a hashtag: typing
+        // «ساره» finds the tag «سارة».
         $like = ArabicSearch::like(str_replace(['%', '_'], ['\\%', '\\_'], $q));
 
         $users = User::where(fn ($w) => $w
@@ -103,7 +102,7 @@ class SearchController extends Controller
             ->whereNotIn('id', $blocked)->orderByRaw('CASE WHEN username LIKE ? THEN 0 ELSE 1 END', [$q.'%'])->limit(5)->get()
             ->map(fn (User $u) => ['name' => $u->name, 'username' => $u->username, 'avatar' => $u->avatarUrl(), 'url' => route('profile.show', $u)]);
 
-        $tags = Hashtag::where('name', 'like', $rawLike)->withCount('posts')->orderByDesc('posts_count')->limit(5)->get()
+        $tags = Hashtag::whereRaw(ArabicSearch::column('name').' like ?', [$like])->withCount('posts')->orderByDesc('posts_count')->limit(5)->get()
             ->map(fn (Hashtag $h) => ['name' => $h->name, 'count' => $h->posts_count, 'url' => route('hashtags.show', $h)]);
 
         $posts = app(MutedWords::class)->hideFrom(Post::whereRaw(ArabicSearch::column('body').' like ?', [$like])->whereNotIn('user_id', $blocked), $request->user())->with('user')->latest()->limit(4)->get()
