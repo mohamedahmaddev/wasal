@@ -141,7 +141,9 @@ class Post extends Model
     public function linkedBody(): string
     {
         $linked = preg_replace_callback('/#([\p{L}\p{N}_]+)/u', function (array $m) {
-            $url = route('hashtags.show', ['hashtag' => $m[1]]);
+            // Tags are stored lower-cased, so a post written as #Flutter has to
+            // link to /hashtags/flutter or the page 404s.
+            $url = route('hashtags.show', ['hashtag' => mb_strtolower($m[1])]);
 
             return '<a href="'.e($url).'" class="text-teal-700 hover:underline">#'.e($m[1]).'</a>';
         }, \App\Support\Mentions::linkify($this->body));
