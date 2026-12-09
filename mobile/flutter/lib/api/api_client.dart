@@ -1003,6 +1003,16 @@ class ApiClient {
         Map<String, dynamic>.from((await _get('/users/$username/stories') as Map)['data'] as Map),
       );
 
+  /// A quick emoji on a story. The same emoji again takes it back, and the
+  /// answer says which one is on now.
+  Future<({String? emoji, int count})> reactToStory(int storyId, String emoji) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/stories/$storyId/react', body: {'emoji': emoji}) as Map,
+    );
+
+    return (emoji: body['emoji'] as String?, count: (body['count'] as num?)?.toInt() ?? 0);
+  }
+
   /// The pins on someone's profile: a name and a cover for each.
   Future<List<Highlight>> highlights(String username) async {
     final body = Map<String, dynamic>.from(await _get('/users/$username/highlights') as Map);

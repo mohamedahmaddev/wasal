@@ -28,6 +28,8 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
   int _si = 0;
   bool _deleting = false;
   bool _sendingReply = false;
+  /// What I put on each story I am looking at, so the row shows it as chosen.
+  final Map<int, String?> _reactions = {};
   final _replyCtrl = TextEditingController();
   final _replyFocus = FocusNode();
   DateTime? _pressAt;
@@ -395,6 +397,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
                   const Spacer(),
                   // A text-only story already shows its words in the middle.
                   if (_story.body.trim().isNotEmpty && (_story.image != null || _story.isVideo)) _caption(),
+                  if (!_group.isMe) _reactionRow(t),
                   if (!_group.isMe) _replyBar(t),
                   const SizedBox(height: 12),
                 ],
@@ -514,6 +517,49 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
             tooltip: t('cancel'),
             icon: const Icon(Icons.close_rounded, color: Colors.white),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// One tap says more than typing: the emoji row under someone else's story.
+  Future<void> _react(String emoji) async {
+    final api = AppScope.of(context).api;
+    try {
+      final res = await api.reactToStory(_story.id, emoji);
+      if (!mounted) return;
+      setState(() => _reactions[_story.id] = res.emoji);
+    } catch (_) {
+      // A missed tap is not worth interrupting the story for.
+    }
+  }
+
+  Widget _reactionRow(T t) {
+    const emojis = ['❤️', '😂', '😮', '😢', '👏'];
+    final mine = _reactions[_story.id];
+
+    return GestureDetector(
+      onTapDown: (_) {},
+      onTapUp: (_) {},
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final emoji in emojis)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Material(
+                color: mine == emoji ? Colors.white24 : Colors.white10,
+                shape: const StadiumBorder(),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () => _react(emoji),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    child: Text(emoji, style: const TextStyle(fontSize: 18)),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

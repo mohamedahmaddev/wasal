@@ -91,6 +91,26 @@ class StoryController extends Controller
         return back()->with('status', __('الرد وصل لصاحب الستوري ✨'));
     }
 
+    /** A quick emoji on a story. Tapping the same one again takes it back. */
+    public function react(Request $request, Story $story): RedirectResponse
+    {
+        $me = $request->user();
+        abort_unless($me->canViewStory($story), 403);
+
+        $emoji = $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
+
+        $existing = $story->reactions()->where('user_id', $me->id)->first();
+        if ($existing !== null && $existing->emoji === $emoji) {
+            $existing->delete();
+
+            return back()->with('status', __('شيلنا التفاعل.'));
+        }
+
+        $story->reactions()->updateOrCreate(['user_id' => $me->id], ['emoji' => $emoji]);
+
+        return back()->with('status', __('تفاعلك وصل لصاحب الستوري ✨'));
+    }
+
     public function destroy(Request $request, Story $story, StoryService $stories): RedirectResponse
     {
         Gate::authorize('delete', $story);

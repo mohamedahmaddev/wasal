@@ -124,6 +124,7 @@ Route::prefix('v1')->group(function () {
         Route::post('stories/{story}/view', [StoryController::class, 'view'])->whereNumber('story')->middleware('throttle:120,1');
         Route::get('stories/{story}/viewers', [StoryController::class, 'viewers'])->whereNumber('story');
         Route::post('stories/{story}/reply', [StoryController::class, 'reply'])->whereNumber('story')->middleware('throttle:30,1');
+        Route::post('stories/{story}/react', [StoryController::class, 'react'])->whereNumber('story')->middleware('throttle:60,1');
         Route::delete('stories/{story}', [StoryController::class, 'destroy'])->whereNumber('story');
 
         Route::get('calls/ice', [CallController::class, 'iceServers']);

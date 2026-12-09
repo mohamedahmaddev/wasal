@@ -19,6 +19,12 @@ class Story extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return \Illuminate\Database\Eloquent\Relations\MorphMany<Reaction, $this> */
+    public function reactions(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(Reaction::class, 'reactable');
+    }
+
     /** @return HasMany<StoryView, $this> */
     public function views(): HasMany
     {

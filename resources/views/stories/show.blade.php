@@ -35,7 +35,7 @@
                         <div class="story-plain" style="background-image:linear-gradient(160deg,var(--ga),var(--gb))"></div>
                     @endif
                     @if($story->body)
-                        <div class="story-caption" style="bottom:{{ auth()->id() === $story->user_id ? 66 : 86 }}px">{{ $story->body }}</div>
+                        <div class="story-caption" style="bottom:{{ auth()->id() === $story->user_id ? 66 : 128 }}px">{{ $story->body }}</div>
                     @endif
                     <button type="button" class="story-tap prev" data-dir="-1" aria-label="{{ __('السابق') }}"></button>
                     <button type="button" class="story-tap next" data-dir="1" aria-label="{{ __('التالي') }}"></button>
@@ -50,6 +50,17 @@
                             <span>{{ $story->views_count ?? 0 }} {{ __('مشاهدة') }}</span>
                         </button>
                     @else
+                        {{-- One tap says more than typing, and the owner sees it next to the reply. --}}
+                        <div class="story-react" style="position:absolute;left:10px;right:10px;bottom:72px;z-index:7;display:flex;gap:6px;justify-content:center">
+                            @foreach(['❤️', '😂', '😮', '😢', '👏'] as $emoji)
+                                <form method="POST" action="{{ route('stories.react', $story) }}">
+                                    @csrf
+                                    <input type="hidden" name="emoji" value="{{ $emoji }}">
+                                    <button type="submit" aria-label="{{ __('تفاعل مع الستوري') }}"
+                                            style="background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 9px;font-size:16px;line-height:1.1;cursor:pointer">{{ $emoji }}</button>
+                                </form>
+                            @endforeach
+                        </div>
                         <form method="POST" action="{{ route('stories.reply', $story) }}" class="story-reply"
                               style="position:absolute;left:10px;right:10px;bottom:14px;z-index:7;display:flex;gap:8px">
                             @csrf

@@ -61,6 +61,26 @@ class StoryController extends Controller
         return response()->json(['data' => $groups]);
     }
 
+    /** A quick emoji on a story; the same emoji again takes it back. */
+    public function react(Request $request, Story $story): JsonResponse
+    {
+        $me = $request->user();
+        abort_unless($me->canViewStory($story), 403);
+
+        $emoji = $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
+
+        $existing = $story->reactions()->where('user_id', $me->id)->first();
+        if ($existing !== null && $existing->emoji === $emoji) {
+            $existing->delete();
+
+            return response()->json(['emoji' => null, 'count' => $story->reactions()->count()]);
+        }
+
+        $story->reactions()->updateOrCreate(['user_id' => $me->id], ['emoji' => $emoji]);
+
+        return response()->json(['emoji' => $emoji, 'count' => $story->reactions()->count()]);
+    }
+
     /** One person's active stories, opened from the bar. */
     public function byUser(Request $request, User $user): JsonResponse
     {
