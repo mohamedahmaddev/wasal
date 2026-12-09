@@ -70,7 +70,7 @@ class PostRepository implements PostRepositoryInterface
 
     public function timelineFor(User $user, int $perPage = 10): LengthAwarePaginator
     {
-        $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds());
+        $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->hiddenAuthorIds());
         $tagIds = $user->followedHashtags()->pluck('hashtags.id')->all();
 
         return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
@@ -94,21 +94,21 @@ class PostRepository implements PostRepositoryInterface
     public function exploreFor(User $user, int $perPage = 10): LengthAwarePaginator
     {
         return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
-            ->whereNotIn('user_id', $user->blockedUserIds())
+            ->whereNotIn('user_id', $user->hiddenAuthorIds())
             ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->latest()->paginate($perPage);
     }
 
     public function rankedFor(User $user, int $perPage = 10): LengthAwarePaginator
     {
-        $blocked = $user->blockedUserIds();
+        $hidden = $user->hiddenAuthorIds();
         $followed = $user->following()->pluck('users.id')->all();
 
         // Candidate pool: recent posts from everyone you can see. Ranking inside
         // this window is what keeps an old viral post from sitting on top forever.
-        $pool = $this->rankCandidates($user, $blocked, now()->subDays(14), self::POOL);
+        $pool = $this->rankCandidates($user, $hidden, now()->subDays(14), self::POOL);
         if ($pool->count() < $perPage) {
-            $pool = $this->rankCandidates($user, $blocked, null, self::POOL);
+            $pool = $this->rankCandidates($user, $hidden, null, self::POOL);
         }
 
         $now = now();
@@ -162,13 +162,13 @@ class PostRepository implements PostRepositoryInterface
         return $paginator;
     }
 
-    /** @param Collection<int, int|string> $blocked */
-    private function rankCandidates(User $user, Collection $blocked, ?\DateTimeInterface $since, int $limit): Collection
+    /** @param Collection<int, int|string> $hidden */
+    private function rankCandidates(User $user, Collection $hidden, ?\DateTimeInterface $since, int $limit): Collection
     {
         return $this->muted->hideFrom(Post::query()
             ->select('id', 'user_id', 'body', 'image', 'repost_of_id', 'created_at')
             ->withCount(['likes', 'comments', 'reposts'])
-            ->whereNotIn('user_id', $blocked)
+            ->whereNotIn('user_id', $hidden)
             ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
             ->latest()

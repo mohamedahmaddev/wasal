@@ -927,5 +927,13 @@
     "لما حد يطلب يتابعك وهيبان هنا.": "A request shows up here when someone asks.",
     "وسائط": "Media",
     "مفيش صور لسه.": "No pictures yet.",
-    "الأهم": "Top"
+    "الأهم": "Top",
+    "كتم": "Mute",
+    "إلغاء الكتم": "Unmute",
+    "الحسابات المكتومة": "Muted accounts",
+    "مفيش حد مكتوم دلوقتي.": "Nobody muted right now.",
+    "بقى مكتوم.": "Muted.",
+    "رجّعته تاني.": "Unmuted.",
+    "بقى مكتوم: بوستاته مش هتظهر لك في الفيد ولا في البحث.": "Muted: their posts will not show in your feed or search.",
+    "المكتوم مش بيعرف إنك كتمته، وبروفايله بتفضل تفتحها. بس بوستاته مش بتظهر لك في الفيد ولا في البحث ولا في الهاشتاجات.": "A muted account is not told, and their profile still opens. Their posts just stop showing in your feed, search and hashtags."
 }

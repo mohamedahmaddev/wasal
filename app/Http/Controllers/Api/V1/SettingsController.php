@@ -40,11 +40,13 @@ class SettingsController extends Controller
         $me = $request->user();
 
         $closeIds = $me->closeFriends()->pluck('users.id')->all();
+        $mutedIds = $me->mutedUserIds()->all();
         $hiddenIds = $me->storyHidden()->pluck('users.id')->all();
 
         $followers = $me->followers()->orderBy('name')->get()->map(
             fn (User $user) => (new UserResource($user))->resolve() + [
                 'close' => in_array($user->id, $closeIds, true),
+                'muted' => in_array($user->id, $mutedIds, true),
                 'hidden' => in_array($user->id, $hiddenIds, true),
             ]
         )->values();
@@ -81,6 +83,30 @@ class SettingsController extends Controller
             'presence_privacy' => $me->presence_privacy,
             'is_private' => (bool) $me->is_private,
         ]]);
+    }
+
+    /** The people I muted, so the app can show them and let one back in. */
+    public function muted(Request $request): JsonResponse
+    {
+        $rows = $request->user()->mutedUsers()->orderBy('name')->get()
+            ->map(fn (User $user) => (new UserResource($user))->resolve())->values();
+
+        return response()->json(['data' => $rows]);
+    }
+
+    /** Mute or unmute: posts leave the feed, the profile stays reachable. */
+    public function toggleMute(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 422);
+
+        $on = $me->hasMuted($user);
+        $on ? $me->mutedUsers()->detach($user->id) : $me->mutedUsers()->attach($user->id);
+
+        return response()->json([
+            'muted' => ! $on,
+            'message' => $on ? __('رجّعته تاني.') : __('بقى مكتوم.'),
+        ]);
     }
 
     public function toggleClose(Request $request, User $user): JsonResponse

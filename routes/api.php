@@ -147,6 +147,8 @@ Route::prefix('v1')->group(function () {
         Route::post('settings', [SettingsController::class, 'update'])->middleware('throttle:30,1');
         Route::post('onboarding/complete', [SettingsController::class, 'completeOnboarding'])->middleware('throttle:20,1');
         Route::post('settings/password', [SettingsController::class, 'updatePassword'])->middleware('throttle:5,1');
+        Route::get('me/muted', [SettingsController::class, 'muted'])->middleware('throttle:60,1');
+        Route::post('settings/mute/{user:username}', [SettingsController::class, 'toggleMute'])->middleware('throttle:60,1');
         Route::post('settings/close/{user:username}', [SettingsController::class, 'toggleClose'])->middleware('throttle:60,1');
         Route::post('settings/hidden/{user:username}', [SettingsController::class, 'toggleHidden'])->middleware('throttle:60,1');
         Route::post('users/{user:username}/block', [SettingsController::class, 'toggleBlock'])->middleware('throttle:30,1');

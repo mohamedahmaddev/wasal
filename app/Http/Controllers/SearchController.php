@@ -46,7 +46,7 @@ class SearchController extends Controller
             // A word the person muted stays out of search too, not just the feed.
             $posts = app(MutedWords::class)->hideFrom(Post::query()
                 ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
-                ->whereNotIn('user_id', $blockedIds), $request->user())
+                ->whereNotIn('user_id', $request->user()->hiddenAuthorIds()), $request->user())
                 ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
                 ->latest()
                 ->limit(10)

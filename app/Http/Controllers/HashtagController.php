@@ -42,7 +42,7 @@ class HashtagController extends Controller
 
     public function show(Request $request, Hashtag $hashtag): View
     {
-        $blockedIds = $request->user()->blockedUserIds();
+        $blockedIds = $request->user()->hiddenAuthorIds();
 
         // Newest first, or the ones people liked most: the same two tabs the
         // hashtag has in the app.

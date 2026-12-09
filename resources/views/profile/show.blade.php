@@ -61,6 +61,13 @@
                             <button type="button" class="ib" data-call="video" data-call-to="{{ $profileUser->username }}"
                                     title="{{ __('مكالمة فيديو') }}" aria-label="{{ __('مكالمة فيديو') }}"><x-icon name="video" :size="20"/></button>
                         @endif
+                        @php($isMuted = auth()->user()->hasMuted($profileUser))
+                        <form method="POST" action="{{ route('settings.mute', $profileUser) }}" data-mute>
+                            @csrf
+                            <button class="ib {{ $isMuted ? 'on' : '' }}" title="{{ $isMuted ? __('إلغاء الكتم') : __('كتم') }}" aria-label="{{ $isMuted ? __('إلغاء الكتم') : __('كتم') }}">
+                                <x-icon name="{{ $isMuted ? 'check' : 'bell' }}" :size="20"/>
+                            </button>
+                        </form>
                         @php($isBlocked = auth()->user()->hasBlocked($profileUser))
                         <form method="POST" action="{{ route('users.block', $profileUser) }}" data-block
                               data-confirm="{{ __('تعمل بلوك لـ :name؟', ['name' => $profileUser->name]) }}"

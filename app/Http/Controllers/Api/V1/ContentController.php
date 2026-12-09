@@ -782,7 +782,7 @@ class ContentController extends Controller
 
         $query = app(\App\Services\MutedWords::class)->hideFrom($tag->posts()
             ->with('user')
-            ->whereNotIn('user_id', $me->blockedUserIds()), $me);
+            ->whereNotIn('user_id', $me->hiddenAuthorIds()), $me);
 
         $posts = ($sort === 'top'
                 ? $query->withCount('likes')->orderByDesc('likes_count')->orderByDesc('id')

@@ -79,13 +79,14 @@ class SettingsController extends Controller
         $me = $request->user();
 
         $blocked = $me->blockedUsers()->orderBy('name')->get();
+        $mutedPeople = $me->mutedUsers()->orderBy('name')->get();
         $followers = $me->followers()->orderBy('name')->get();
         $closeIds = $me->closeFriends()->pluck('users.id')->all();
         $hiddenIds = $me->storyHidden()->pluck('users.id')->all();
         $mutedWords = $me->mutedWords()->orderBy('word')->get();
         $pendingCount = $me->followRequests()->count();
 
-        return view('settings.index', compact('blocked', 'followers', 'closeIds', 'hiddenIds', 'mutedWords', 'pendingCount'));
+        return view('settings.index', compact('blocked', 'mutedPeople', 'followers', 'closeIds', 'hiddenIds', 'mutedWords', 'pendingCount'));
     }
 
     /** Turning the private-account flag on or off. */
@@ -142,6 +143,22 @@ class SettingsController extends Controller
     }
 
     /** Add or remove someone from the close-friends list. */
+    /** Mute someone: their posts leave my feed and search, their profile still opens. */
+    public function toggleMute(Request $request, User $user): JsonResponse|RedirectResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 422);
+
+        $on = $me->hasMuted($user);
+        $on ? $me->mutedUsers()->detach($user->id) : $me->mutedUsers()->attach($user->id);
+
+        if ($request->wantsJson()) {
+            return response()->json(['muted' => ! $on]);
+        }
+
+        return back()->with('status', $on ? __('رجّعته تاني.') : __('بقى مكتوم: بوستاته مش هتظهر لك في الفيد ولا في البحث.'));
+    }
+
     public function toggleCloseFriend(Request $request, User $user): JsonResponse
     {
         $me = $request->user();

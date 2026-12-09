@@ -153,6 +153,29 @@ class User extends Authenticatable
             ->unique();
     }
 
+    /** People whose posts this user muted: still visitable, just out of the streams. */
+    public function mutedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'muted_users', 'owner_id', 'muted_id')->withTimestamps();
+    }
+
+    public function mutedUserIds(): \Illuminate\Support\Collection
+    {
+        return \Illuminate\Support\Facades\DB::table('muted_users')
+            ->where('owner_id', $this->id)->pluck('muted_id');
+    }
+
+    public function hasMuted(User $user): bool
+    {
+        return $this->mutedUsers()->where('muted_id', $user->id)->exists();
+    }
+
+    /** Authors kept out of this user's feeds: blocked in either direction, or muted. */
+    public function hiddenAuthorIds(): \Illuminate\Support\Collection
+    {
+        return $this->blockedUserIds()->merge($this->mutedUserIds())->unique()->values();
+    }
+
     /** Can this user view $user's stories? */
     /** People this user counts as close friends (for close-friends stories). */
     public function closeFriends(): BelongsToMany
