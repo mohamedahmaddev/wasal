@@ -33,4 +33,20 @@ class ProfileMediaApiTest extends TestCase
         $this->assertCount(1, $media);
         $this->assertNotEmpty($media[0]['image'] ?? null);
     }
+
+    public function test_the_media_filter_keeps_the_private_account_rule(): void
+    {
+        $owner = User::factory()->create(['is_private' => true]);
+        Post::create(['user_id' => $owner->id, 'body' => 'صورتي', 'image' => 'posts/b.jpg']);
+        $stranger = User::factory()->create();
+
+        $this->withHeaders($this->headers($stranger))
+            ->getJson('/api/v1/users/'.$owner->username.'/posts?media=1')
+            ->assertStatus(403);
+
+        $this->withHeaders($this->headers($owner))
+            ->getJson('/api/v1/users/'.$owner->username.'/posts?media=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+    }
 }
