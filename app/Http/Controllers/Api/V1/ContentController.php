@@ -591,7 +591,13 @@ class ContentController extends Controller
         abort_if($request->user()->id === $user->id, 422);
         abort_if($request->user()->hasBlocked($user) || $user->hasBlocked($request->user()), 404);
 
-        return response()->json(['following' => $interactions->toggleFollow($request->user(), $user)]);
+        $state = $interactions->toggleFollow($request->user(), $user);
+
+        return response()->json([
+            'following' => $state === 'following',
+            'requested' => $state === 'requested',
+            'state' => $state,
+        ]);
     }
 
     public function destroy(Request $request, Post $post, PostService $posts): JsonResponse

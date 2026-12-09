@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Repositories\Contracts\PostRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class InteractionService
 {
@@ -62,17 +63,47 @@ class InteractionService
         return \App\Support\ReactionSummary::for($target->load('reactions.user'), $user);
     }
 
-    /** @return bool true when followed, false when unfollowed */
-    public function toggleFollow(User $follower, User $target): bool
+    /**
+     * @return string 'following' when the follow went through, 'requested' when the
+     *                account is private and the request is now pending, 'none' when
+     *                the follow or a pending request was cancelled
+     */
+    public function toggleFollow(User $follower, User $target): string
     {
-        $following = $this->users->toggleFollow($follower, $target);
+        $state = $this->users->toggleFollow($follower, $target);
 
         Cache::forget("suggest_ids:{$follower->id}");
 
-        if ($following) {
+        if ($state === 'following') {
             UserFollowed::dispatch($follower, $target);
         }
 
-        return $following;
+        return $state;
+    }
+
+    /** The owner of a private account lets a pending request in. */
+    public function acceptFollowRequest(User $owner, User $requester): bool
+    {
+        if (! $owner->followRequests()->where('users.id', $requester->id)->exists()) {
+            return false;
+        }
+
+        DB::transaction(function () use ($owner, $requester) {
+            $owner->followRequests()->detach($requester->id);
+
+            if (! $requester->isFollowing($owner)) {
+                $requester->following()->attach($owner->id);
+            }
+        });
+
+        Cache::forget("suggest_ids:{$requester->id}");
+
+        return true;
+    }
+
+    /** The owner of a private account turns a pending request down. */
+    public function rejectFollowRequest(User $owner, User $requester): bool
+    {
+        return $owner->followRequests()->detach($requester->id) > 0;
     }
 }

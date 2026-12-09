@@ -15,5 +15,6 @@ interface UserRepositoryInterface
     /** @param array<int, int> $ids */
     public function byIds(array $ids): Collection;
 
-    public function toggleFollow(User $follower, User $target): bool;
+    /** @return string 'following' | 'requested' | 'none' */
+    public function toggleFollow(User $follower, User $target): string;
 }

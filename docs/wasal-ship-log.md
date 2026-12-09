@@ -622,5 +622,11 @@
 - `viewers` في الويب والـ API بقى بيرجّع `reaction` لكل مشاهد، والاختبار: `test_the_owner_sees_the_emoji_next_to_the_viewer`.
 - لسه محتاج APK: بيتجمع مع الدفعة الجاية.
 
+## حساب خاص: الأرضية (9 ديسمبر)
+- الحساب بقى ليه `is_private` (افتراضي `false`) وجدول `follow_requests` (requester/target، صف واحد لكل طلب) — migration `2026_12_09_050000_add_private_accounts.php`، و`User::followRequests()` / `sentFollowRequests()`.
+- `InteractionService::toggleFollow` بقى بيرجّع حالة بدل boolean: `following` / `requested` / `none`. لو الحساب خاص بيتبعت طلب بدل ما يتابع، والضغطة التانية بتلغي الطلب. `acceptFollowRequest` / `rejectFollowRequest` لصاحب الحساب.
+- الويب `POST /users/{user}/follow` والـ API `POST /api/v1/users/{username}/follow` بقوا بيرجّعوا `state` مع `following` و`requested`، والرسالة على الويب: «طلب المتابعة اتبعت، مستني الموافقة.».
+- اختبارات: `tests/Feature/PrivateAccountSchemaTest.php` (٢) و`tests/Feature/PrivateAccountFollowTest.php` (٦). اللي جاي: زرار الإعدادات، شاشة الطلبات، والويب/التطبيق، وتقييد البوستات.
+
 ## ملاحظة عن تشغيل الاختبارات محليًا
 - `artisan test` بيفشل في الساندبوكس عند `MediaDatabaseTest` (حد الذاكرة 128 ميجا بيتطبّق على العملية اللي بيشغّلها)، وده مش عيب في الكود: `php -d memory_limit=-1 vendor/bin/phpunit --no-coverage` بيعدّي الـ ٧٥٦ اختبار كلهم (3088 assertion) في حوالي ٢٧ ثانية. استخدم الأمر ده محليًا بدل `artisan test`.

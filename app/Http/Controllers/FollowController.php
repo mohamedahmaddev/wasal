@@ -20,15 +20,21 @@ class FollowController extends Controller
             return back()->with('status', __('مش متاح.'));
         }
 
-        $following = $interactions->toggleFollow($me, $user);
+        $state = $interactions->toggleFollow($me, $user);
 
         if ($request->wantsJson()) {
             return response()->json([
-                'following' => $following,
+                'following' => $state === 'following',
+                'requested' => $state === 'requested',
+                'state' => $state,
                 'followers' => $user->followers()->count(),
             ]);
         }
 
-        return back();
+        return back()->with('status', match ($state) {
+            'requested' => __('طلب المتابعة اتبعت، مستني الموافقة.'),
+            'following' => __('بقيت متابع.'),
+            default => __('لغيت المتابعة.'),
+        });
     }
 }

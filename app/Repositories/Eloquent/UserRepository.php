@@ -27,16 +27,35 @@ class UserRepository implements UserRepositoryInterface
         return User::whereIn('id', $ids)->get();
     }
 
-    public function toggleFollow(User $follower, User $target): bool
+    /**
+     * A public account is followed straight away. A private one gets a pending
+     * request instead, and asking twice cancels the request.
+     *
+     * @return string 'following' | 'requested' | 'none'
+     */
+    public function toggleFollow(User $follower, User $target): string
     {
         if ($follower->isFollowing($target)) {
             $follower->following()->detach($target->id);
+            $follower->sentFollowRequests()->detach($target->id);
 
-            return false;
+            return 'none';
+        }
+
+        if ($target->is_private) {
+            if ($follower->sentFollowRequests()->where('users.id', $target->id)->exists()) {
+                $follower->sentFollowRequests()->detach($target->id);
+
+                return 'none';
+            }
+
+            $follower->sentFollowRequests()->attach($target->id);
+
+            return 'requested';
         }
 
         $follower->following()->attach($target->id);
 
-        return true;
+        return 'following';
     }
 }
