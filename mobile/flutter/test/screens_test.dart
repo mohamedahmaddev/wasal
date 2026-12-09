@@ -586,7 +586,11 @@ void main() {
     await state.load();
     state.me = _me;
     await _pumpApp(tester, state);
-    await tester.tap(find.textContaining('أول بوست من تطبيق').first);
+    // The repost sits on top now, so the older post needs a scroll to be built.
+    final target = find.textContaining('أول بوست من تطبيق');
+    await tester.scrollUntilVisible(target, 250, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(target.first);
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/09-post.png'));
   });

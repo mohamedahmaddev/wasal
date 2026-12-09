@@ -8,8 +8,9 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'hashtag_screen.dart';
 
-/// Every tag anyone has posted with, busiest first. The strip on the explore
-/// feed only had room for a handful, so a tag from last week was lost.
+/// Every tag anyone has posted with, busiest first, with the topics I follow
+/// on top. The strip on the explore feed only had room for a handful, so a tag
+/// from last week was lost.
 class HashtagsScreen extends StatefulWidget {
   const HashtagsScreen({super.key});
 
@@ -21,6 +22,7 @@ class _HashtagsScreenState extends State<HashtagsScreen> {
   final _ctrl = TextEditingController();
   Timer? _debounce;
   List<({String name, int count})>? _tags;
+  List<({String name, int count})> _following = const [];
   String? _error;
   bool _started = false;
 
@@ -40,8 +42,9 @@ class _HashtagsScreenState extends State<HashtagsScreen> {
   }
 
   Future<void> _load([String q = '']) async {
+    final api = AppScope.of(context).api;
     try {
-      final rows = await AppScope.of(context).api.trendingHashtags(q: q, limit: 50);
+      final rows = await api.trendingHashtags(q: q, limit: 50);
       if (!mounted) return;
       setState(() {
         _tags = rows;
@@ -50,7 +53,15 @@ class _HashtagsScreenState extends State<HashtagsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = '$e');
+      return;
     }
+
+    // The strip is a convenience: the directory itself still works without it.
+    try {
+      final mine = await api.followedHashtags();
+      if (!mounted) return;
+      setState(() => _following = mine);
+    } catch (_) {}
   }
 
   void _onChanged(String value) {
@@ -58,6 +69,14 @@ class _HashtagsScreenState extends State<HashtagsScreen> {
     _debounce = Timer(const Duration(milliseconds: 400), () {
       if (mounted) _load(value);
     });
+  }
+
+  /// Opens a tag, then reloads: you may have followed or unfollowed it there.
+  Future<void> _open(String name) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => HashtagScreen(name: name)),
+    );
+    if (mounted) _load(_ctrl.text);
   }
 
   @override
@@ -99,28 +118,71 @@ class _HashtagsScreenState extends State<HashtagsScreen> {
       return EmptyState(icon: Icons.tag_rounded, text: t('noResults'));
     }
 
+    final scheme = Theme.of(context).colorScheme;
+
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 112),
-      itemCount: tags.length,
+      itemCount: tags.length + (_following.isEmpty ? 0 : 1),
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, i) {
-        final tag = tags[i];
+        if (_following.isNotEmpty && i == 0) {
+          return GlassCard(
+            radius: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.tag_rounded, size: 16, color: scheme.primary),
+                    const SizedBox(width: 6),
+                    Text(t('youFollow'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(width: 6),
+                    Text('${_following.length}', style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final tag in _following)
+                      GestureDetector(
+                        onTap: () => _open(tag.name),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '#${tag.name}',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: scheme.primary),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }
+
+        final tag = tags[i - (_following.isEmpty ? 0 : 1)];
         return GlassCard(
           radius: 22,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => HashtagScreen(name: tag.name)),
-          ),
+          onTap: () => _open(tag.name),
           child: Row(
             children: [
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+                  color: scheme.primary.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.tag_rounded, size: 20, color: Theme.of(context).colorScheme.primary),
+                child: Icon(Icons.tag_rounded, size: 20, color: scheme.primary),
               ),
               const SizedBox(width: 12),
               Expanded(

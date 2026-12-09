@@ -92,4 +92,24 @@ class HashtagFollowTest extends TestCase
         $this->postJson('/api/v1/hashtags/موسيقى/follow')->assertUnauthorized();
         $this->assertSame(0, \DB::table('hashtag_follows')->count());
     }
+
+    public function test_the_hashtag_list_puts_the_topics_i_follow_on_top(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+        $this->tagged($author, 'كلام عن الموسيقى الشرقية', 'موسيقى');
+        $this->tagged($author, 'وصفة كيك بسيطة', 'طبخ');
+        Hashtag::where('name', 'موسيقى')->first()->followers()->attach($me->id);
+
+        // The web list has a home for the topics you follow, so you can find one
+        // again and unfollow it.
+        $this->actingAs($me)->get('/hashtags')
+            ->assertOk()
+            ->assertSee(__('بتتابعها'))
+            ->assertSee('#موسيقى');
+
+        $this->getJson('/api/v1/hashtags', $this->headers($me))
+            ->assertOk()
+            ->assertJsonPath('following.0.name', 'موسيقى');
+    }
 }

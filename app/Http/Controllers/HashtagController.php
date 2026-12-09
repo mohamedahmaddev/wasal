@@ -26,7 +26,17 @@ class HashtagController extends Controller
             ->paginate(30)
             ->withQueryString();
 
-        return view('hashtags.index', ['hashtags' => $hashtags, 'q' => $q]);
+        return view('hashtags.index', [
+            'hashtags' => $hashtags,
+            'q' => $q,
+            // A topic you follow had no home of its own: you could follow it and
+            // then never find it again to unfollow.
+            'following' => $request->user()->followedHashtags()
+                ->withCount('posts')
+                ->orderByDesc('posts_count')
+                ->limit(30)
+                ->get(),
+        ]);
     }
 
     public function show(Request $request, Hashtag $hashtag): View

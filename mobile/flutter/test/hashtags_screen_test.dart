@@ -12,6 +12,7 @@ class _FakeApi extends ApiClient {
 
   String lastQuery = '';
   int lastLimit = 20;
+  List<({String name, int count})> following = const [];
 
   @override
   Future<List<({String name, int count})>> trendingHashtags({String q = '', int limit = 20}) async {
@@ -21,6 +22,9 @@ class _FakeApi extends ApiClient {
     if (q.trim().isEmpty) return all;
     return all.where((t) => t.name.contains(q.trim())).toList();
   }
+
+  @override
+  Future<List<({String name, int count})>> followedHashtags() async => following;
 }
 
 Future<AppState> _pump(WidgetTester tester, _FakeApi api) async {
@@ -36,6 +40,14 @@ Future<AppState> _pump(WidgetTester tester, _FakeApi api) async {
 }
 
 void main() {
+  testWidgets('the topics I follow sit on top of the directory', (tester) async {
+    final api = _FakeApi()..following = const [(name: 'موسيقى', count: 3)];
+    await _pump(tester, api);
+
+    expect(find.text('بتتابعها'), findsOneWidget);
+    expect(find.text('#موسيقى'), findsOneWidget);
+  });
+
   testWidgets('the directory lists every tag with its post count', (tester) async {
     final api = _FakeApi();
     await _pump(tester, api);

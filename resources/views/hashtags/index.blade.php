@@ -13,6 +13,21 @@
         <button class="btn" style="padding:.45rem 1rem">{{ __('دوّر') }}</button>
     </form>
 
+    @if($following->isNotEmpty())
+        <div class="glass p-4">
+            <div class="flex items-center gap-2 mb-3">
+                <x-icon name="hash" :size="18"/>
+                <span class="font-bold">{{ __('بتتابعها') }}</span>
+                <span class="muted text-xs">{{ __(':n هاشتاج', ['n' => $following->count()]) }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @foreach($following as $tag)
+                    <a href="{{ route('hashtags.show', $tag) }}" class="glass glass-hover px-3 py-1 text-sm" style="border-radius:999px" dir="auto">#{{ $tag->name }}</a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @forelse($hashtags as $tag)
         <a href="{{ route('hashtags.show', $tag) }}" class="glass glass-hover p-4 flex items-center gap-3">
             <span class="w-10 h-10 rounded-full flex items-center justify-center" style="background:var(--soft);color:var(--acc)"><x-icon name="hash" :size="18"/></span>

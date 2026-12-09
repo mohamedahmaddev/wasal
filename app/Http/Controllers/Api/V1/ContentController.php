@@ -767,7 +767,15 @@ class ContentController extends Controller
             ->map(fn ($h) => ['name' => $h->name, 'posts' => $h->posts_count])
             ->values();
 
-        return response()->json(['hashtags' => $rows]);
+        $following = $request->user()->followedHashtags()
+            ->withCount('posts')
+            ->orderByDesc('posts_count')
+            ->limit(50)
+            ->get()
+            ->map(fn ($h) => ['name' => $h->name, 'posts' => $h->posts_count])
+            ->values();
+
+        return response()->json(['hashtags' => $rows, 'following' => $following]);
     }
 
     public function saved(Request $request): JsonResponse

@@ -524,6 +524,16 @@ class ApiClient {
   Future<PostPage> hashtagPosts(String name, {int page = 1}) =>
       _get('/hashtags/${Uri.encodeComponent(name)}', query: {'page': '$page'}).then(_posts);
 
+  /// The topics I follow, so the hashtag list can put them first.
+  Future<List<({String name, int count})>> followedHashtags() async {
+    final body = Map<String, dynamic>.from(await _get('/hashtags') as Map);
+
+    return ((body['following'] as List?) ?? const []).map((e) {
+      final m = Map<String, dynamic>.from(e as Map);
+      return (name: '${m['name']}', count: (m['posts'] as num?)?.toInt() ?? 0);
+    }).toList();
+  }
+
   /// The tag itself: whether I follow it, and how many people do.
   Future<({bool following, int followers})> hashtagTag(String name) async {
     final body = Map<String, dynamic>.from(

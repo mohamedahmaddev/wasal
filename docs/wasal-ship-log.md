@@ -548,3 +548,11 @@
 - اللي بيتابع توبيك، بوستاته بتظهر في الفيد «الأحدث» حتى لو مش متابع صاحب البوست، ومش بتظهر في الفيد «الأصدقاء» (ده لسه للمتابعين بس).
 - بوستات الجروبات والصفحات مستثناة من قاعدة التوبيك، عشان الخصوصية بتاعة الجروب تفضل زي ما هي.
 - الملفات: `database/migrations/2026_12_09_030000_create_hashtag_follows_table.php`، `app/Models/Hashtag.php` (`followers`/`isFollowedBy`)، `app/Models/User.php` (`followedHashtags`)، `app/Repositories/Eloquent/PostRepository.php` (`timelineFor`)، `app/Http/Controllers/HashtagController.php`، `app/Http/Controllers/Api/V1/ContentController.php` (`hashtag` بقى بيرجّع `tag` و`followHashtag`)، `resources/views/hashtags/show.blade.php`، والتطبيق `api_client.hashtagTag/followHashtag` + `hashtag_screen.dart`. اختبارات: `tests/Feature/HashtagFollowTest.php` (٣).
+
+## التوبيكات اللي بتتابعها ليها مكان
+- صفحة `/hashtags` بقى فوقها شريط «بتتابعها» فيه كل التوبيكات اللي متابعها بعدد بوستاتها، وتقدر تدخل أي واحد وتلغي المتابعة من صفحته.
+- التطبيق: نفس الشريط فوق ليستة الهاشتاجات في شاشة «كل الهاشتاجات»، وبيتحدّث أول ما ترجع من صفحة الهاشتاج (لو تابعتها هناك هتلاقيها ظهرت).
+- `GET /api/v1/hashtags` بقى بيرجّع `following` جنب `hashtags`، فالتطبيق بياخد الاتنين من نفس الطلب.
+- لو طلب المتابَعين فشل، الليستة نفسها بتفضل شغالة (الشريط بس اللي بيغيب).
+- وكمان صور الشاشة المرجعية (golden) اللي كانت بايظة من شغل الريبوست اتجدّدت (20-group, 18-share-sheet, 10-stories-bar)، واختبار «post thread snapshot» بقى بيعمل scroll للبوست القديم بدل ما يفشل.
+- اختبارات: `tests/Feature/HashtagFollowTest.php` (٤)، و`mobile/flutter/test/hashtags_screen_test.dart` (٤).
