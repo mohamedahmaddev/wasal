@@ -75,6 +75,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 url: a.url,
                 read: true,
                 createdAt: a.createdAt,
+                kind: a.kind,
+                actor: a.actor,
+                others: a.others,
               ),
             )
             .toList();
