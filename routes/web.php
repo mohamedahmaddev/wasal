@@ -85,6 +85,28 @@ Route::get('events', [EventController::class, 'index'])->name('events.index');
 Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
 // The calendar file is public for a public event: a phone asks for it without a session.
 Route::get('events/{event}/calendar.ics', [EventController::class, 'calendar'])->whereNumber('event')->name('events.calendar')->middleware('throttle:60,1');
+// A deploy can land before its migrations, and the site then serves code that
+// asks the database for columns it does not have. That is exactly how every
+// profile started returning 500 on Dec 9 while /up stayed green. This page
+// answers 503 until the schema catches up, so a half-deployed site is visible
+// from outside instead of only to the people hitting it.
+Route::get('health', function () {
+    $ran = \Illuminate\Support\Facades\DB::table('migrations')->pluck('migration')->all();
+    $files = collect(glob(database_path('migrations/*.php')))
+        ->map(fn (string $file) => basename($file, '.php'))
+        ->all();
+    $pending = array_values(array_diff($files, $ran));
+
+    if ($pending !== []) {
+        \Illuminate\Support\Facades\Log::warning('Deploy is ahead of the database', ['pending' => $pending]);
+    }
+
+    return response()->json([
+        'ok' => $pending === [],
+        'pending' => count($pending),
+    ], $pending === [] ? 200 : 503);
+})->middleware('throttle:60,1');
+
 Route::view('privacy', 'text.privacy')->name('privacy');
 Route::view('delete-account', 'text.delete-account')->name('account.deletion');
 Route::get('@{user:username}', [ProfileController::class, 'show'])->name('profile.show');
