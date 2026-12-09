@@ -488,8 +488,13 @@ class ContentController extends Controller
         $rows = User::query()
             ->where('id', '!=', $me->id)
             ->when($q !== '', function ($query) use ($q) {
-                $like = '%'.$q.'%';
-                $query->where(fn ($w) => $w->where('username', 'ilike', $like)->orWhere('name', 'ilike', $like));
+                // "ilike" only exists on Postgres, so this endpoint answered 500
+                // on MySQL and SQLite. The Arabic shapes are folded instead, so
+                // «احمد» suggests «أحمد» the way search already does.
+                $like = ArabicSearch::like($q);
+                $query->where(fn ($w) => $w
+                    ->whereRaw(ArabicSearch::column('username').' like ?', [$like])
+                    ->orWhereRaw(ArabicSearch::column('name').' like ?', [$like]));
             })
             ->orderBy('name')
             ->limit(8)
