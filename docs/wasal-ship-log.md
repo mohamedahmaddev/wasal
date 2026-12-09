@@ -576,3 +576,8 @@
 - كان ناقص: التطبيق كان بيعمل هايلايت ومش بيعرف يشيله. الويب كان فيه الحذف من الأول (`DELETE /highlights/{highlight}`).
 - الملفات: `mobile/flutter/lib/screens/highlights_screen.dart` (`_ownerMenu` + `onChanged`)، `profile_screen.dart` (بيربط `_load`)، ومفاتيح `deleteHighlight` و`highlightDeleted` في `strings.dart`.
 - اختبارات: `mobile/flutter/test/highlights_test.dart` (٢).
+
+## نسخة التطبيق (app-signed-20261209e)
+- فيها إشعار التوبيكات في الجرس (بايب «توبيكات» في الفلتر + سويتش «بوستات في توبيكات بتابعها» في الإعدادات) وحذف الهايلايت من البروفايل بالضغطة الطويلة. مبنية من الكوميت c5a3fa5.
+- لينك التحميل: release app-signed-20261209e، الحجم ١٠٣٬٧٧٩٬٣٤٩ بايت، والـ sha256 c05f0e8cd79dcd00212767b6e3c59b42d8d0f76cf18bd4d579ed06b250c54feb (اتطابق مع digest اللي GitHub رجّعه، والملف جوّاه فيه `highlightDeleted` يعني التغيير فعلًا جواه).
+- نسخة app-signed-20261209d اتخطّت.
