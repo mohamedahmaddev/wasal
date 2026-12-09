@@ -763,6 +763,27 @@ void main() {
     expect(find.text('2/2'), findsOneWidget);
   });
 
+  testWidgets('media gallery snapshot', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.pumpAndSettle();
+    final mediaTab = find.byKey(const ValueKey('profile-tab-media'));
+    await tester.ensureVisible(mediaTab);
+    await tester.pumpAndSettle();
+    await tester.tap(mediaTab);
+    await tester.pumpAndSettle();
+    final tile = find.byKey(const ValueKey('media-tile-7'));
+    await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/29-media-gallery.png'));
+  });
+
   testWidgets('hashtag sort snapshot', (tester) async {
     final api = _DemoApi();
     final state = AppState(api: api);
