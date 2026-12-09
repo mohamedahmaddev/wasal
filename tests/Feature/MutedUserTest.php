@@ -72,6 +72,27 @@ class MutedUserTest extends TestCase
         $this->actingAs($me)->get('/hashtags/خبر')->assertOk()->assertDontSee($hidden->body);
     }
 
+    public function test_a_muted_author_leaves_the_story_bar(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create(['username' => 'loud_one']);
+        $me->following()->attach($author->id);
+        $author->stories()->create(['body' => 'ستوري من حد مكتوم', 'audience' => 'everyone']);
+
+        [, $token] = ApiToken::issue($me);
+        $headers = ['Authorization' => 'Bearer '.$token];
+
+        $this->withHeaders($headers)->getJson('/api/v1/stories')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $me->mutedUsers()->attach($author->id);
+
+        $this->withHeaders($headers)->getJson('/api/v1/stories')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
     public function test_the_app_can_mute_list_and_unmute(): void
     {
         $me = User::factory()->create();
