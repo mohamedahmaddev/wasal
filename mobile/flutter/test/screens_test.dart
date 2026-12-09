@@ -134,8 +134,16 @@ class _DemoApi extends ApiClient {
   @override
   Future<PostPage> explore({int page = 1}) => feed(page: page);
 
+  bool lastProfileMedia = false;
+
   @override
-  Future<PostPage> profilePosts(String username, {int page = 1}) => feed(page: page);
+  Future<PostPage> profilePosts(String username, {int page = 1, bool media = false}) {
+    lastProfileMedia = media;
+    if (!media) return feed(page: page);
+    return Future.value(PostPage(posts: [
+      Post(id: 7, body: 'صورة من الوسائط', author: _me, image: 'https://example.test/a.jpg'),
+    ]));
+  }
 
   Map<String, dynamic> _groupRow(String name, String slug, int members, String privacy) => {
         'id': slug.hashCode.abs(),
@@ -579,6 +587,62 @@ void main() {
     await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/06-profile.png'));
+  });
+
+  testWidgets('the profile media tab asks for the pictures only', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.pumpAndSettle();
+
+    expect(api.lastProfileMedia, isFalse);
+
+    // The pills sit under the profile card, so a phone has to scroll to them.
+    final mediaTab = find.byKey(const ValueKey('profile-tab-media'));
+    final postsTab = find.byKey(const ValueKey('profile-tab-posts'));
+    await tester.ensureVisible(mediaTab);
+    await tester.pumpAndSettle();
+    await tester.tap(mediaTab);
+    await tester.pumpAndSettle();
+
+    expect(api.lastProfileMedia, isTrue);
+    // The card sits under the same tall header, so scroll to the post itself.
+    await tester.scrollUntilVisible(
+      find.text('صورة من الوسائط'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('صورة من الوسائط'), findsOneWidget);
+
+    await tester.ensureVisible(postsTab);
+    await tester.pumpAndSettle();
+    await tester.tap(postsTab);
+    await tester.pumpAndSettle();
+    expect(api.lastProfileMedia, isFalse);
+  });
+
+  testWidgets('profile media tab snapshot', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.pumpAndSettle();
+    // The snapshot is of the two pills themselves, so it is taken where they
+    // are on screen rather than at the top of the profile.
+    final mediaTab = find.byKey(const ValueKey('profile-tab-media'));
+    await tester.ensureVisible(mediaTab);
+    await tester.pumpAndSettle();
+    await tester.tap(mediaTab);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(mediaTab, -200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/26-profile-media.png'));
   });
 
   testWidgets('post thread snapshot', (tester) async {

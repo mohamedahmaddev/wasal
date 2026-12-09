@@ -72,8 +72,10 @@ class UserController extends Controller
     {
         abort_if($request->user()->hasBlocked($user) || $user->hasBlocked($request->user()), 403);
 
-        // The pinned post leads the profile, exactly like the website.
+        // The pinned post leads the profile, exactly like the website. The
+        // profile's media tab asks for the pictures only.
         $posts = $user->posts()->with(['user', 'comments.user'])->withCount(['likes', 'comments'])
+            ->when($request->boolean('media'), fn ($q) => $q->whereNotNull('image'))
             ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')->latest()->paginate(10);
 
         return PostResource::collection($posts);

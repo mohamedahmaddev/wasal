@@ -587,8 +587,10 @@ class ContentController extends Controller
         $me = $request->user();
         abort_if($me->hasBlocked($user) || $user->hasBlocked($me), 404);
 
-        // The pinned post leads the profile, exactly like the website.
+        // The pinned post leads the profile, exactly like the website. The
+        // profile's media tab asks for the pictures only.
         $posts = $user->posts()->with('user')
+            ->when($request->boolean('media'), fn ($q) => $q->whereNotNull('image'))
             ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')
             ->latest('id')->paginate(15);
 

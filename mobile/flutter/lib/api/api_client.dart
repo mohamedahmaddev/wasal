@@ -316,8 +316,10 @@ class ApiClient {
   Future<PostPage> explore({int page = 1}) =>
       _get('/explore', query: {'page': '$page'}).then(_posts);
 
-  Future<PostPage> profilePosts(String username, {int page = 1}) =>
-      _get('/users/$username/posts', query: {'page': '$page'}).then(_posts);
+  /// Their posts. `media: true` asks for the pictures only, which is the
+  /// profile's media tab.
+  Future<PostPage> profilePosts(String username, {int page = 1, bool media = false}) =>
+      _get('/users/$username/posts', query: {'page': '$page', if (media) 'media': '1'}).then(_posts);
 
   Future<Post> post(int id) async =>
       Post.fromJson(Map<String, dynamic>.from((await _get('/posts/$id') as Map)['data'] as Map));

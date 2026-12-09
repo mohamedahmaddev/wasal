@@ -31,7 +31,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Highlight> _highlights = const [];
   StoryGroup? _stories;
   String? _error;
-  final _listKey = GlobalKey<PostListViewState>();
+
+  /// Which half of the profile is on screen: what they wrote, or the pictures.
+  String _tab = 'posts';
 
   String _target = '';
   bool _started = false;
@@ -202,10 +204,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
       body: PostListView(
-        key: _listKey,
-        load: (page) => state.api.profilePosts(profile.author.username, page: page),
+        // A fresh list per tab: the media tab is a different question, not a
+        // filter over the posts already on screen.
+        key: ValueKey('profile-$_tab'),
+        load: (page) => state.api.profilePosts(profile.author.username, page: page, media: _tab == 'media'),
+        emptyIcon: _tab == 'media' ? Icons.photo_library_outlined : Icons.dynamic_feed_rounded,
+        emptyExtra: _tab == 'media' ? Text(t('noPictures')) : null,
         header: _ProfileHeader(
           profile: profile,
+          tab: _tab,
+          onTab: (value) => setState(() => _tab = value),
           stories: _stories,
           onOpenStories: _stories == null
               ? null
@@ -286,6 +294,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({
     required this.profile,
+    required this.tab,
+    required this.onTab,
     required this.onEdit,
     required this.onToggleFollow,
     required this.highlights,
@@ -298,6 +308,8 @@ class _ProfileHeader extends StatelessWidget {
   });
 
   final Profile profile;
+  final String tab;
+  final ValueChanged<String> onTab;
   final VoidCallback onEdit;
   final VoidCallback onToggleFollow;
   final List<Highlight> highlights;
@@ -543,7 +555,65 @@ class _ProfileHeader extends StatelessWidget {
               ),
             ),
           if (settings != null) settings!,
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _ProfileTab(
+                  key: const ValueKey('profile-tab-posts'),
+                  label: t('posts'),
+                  active: tab == 'posts',
+                  onTap: () => onTab('posts'),
+                ),
+                const SizedBox(width: 8),
+                _ProfileTab(
+                  key: const ValueKey('profile-tab-media'),
+                  label: t('media'),
+                  active: tab == 'media',
+                  onTap: () => onTab('media'),
+                ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// One of the two pills under the profile card: posts or pictures.
+class _ProfileTab extends StatelessWidget {
+  const _ProfileTab({super.key, required this.label, required this.active, required this.onTap});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: active ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: active ? WasalGradients.brand : null,
+            color: active ? null : scheme.onSurface.withValues(alpha: 0.06),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: active ? Colors.white : scheme.onSurface.withValues(alpha: 0.72),
+            ),
+          ),
+        ),
       ),
     );
   }
