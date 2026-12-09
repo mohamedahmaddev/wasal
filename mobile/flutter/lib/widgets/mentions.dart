@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../models.dart';
+import '../screens/hashtag_screen.dart';
 import '../strings.dart';
 import '../theme.dart';
 
@@ -120,31 +121,58 @@ class MentionFinder {
 
 /// Post and comment bodies with @username highlighted and tappable.
 class MentionText extends StatelessWidget {
-  const MentionText(this.text, {super.key, this.style, this.onTapUser, this.maxLines});
+  const MentionText(this.text, {super.key, this.style, this.onTapUser, this.onTapTag, this.maxLines});
 
   final String text;
   final TextStyle? style;
   final void Function(String username)? onTapUser;
+
+  /// Tapping a #tag hands over its name in lower case, the way the API stores it.
+  final void Function(String tag)? onTapTag;
   final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final spans = <InlineSpan>[];
-    final regex = RegExp(r'@([A-Za-z0-9_\.]+)');
+    final regex = RegExp(r'@([A-Za-z0-9_\.]+)|#([\p{L}\p{N}_]+)', unicode: true);
     var last = 0;
     for (final m in regex.allMatches(text)) {
       if (m.start > last) spans.add(TextSpan(text: text.substring(last, m.start)));
-      final username = m.group(1) ?? '';
-      spans.add(
-        TextSpan(
-          text: '@$username',
-          style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
-          recognizer: onTapUser == null
-              ? null
-              : (TapGestureRecognizer()..onTap = () => onTapUser!(username)),
-        ),
-      );
+      final username = m.group(1);
+      final tag = m.group(2);
+      if (username != null) {
+        spans.add(
+          TextSpan(
+            text: '@$username',
+            style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
+            recognizer: onTapUser == null
+                ? null
+                : (TapGestureRecognizer()..onTap = () => onTapUser!(username)),
+          ),
+        );
+      } else if (tag != null) {
+        spans.add(
+          TextSpan(
+            text: '#$tag',
+            style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
+            // Every #tag opens its page, whether or not the caller passed a
+            // handler; the website has always worked that way.
+            recognizer: TapGestureRecognizer()
+              ..onTap = () {
+                final name = tag.toLowerCase();
+                final handler = onTapTag;
+                if (handler != null) {
+                  handler(name);
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => HashtagScreen(name: name)),
+                  );
+                }
+              },
+          ),
+        );
+      }
       last = m.end;
     }
     if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
