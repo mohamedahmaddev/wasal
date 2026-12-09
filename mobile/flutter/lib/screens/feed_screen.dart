@@ -189,7 +189,24 @@ class PostListViewState extends State<PostListView> {
                     crossAxisSpacing: 4,
                   ),
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) => _MediaTile(post: _posts[i]),
+                    (context, i) {
+                      final post = _posts[i];
+                      final image = post.image ?? '';
+                      final pictures = [for (final p in _posts) if ((p.image ?? '').isNotEmpty) p];
+
+                      return _MediaTile(
+                        post: post,
+                        onOpen: image.isEmpty
+                            ? null
+                            : () => openImage(
+                                  context,
+                                  image,
+                                  caption: post.body,
+                                  urls: [for (final p in pictures) p.image!],
+                                  captions: [for (final p in pictures) p.body],
+                                ),
+                      );
+                    },
                     childCount: _posts.length,
                   ),
                 ),
@@ -718,9 +735,10 @@ class _Composer extends StatelessWidget {
 /// One square in the media wall. The picture fills it; the whole tile opens
 /// the viewer with the post's words underneath.
 class _MediaTile extends StatelessWidget {
-  const _MediaTile({required this.post});
+  const _MediaTile({required this.post, this.onOpen});
 
   final Post post;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -730,7 +748,7 @@ class _MediaTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         key: ValueKey('media-tile-${post.id}'),
-        onTap: image.isEmpty ? null : () => openImage(context, image, caption: post.body),
+        onTap: onOpen,
         child: Container(
           color: scheme.onSurface.withValues(alpha: 0.06),
           child: image.isEmpty

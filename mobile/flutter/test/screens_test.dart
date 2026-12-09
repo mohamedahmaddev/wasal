@@ -168,6 +168,7 @@ class _DemoApi extends ApiClient {
     if (!media) return feed(page: page);
     return Future.value(PostPage(posts: [
       Post(id: 7, body: 'صورة من الوسائط', author: _me, image: 'https://example.test/a.jpg'),
+      Post(id: 8, body: 'صورة تانية من الوسائط', author: _me, image: 'https://example.test/b.jpg'),
     ]));
   }
 
@@ -733,6 +734,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.lastHashtagSort, 'top');
     expect(find.text('بوست الهاشتاج'), findsOneWidget);
+  });
+
+  testWidgets('the media wall opens a gallery you can swipe', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.pumpAndSettle();
+    final mediaTab = find.byKey(const ValueKey('profile-tab-media'));
+    await tester.ensureVisible(mediaTab);
+    await tester.pumpAndSettle();
+    await tester.tap(mediaTab);
+    await tester.pumpAndSettle();
+
+    final tile = find.byKey(const ValueKey('media-tile-7'));
+    await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1/2'), findsOneWidget);
+    // The app is RTL, so the next picture is a swipe towards the start.
+    await tester.fling(find.byType(PageView), const Offset(320, 0), 1200);
+    await tester.pumpAndSettle();
+    expect(find.text('2/2'), findsOneWidget);
   });
 
   testWidgets('hashtag sort snapshot', (tester) async {
