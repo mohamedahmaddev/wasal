@@ -587,3 +587,8 @@
 - الويب: `ProfileController@show` بيحسب `hasStories` بنفس قاعدة صفحة الستوري (`StoryRepository::activeFor` + `canViewStory`)، فاللي مش مسموح له يشوفها مش هيشوف حلقة، والستوري المنتهية مش بتعمل حلقة. الاختبارات: `tests/Feature/ProfileStoryRingTest.php` (٣).
 - التطبيق: `ProfileScreen` بيجيب ستوريه من `GET /api/v1/users/{user}/stories` وبيعرض الحلقة في هيدر البروفايل (`_AvatarWithStories`)، والضغط بيفتح `StoryViewerScreen`. لو الطلب فشل، البروفايل بيفتح عادي من غير حلقة.
 - لسه محتاج APK: الحلقة في التطبيق.
+
+## نسخة التطبيق (app-signed-20261209f)
+- فيها حلقة الستوري على البروفايل. مبنية من الكوميت 72d08b0.
+- لينك التحميل: release app-signed-20261209f، الحجم ١٠٣٬٧٧٩٬٣٤٩ بايت، والـ sha256 11a4146b4e15e39e619d47740ac504693b98f134c57152c99ac536dfd4bcce6d (اتطابق مع digest اللي GitHub رجّعه، وجوّاه `_AvatarWithStories` يعني التغيير فعلًا جواه).
+- نسخة app-signed-20261209e اتخطّت.
