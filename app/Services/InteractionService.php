@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Events\PostEngagement;
 use App\Events\ReactionGiven;
 use App\Events\PostLiked;
+use App\Events\FollowRequestAccepted;
+use App\Events\FollowRequested;
 use App\Events\UserFollowed;
 use App\Models\Post;
 use App\Models\User;
@@ -78,6 +80,10 @@ class InteractionService
             UserFollowed::dispatch($follower, $target);
         }
 
+        if ($state === 'requested') {
+            FollowRequested::dispatch($follower, $target);
+        }
+
         return $state;
     }
 
@@ -97,6 +103,8 @@ class InteractionService
         });
 
         Cache::forget("suggest_ids:{$requester->id}");
+
+        FollowRequestAccepted::dispatch($owner, $requester);
 
         return true;
     }

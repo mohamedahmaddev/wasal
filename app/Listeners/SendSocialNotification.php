@@ -3,6 +3,8 @@
 namespace App\Listeners;
 
 use App\Events\CommentPosted;
+use App\Events\FollowRequestAccepted;
+use App\Events\FollowRequested;
 use App\Events\PostLiked;
 use App\Events\PostReposted;
 use App\Events\ReactionGiven;
@@ -24,7 +26,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  */
 class SendSocialNotification implements ShouldQueue
 {
-    public function handle(PostLiked|CommentPosted|PostReposted|UserFollowed|ReactionGiven|StoryReacted $event): void
+    public function handle(PostLiked|CommentPosted|PostReposted|UserFollowed|ReactionGiven|StoryReacted|FollowRequested|FollowRequestAccepted $event): void
     {
         match (true) {
             $event instanceof PostLiked => $this->notify(
@@ -49,6 +51,20 @@ class SendSocialNotification implements ShouldQueue
                 ':name بدأ يتابعك ✨',
                 ['name' => $event->follower->name],
                 route('profile.show', $event->follower, false),
+                'follow',
+            ),
+            $event instanceof FollowRequested => $this->notify(
+                $event->owner, $event->requester,
+                ':name طلب يتابعك 🔒',
+                ['name' => $event->requester->name],
+                route('followRequests.index', [], false),
+                'follow',
+            ),
+            $event instanceof FollowRequestAccepted => $this->notify(
+                $event->requester, $event->owner,
+                ':name قبل طلب المتابعة بتاعك ✅',
+                ['name' => $event->owner->name],
+                route('profile.show', $event->owner, false),
                 'follow',
             ),
         };
