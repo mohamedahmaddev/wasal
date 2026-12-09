@@ -48,6 +48,29 @@ class PrivateAccountVisibilityTest extends TestCase
         $this->assertTrue($ids->contains($post->id));
     }
 
+    public function test_the_profile_hides_the_posts_from_a_stranger(): void
+    {
+        [$owner, $post] = $this->privateAuthorWithPost();
+        $stranger = User::factory()->create();
+
+        $this->actingAs($stranger)->get('/@'.$owner->username)->assertOk()->assertDontSee($post->body);
+
+        $stranger->following()->attach($owner->id);
+
+        $this->actingAs($stranger)->get('/@'.$owner->username)->assertOk()->assertSee($post->body);
+    }
+
+    public function test_opening_the_same_profile_twice_in_a_day_is_fine(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+
+        $this->actingAs($stranger)->get('/@'.$owner->username)->assertOk();
+        $this->actingAs($stranger)->get('/@'.$owner->username)->assertOk();
+
+        $this->assertSame(1, \App\Models\ProfileView::where('viewed_id', $owner->id)->count());
+    }
+
     public function test_the_api_refuses_the_posts_of_a_private_account(): void
     {
         [$owner] = $this->privateAuthorWithPost();
