@@ -32,26 +32,32 @@ class SocialActivity extends Notification
      */
     public static function whereKind($query, string $kind)
     {
-        return $query->whereRaw(static::jsonPath('kind').' = ?', [$kind]);
+        return $query->whereRaw(static::jsonPath('kind', $query).' = ?', [$kind]);
     }
 
     /** Narrow a notifications query to one page (the post, profile or chat). */
     public static function whereUrl($query, string $url)
     {
-        return $query->whereRaw(static::jsonPath('url').' = ?', [$url]);
+        return $query->whereRaw(static::jsonPath('url', $query).' = ?', [$url]);
     }
 
     /** Narrow a notifications query to the person who did the thing. */
     public static function whereActor($query, int $actorId)
     {
-        return $query->whereRaw(static::jsonPath('actor_id').' = ?', [$actorId]);
+        return $query->whereRaw(static::jsonPath('actor_id', $query).' = ?', [$actorId]);
     }
 
-    private static function jsonPath(string $key): string
+    private static function jsonPath(string $key, $query): string
     {
-        return DB::connection()->getDriverName() === 'sqlite'
-            ? "json_extract(data, '$.$key')"
-            : "data::json->>'$key'";
+        return match ($query->getConnection()->getDriverName()) {
+            'sqlite' => "json_extract(data, '$.$key')",
+            'pgsql' => "data::json->>'$key'",
+            // MySQL and MariaDB read the same text as JSON with this pair. The
+            // old code assumed Postgres for everything that was not SQLite, so
+            // any other database got a cast it does not have and the whole
+            // notification query failed.
+            default => "json_unquote(json_extract(data, '$.$key'))",
+        };
     }
 
     public function via(object $notifiable): array
