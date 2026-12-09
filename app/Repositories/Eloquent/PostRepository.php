@@ -71,9 +71,21 @@ class PostRepository implements PostRepositoryInterface
     public function timelineFor(User $user, int $perPage = 10): LengthAwarePaginator
     {
         $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds());
+        $tagIds = $user->followedHashtags()->pluck('hashtags.id')->all();
 
         return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
-            ->whereIn('user_id', $authorIds)
+            ->where(function ($query) use ($authorIds, $tagIds) {
+                $query->whereIn('user_id', $authorIds);
+
+                if ($tagIds !== []) {
+                    // A topic I follow brings its posts here too, but never a
+                    // post from a group or a page: those stay where they were.
+                    $query->orWhere(fn ($tagged) => $tagged
+                        ->whereNull('group_id')
+                        ->whereNull('page_id')
+                        ->whereHas('hashtags', fn ($tag) => $tag->whereIn('hashtags.id', $tagIds)));
+                }
+            })
             // "مش مهتم" takes a post out of the feed for the person who hid it.
             ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->latest()->paginate($perPage);

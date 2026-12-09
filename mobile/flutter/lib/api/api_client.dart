@@ -524,6 +524,32 @@ class ApiClient {
   Future<PostPage> hashtagPosts(String name, {int page = 1}) =>
       _get('/hashtags/${Uri.encodeComponent(name)}', query: {'page': '$page'}).then(_posts);
 
+  /// The tag itself: whether I follow it, and how many people do.
+  Future<({bool following, int followers})> hashtagTag(String name) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/hashtags/${Uri.encodeComponent(name)}', query: {'page': '1'}) as Map,
+    );
+    final tag = body['tag'];
+    if (tag is! Map) return (following: false, followers: 0);
+
+    return (
+      following: tag['following'] == true,
+      followers: (tag['followers'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Follows a topic so its posts reach the latest feed, or stops following it.
+  Future<({bool following, int followers})> followHashtag(String name) async {
+    final body = Map<String, dynamic>.from(
+      await _post('/hashtags/${Uri.encodeComponent(name)}/follow') as Map,
+    );
+
+    return (
+      following: body['following'] == true,
+      followers: (body['followers'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   /// The tags people are using most, for the Explore row.
   Future<List<({String name, int count})>> trendingHashtags({String q = '', int limit = 20}) async {
     final query = <String, String>{

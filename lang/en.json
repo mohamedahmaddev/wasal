@@ -455,7 +455,7 @@
     "متأكد إنك عايز تشيلها؟": "Sure you want to remove it?",
     "متأكد؟ الجروب وبوستاته هيتمسحوا خلاص.": "Sure? The group and its posts will be gone.",
     "متأكد؟ هتخرج من كل الأجهزة والتطبيق.": "Sure? You will be signed out on every device and in the app.",
-    "متابع": "Follower",
+    "متابع": "followers",
     "متابَع من :n من اللي بتتابعهم": "Followed by :n of the people you follow",
     "مثلاً: مبرمجين الإسكندرية": "For example: Alexandria developers",
     "مش قادر أرفع الصورة.": "Could not upload the photo.",
@@ -893,5 +893,11 @@
     "رجّعه لبروفايلي": "Put it back on my profile",
     "امسحه خلاص": "Delete it for good",
     "متأكد؟ البوست هيتمسح خلاص ومش هيرجع.": "Sure? The post will be deleted for good and cannot come back.",
-    "مفيش بوستات في الأرشيف. لو شيلت بوست من بروفايلك هتلاقيه هنا.": "No posts in the archive. If you take a post off your profile it lands here."
+    "مفيش بوستات في الأرشيف. لو شيلت بوست من بروفايلك هتلاقيه هنا.": "No posts in the archive. If you take a post off your profile it lands here.",
+    "مش بتتابع #:tag خلاص.": "You are no longer following #:tag.",
+    "بتتابع #:tag. بوستاته هتيجي في الفيد بتاع «الأحدث».": "You follow #:tag now. Its posts show up in your Latest feed.",
+    "إلغاء متابعة الهاشتاج": "Stop following this hashtag",
+    "متابعة الهاشتاج": "Follow this hashtag",
+    "بتتابع": "Following",
+    "تابع": "Follow"
 }

@@ -149,6 +149,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('hashtags', [ContentController::class, 'hashtags'])->middleware('throttle:60,1');
         Route::get('hashtags/{name}', [ContentController::class, 'hashtag'])->middleware('throttle:60,1');
+        Route::post('hashtags/{name}/follow', [ContentController::class, 'followHashtag'])->middleware('throttle:60,1');
         Route::get('counts', [InboxController::class, 'counts']);
         Route::get('notifications', [InboxController::class, 'notifications']);
         Route::post('notifications/read', [InboxController::class, 'readAllNotifications']);

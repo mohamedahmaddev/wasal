@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Hashtag;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -38,6 +39,24 @@ class HashtagController extends Controller
             ->latest()
             ->paginate(10);
 
-        return view('hashtags.show', ['hashtag' => $hashtag, 'posts' => $posts]);
+        return view('hashtags.show', [
+            'hashtag' => $hashtag,
+            'posts' => $posts,
+            'following' => $hashtag->isFollowedBy($request->user()),
+            'followers' => $hashtag->followers()->count(),
+        ]);
+    }
+
+    /** Follow a topic so its posts reach the latest feed, or stop following it. */
+    public function toggleFollow(Request $request, Hashtag $hashtag): RedirectResponse
+    {
+        $me = $request->user();
+        $on = $hashtag->isFollowedBy($me);
+
+        $on ? $hashtag->followers()->detach($me->id) : $hashtag->followers()->attach($me->id);
+
+        return back()->with('status', $on
+            ? __('مش بتتابع #:tag خلاص.', ['tag' => $hashtag->name])
+            : __('بتتابع #:tag. بوستاته هتيجي في الفيد بتاع «الأحدث».', ['tag' => $hashtag->name]));
     }
 }

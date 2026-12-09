@@ -728,7 +728,26 @@ class ContentController extends Controller
             ->orderByDesc('id')
             ->paginate(15);
 
-        return $this->page($posts, $request);
+        $page = $this->page($posts, $request)->getData(true);
+        $page['tag'] = [
+            'name' => $tag->name,
+            'following' => $tag->isFollowedBy($me),
+            'followers' => $tag->followers()->count(),
+        ];
+
+        return response()->json($page);
+    }
+
+    /** Follow a topic, or stop following it. Its posts reach the latest feed. */
+    public function followHashtag(Request $request, string $name): JsonResponse
+    {
+        $me = $request->user();
+        $tag = Hashtag::where('name', ltrim(mb_strtolower($name), '#'))->firstOrFail();
+        $on = $tag->isFollowedBy($me);
+
+        $on ? $tag->followers()->detach($me->id) : $tag->followers()->attach($me->id);
+
+        return response()->json(['following' => ! $on, 'followers' => $tag->followers()->count()]);
     }
 
     /** The tags people are using most, for the app's Explore row. */

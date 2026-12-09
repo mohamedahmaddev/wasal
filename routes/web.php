@@ -232,6 +232,7 @@ Route::middleware('auth')->group(function () {
     Route::get('saved', [PostController::class, 'saved'])->name('posts.saved');
     Route::get('hashtags', [HashtagController::class, 'index'])->name('hashtags.index');
     Route::get('hashtags/{hashtag:name}', [HashtagController::class, 'show'])->name('hashtags.show');
+    Route::post('hashtags/{hashtag:name}/follow', [HashtagController::class, 'toggleFollow'])->name('hashtags.follow')->middleware('throttle:60,1');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
     Route::post('notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');

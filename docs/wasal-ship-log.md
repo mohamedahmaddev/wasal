@@ -542,3 +542,9 @@
 - لينك التحميل: release app-signed-20261209c، الحجم ١٠٣٬٧٦٢٬٩٦٥ بايت، والـ sha256 6d0c5edc822fe6127c8a91ee23d3cd873f1e29819f88930a0d1d5571ed4f0a7c (اتطابق مع digest اللي GitHub رجّعه).
 - نسخة app-signed-20261209b اتخطّت.
 - كمان صورة الشاشة المرجعية (golden) بتاعة الفيد بقت فيها بوست معاد نشره، عشان شكل الريبوست يتشاف في أي تغيير جاي.
+
+## متابعة الهاشتاج: بوستات التوبيك توصل للفيد
+- زرار «تابع / بتتابع» على صفحة الهاشتاج في الويب (مع عدد المتابعين)، ونفس الزرار في التطبيق في هيدر شاشة الهاشتاج.
+- اللي بيتابع توبيك، بوستاته بتظهر في الفيد «الأحدث» حتى لو مش متابع صاحب البوست، ومش بتظهر في الفيد «الأصدقاء» (ده لسه للمتابعين بس).
+- بوستات الجروبات والصفحات مستثناة من قاعدة التوبيك، عشان الخصوصية بتاعة الجروب تفضل زي ما هي.
+- الملفات: `database/migrations/2026_12_09_030000_create_hashtag_follows_table.php`، `app/Models/Hashtag.php` (`followers`/`isFollowedBy`)، `app/Models/User.php` (`followedHashtags`)، `app/Repositories/Eloquent/PostRepository.php` (`timelineFor`)، `app/Http/Controllers/HashtagController.php`، `app/Http/Controllers/Api/V1/ContentController.php` (`hashtag` بقى بيرجّع `tag` و`followHashtag`)، `resources/views/hashtags/show.blade.php`، والتطبيق `api_client.hashtagTag/followHashtag` + `hashtag_screen.dart`. اختبارات: `tests/Feature/HashtagFollowTest.php` (٣).

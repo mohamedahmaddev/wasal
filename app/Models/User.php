@@ -126,6 +126,12 @@ class User extends Authenticatable
         return $this->hasMany(MutedWord::class);
     }
 
+    /** The topics this person follows, whose posts reach the latest feed. */
+    public function followedHashtags(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Hashtag::class, 'hashtag_follows')->withTimestamps();
+    }
+
     public function blockedUserIds(): \Illuminate\Support\Collection
     {
         return \Illuminate\Support\Facades\DB::table('blocks')

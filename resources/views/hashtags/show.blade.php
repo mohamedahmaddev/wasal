@@ -6,8 +6,14 @@
         <span class="ib" style="width:38px;height:38px"><x-icon name="hash" :size="20"/></span>
         <div class="flex-1">
             <h1 class="font-bold" dir="auto">#{{ $hashtag->name }}</h1>
-            <p class="text-xs muted">{{ $posts->total() }} {{ __('بوست بالهاشتاج ده') }}</p>
+            <p class="text-xs muted">{{ $posts->total() }} {{ __('بوست بالهاشتاج ده') }} · {{ $followers }} {{ __('متابع') }}</p>
         </div>
+        <form method="POST" action="{{ route('hashtags.follow', $hashtag) }}">
+            @csrf
+            <button class="btn {{ $following ? 'btn-soft on' : '' }}" title="{{ $following ? __('إلغاء متابعة الهاشتاج') : __('متابعة الهاشتاج') }}">
+                <x-icon :name="$following ? 'check' : 'plus'" :size="16"/>{{ $following ? __('بتتابع') : __('تابع') }}
+            </button>
+        </form>
     </div>
 
     @forelse($posts as $post)
