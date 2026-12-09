@@ -592,13 +592,19 @@ class Story {
 
 /// One person who watched one of my stories.
 class StoryViewer {
-  StoryViewer({required this.author, this.viewedAt});
+  StoryViewer({required this.author, this.viewedAt, this.reaction});
 
   final Author author;
   final DateTime? viewedAt;
 
-  factory StoryViewer.fromJson(Map<String, dynamic> j) =>
-      StoryViewer(author: Author.fromJson(j), viewedAt: _date(j['viewed_at']));
+  /// The emoji they left on the story, when they left one.
+  final String? reaction;
+
+  factory StoryViewer.fromJson(Map<String, dynamic> j) => StoryViewer(
+    author: Author.fromJson(j),
+    viewedAt: _date(j['viewed_at']),
+    reaction: j['reaction'] as String?,
+  );
 }
 
 /// A pin on a profile: a name and a few stories that stay after the 24 hour

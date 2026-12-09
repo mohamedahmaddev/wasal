@@ -84,4 +84,20 @@ class StoryReactionTest extends TestCase
         $this->actingAs($owner)->post("/stories/{$story->id}/react", ['emoji' => '😂'])->assertRedirect();
         $this->assertSame(1, $owner->fresh()->notifications()->count());
     }
+
+    public function test_the_owner_sees_the_emoji_next_to_the_viewer(): void
+    {
+        $owner = User::factory()->create();
+        $me = User::factory()->create();
+        $story = $this->story($owner);
+        [, $plain] = ApiToken::issue($me);
+
+        $this->withHeaders(['Authorization' => 'Bearer '.$plain])
+            ->postJson("/api/v1/stories/{$story->id}/view")->assertOk();
+        $this->actingAs($me)->post("/stories/{$story->id}/react", ['emoji' => '❤️'])->assertRedirect();
+
+        $this->actingAs($owner)->getJson("/stories/{$story->id}/viewers")
+            ->assertOk()
+            ->assertJsonPath('data.0.reaction', '❤️');
+    }
 }

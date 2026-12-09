@@ -234,6 +234,12 @@
                         tm.style.fontSize = '12px';
                         box.appendChild(nm); box.appendChild(tm);
                         row.appendChild(img); row.appendChild(box);
+                        if (v.reaction) {
+                            var em = document.createElement('span');
+                            em.textContent = v.reaction;
+                            em.style.cssText = 'margin-inline-start:auto;font-size:18px';
+                            row.appendChild(em);
+                        }
                         viewersList.appendChild(row);
                     });
                 })

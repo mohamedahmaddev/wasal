@@ -63,6 +63,8 @@ class StoryController extends Controller
         abort_unless($request->user()->id === $story->user_id, 403);
 
         $rows = $stories->viewers($story);
+        // A viewer who left an emoji shows it next to their name.
+        $reactions = $story->reactions()->pluck('emoji', 'user_id');
 
         return response()->json([
             'count' => $rows->count(),
@@ -71,6 +73,7 @@ class StoryController extends Controller
                 'username' => $view->user?->username,
                 'avatar' => $view->user?->avatarUrl(),
                 'at' => $view->created_at?->diffForHumans(),
+                'reaction' => $reactions[$view->user_id] ?? null,
             ])->values(),
         ]);
     }

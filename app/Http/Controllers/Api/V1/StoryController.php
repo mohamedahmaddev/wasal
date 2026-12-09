@@ -157,11 +157,14 @@ class StoryController extends Controller
         abort_unless($request->user()->id === $story->user_id, 403);
 
         $rows = $stories->viewers($story);
+        // A viewer who left an emoji shows it next to their name.
+        $reactions = $story->reactions()->pluck('emoji', 'user_id');
 
         return response()->json([
             'count' => $rows->count(),
             'data' => $rows->map(fn ($view) => (new UserResource($view->user))->resolve() + [
                 'viewed_at' => $view->created_at?->toIso8601String(),
+                'reaction' => $reactions[$view->user_id] ?? null,
             ])->values(),
         ]);
     }

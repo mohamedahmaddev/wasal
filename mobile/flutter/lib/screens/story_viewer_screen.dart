@@ -288,6 +288,8 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
                                   ],
                                 ),
                               ),
+                              if (viewer.reaction != null)
+                                Text(viewer.reaction!, style: const TextStyle(fontSize: 18)),
                             ],
                           );
                         },
