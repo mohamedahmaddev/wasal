@@ -16,12 +16,16 @@ class HighlightsRow extends StatelessWidget {
     required this.isMe,
     required this.onOpen,
     required this.onAdd,
+    this.onChanged,
   });
 
   final List<Highlight> highlights;
   final bool isMe;
   final void Function(Highlight) onOpen;
   final VoidCallback onAdd;
+
+  /// Called after a pin is deleted, so the profile can reload its row.
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,7 @@ class HighlightsRow extends StatelessWidget {
             _Pin(
               label: highlight.title,
               onTap: () => onOpen(highlight),
-              onLongPress: isMe ? () => _pickCover(context, highlight) : null,
+              onLongPress: isMe ? () => _ownerMenu(context, highlight, onChanged) : null,
               child: highlight.cover == null || highlight.cover!.isEmpty
                   ? const DecoratedBox(
                       decoration: BoxDecoration(gradient: WasalGradients.brand),
@@ -50,6 +54,67 @@ class HighlightsRow extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Long-press on my own pin: change the cover, or delete the highlight. The app
+/// could create highlights but never take one down again.
+Future<void> _ownerMenu(BuildContext context, Highlight highlight, VoidCallback? onChanged) async {
+  final app = AppScope.of(context);
+  final t = T(app.lang);
+  final messenger = ScaffoldMessenger.of(context);
+
+  final action = await showModalBottomSheet<String>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.image_outlined),
+            title: Text(t('changeCover')),
+            onTap: () => Navigator.of(sheet).pop('cover'),
+          ),
+          ListTile(
+            leading: Icon(Icons.delete_outline_rounded, color: Theme.of(sheet).colorScheme.error),
+            title: Text(t('delete'), style: TextStyle(color: Theme.of(sheet).colorScheme.error)),
+            onTap: () => Navigator.of(sheet).pop('delete'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  if (action == 'cover' && context.mounted) {
+    await _pickCover(context, highlight);
+    return;
+  }
+
+  if (action != 'delete' || !context.mounted) return;
+
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(t('deleteHighlight')),
+      content: Text(highlight.title),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(t('cancel'))),
+        TextButton(
+          onPressed: () => Navigator.of(dialog).pop(true),
+          child: Text(t('delete'), style: TextStyle(color: Theme.of(dialog).colorScheme.error)),
+        ),
+      ],
+    ),
+  );
+
+  if (sure != true) return;
+
+  try {
+    await app.api.deleteHighlight(highlight.id);
+    onChanged?.call();
+    messenger.showSnackBar(SnackBar(content: Text(t('highlightDeleted'))));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('$e')));
   }
 }
 

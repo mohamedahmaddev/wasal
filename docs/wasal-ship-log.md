@@ -570,3 +570,9 @@
 - الملفات: `app/Listeners/NotifyTopicFollowers.php` (بيسمع `FeedPostCreated`)، `app/Notifications/SocialActivity.php` (`topic`)، `app/Services/NotificationPrefs.php` (مجموعة `topics`)، وفيو الإشعارات والإعدادات، والتطبيق `alerts_screen.dart` و`settings_screen.dart`.
 - اختبارات: `tests/Feature/TopicNotificationTest.php` (٤).
 - لسه محتاج APK: بايب الفلتر والسويتش في التطبيق (الإشعار نفسه بيوصل ويظهر في «الكل» على نسخة د عادي).
+
+## حذف الهايلايت من التطبيق
+- ضغطة طويلة على الهايلايت بتاعك في البروفايل بقت تفتح قايمة فيها «تغيير الغلاف» و«حذف». الحذف بيسأل قبلها، وبعد الحذف البروفايل بيعيد تحميل الصف على طول.
+- كان ناقص: التطبيق كان بيعمل هايلايت ومش بيعرف يشيله. الويب كان فيه الحذف من الأول (`DELETE /highlights/{highlight}`).
+- الملفات: `mobile/flutter/lib/screens/highlights_screen.dart` (`_ownerMenu` + `onChanged`)، `profile_screen.dart` (بيربط `_load`)، ومفاتيح `deleteHighlight` و`highlightDeleted` في `strings.dart`.
+- اختبارات: `mobile/flutter/test/highlights_test.dart` (٢).

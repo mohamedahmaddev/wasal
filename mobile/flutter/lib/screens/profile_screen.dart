@@ -213,6 +213,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             );
             if (created == true) _load();
           },
+          onHighlightsChanged: _load,
           settings: profile.isMe ? _settingsCard(state, t) : null,
         ),
       ),
@@ -274,6 +275,7 @@ class _ProfileHeader extends StatelessWidget {
     required this.highlights,
     required this.onOpenHighlight,
     required this.onAddHighlight,
+    required this.onHighlightsChanged,
     this.settings,
   });
 
@@ -283,6 +285,7 @@ class _ProfileHeader extends StatelessWidget {
   final List<Highlight> highlights;
   final void Function(Highlight) onOpenHighlight;
   final VoidCallback onAddHighlight;
+  final VoidCallback onHighlightsChanged;
   final Widget? settings;
 
   @override
@@ -509,6 +512,7 @@ class _ProfileHeader extends StatelessWidget {
                 isMe: profile.isMe,
                 onOpen: onOpenHighlight,
                 onAdd: onAddHighlight,
+                onChanged: onHighlightsChanged,
               ),
             ),
           if (settings != null) settings!,
