@@ -30,7 +30,15 @@
             {{-- On a phone the action buttons wrap under the avatar instead of
                  fighting it for the same row, which used to overlap the picture. --}}
             <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-                <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover -mt-10 sm:-mt-12 shrink-0 self-start sm:self-auto" style="border:4px solid var(--bg);position:relative;z-index:2" alt="">
+                @if($hasStories)
+                    {{-- A ring on the avatar when there is something to watch, the same
+                         cue the feed's story row uses. --}}
+                    <a href="{{ route('stories.show', $profileUser) }}" class="rounded-full shrink-0 self-start sm:self-auto -mt-10 sm:-mt-12" style="padding:3px;background:linear-gradient(135deg,var(--acc),#a855f7);position:relative;z-index:2;display:block" title="{{ __('الستوري') }}">
+                        <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover" style="border:3px solid var(--bg);display:block" alt="">
+                    </a>
+                @else
+                    <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover -mt-10 sm:-mt-12 shrink-0 self-start sm:self-auto" style="border:4px solid var(--bg);position:relative;z-index:2" alt="">
+                @endif
                 <div class="flex items-center gap-2 flex-wrap pb-1 w-full sm:w-auto sm:justify-end">
                     @if(auth()->id() === $profileUser->id)
                         <a href="{{ route('profile.edit') }}" class="btn"><x-icon name="edit" :size="18"/>{{ __('تعديل البروفايل') }}</a>

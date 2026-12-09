@@ -32,8 +32,15 @@ class ProfileController extends Controller
             ProfileView::record($me, $user);
         }
 
+        // A ring on the avatar when there is something to watch. Same rule as the
+        // stories page: if it would not open for me, the profile does not advertise it.
+        $hasStories = $me !== null && app(\App\Repositories\Contracts\StoryRepositoryInterface::class)
+            ->activeFor($user)
+            ->contains(fn ($story) => $me->canViewStory($story));
+
         return view('profile.show', [
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),
+            'hasStories' => $hasStories,
             'posts' => $posts,
             'highlights' => $user->highlights()->with('stories')->get(),
             'mutual' => $me ? $user->mutualFollowersCount($me) : 0,

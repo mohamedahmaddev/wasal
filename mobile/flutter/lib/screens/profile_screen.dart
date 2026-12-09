@@ -15,6 +15,7 @@ import 'visitors_screen.dart';
 import 'settings_screen.dart';
 import 'feed_screen.dart';
 import 'highlights_screen.dart';
+import 'story_viewer_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, this.username});
@@ -28,6 +29,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   Profile? _profile;
   List<Highlight> _highlights = const [];
+  StoryGroup? _stories;
   String? _error;
   final _listKey = GlobalKey<PostListViewState>();
 
@@ -53,10 +55,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       try {
         highlights = await api.highlights(_target);
       } catch (_) {}
+      // The stories ring is the same kind of decoration: a failed call just
+      // means the avatar has no ring, not that the profile is broken.
+      StoryGroup? stories;
+      try {
+        final group = await api.userStories(_target);
+        if (group.stories.isNotEmpty) stories = group;
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _profile = profile;
         _highlights = highlights;
+        _stories = stories;
         _error = null;
       });
     } catch (e) {
@@ -196,6 +206,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         load: (page) => state.api.profilePosts(profile.author.username, page: page),
         header: _ProfileHeader(
           profile: profile,
+          stories: _stories,
+          onOpenStories: _stories == null
+              ? null
+              : () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => StoryViewerScreen(groups: [_stories!])),
+                  ),
           onEdit: () async {
             final changed = await Navigator.of(context).push<bool>(
               MaterialPageRoute(builder: (_) => const EditProfileScreen()),
@@ -276,6 +292,8 @@ class _ProfileHeader extends StatelessWidget {
     required this.onOpenHighlight,
     required this.onAddHighlight,
     required this.onHighlightsChanged,
+    required this.stories,
+    required this.onOpenStories,
     this.settings,
   });
 
@@ -286,6 +304,11 @@ class _ProfileHeader extends StatelessWidget {
   final void Function(Highlight) onOpenHighlight;
   final VoidCallback onAddHighlight;
   final VoidCallback onHighlightsChanged;
+
+  /// Their current stories, when they have any: the avatar wears a ring and
+  /// opens the player, like the rings on the feed.
+  final StoryGroup? stories;
+  final VoidCallback? onOpenStories;
   final Widget? settings;
 
   @override
@@ -328,7 +351,11 @@ class _ProfileHeader extends StatelessWidget {
                               ? const Color(0xFF141221)
                               : Colors.white,
                         ),
-                        child: Avatar(author: profile.author, size: 84, ring: false),
+                        child: _AvatarWithStories(
+                          author: profile.author,
+                          stories: stories,
+                          onTap: onOpenStories,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Text(profile.author.name, style: Theme.of(context).textTheme.titleLarge),
@@ -541,6 +568,35 @@ class _Stat extends StatelessWidget {
               ),
         ),
       ],
+    );
+  }
+}
+
+/// The avatar on a profile wears a gradient ring when that person has stories
+/// up, and tapping it opens them, the same way the rings on the feed work.
+class _AvatarWithStories extends StatelessWidget {
+  const _AvatarWithStories({required this.author, required this.stories, this.onTap});
+
+  final Author author;
+  final StoryGroup? stories;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final group = stories;
+    if (group == null) return Avatar(author: author, size: 84, ring: false);
+
+    return Semantics(
+      button: true,
+      label: group.author.name,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(3),
+          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: WasalGradients.brand),
+          child: Avatar(author: author, size: 84, ring: false),
+        ),
+      ),
     );
   }
 }
