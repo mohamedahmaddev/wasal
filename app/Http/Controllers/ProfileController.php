@@ -30,8 +30,7 @@ class ProfileController extends Controller
         $tab = in_array($tab, ['posts', 'media'], true) ? $tab : 'posts';
 
         // A private account keeps its posts for the people it approved.
-        $canSeePosts = ! $user->is_private
-            || ($me !== null && ($me->id === $user->id || $me->isFollowing($user)));
+        $canSeePosts = $me === null ? ! $user->is_private : $user->visibleTo($me);
 
         $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
             ->when(! $canSeePosts, fn ($q) => $q->whereRaw('1 = 0'))
@@ -74,6 +73,9 @@ class ProfileController extends Controller
 
     public function followers(User $user): View
     {
+        // A private account's people are not a public list.
+        abort_unless($user->visibleTo(auth()->user()), 403);
+
         return view('profile.users', [
             'profileUser' => $user,
             'users' => $user->followers()->paginate(20),
@@ -83,6 +85,8 @@ class ProfileController extends Controller
 
     public function following(User $user): View
     {
+        abort_unless($user->visibleTo(auth()->user()), 403);
+
         return view('profile.users', [
             'profileUser' => $user,
             'users' => $user->following()->paginate(20),

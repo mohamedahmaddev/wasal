@@ -551,6 +551,7 @@ class ContentController extends Controller
     {
         $me = $request->user();
         abort_if($me->hasBlocked($user) || $user->hasBlocked($me), 404);
+        abort_unless($user->visibleTo($me), 403, __('حساب خاص: قايمة المتابعين للمتابعين اللي وافق عليهم بس.'));
 
         $blocked = $me->blockedUserIds();
 

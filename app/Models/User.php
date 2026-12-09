@@ -86,6 +86,15 @@ class User extends Authenticatable
         return $this->belongsToMany(User::class, 'follows', 'followed_id', 'follower_id')->withTimestamps();
     }
 
+    /**
+     * A private account shows its posts and its connections only to the people
+     * it approved, and to itself.
+     */
+    public function visibleTo(User $viewer): bool
+    {
+        return $this->id === $viewer->id || ! $this->is_private || $viewer->isFollowing($this);
+    }
+
     public function isFollowing(User $user): bool
     {
         return $this->following()->where('followed_id', $user->id)->exists();

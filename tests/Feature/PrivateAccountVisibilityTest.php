@@ -94,4 +94,17 @@ class PrivateAccountVisibilityTest extends TestCase
 
         $this->actingAs($owner)->get('/@'.$owner->username)->assertOk()->assertSee($post->body);
     }
+    public function test_a_private_accounts_people_list_is_not_public(): void
+    {
+        $owner = User::factory()->create(['is_private' => true]);
+        $stranger = User::factory()->create();
+
+        $this->actingAs($stranger)->get('/@'.$owner->username.'/followers')->assertForbidden();
+        $this->actingAs($stranger)->get('/@'.$owner->username.'/following')->assertForbidden();
+
+        $stranger->following()->attach($owner->id);
+
+        $this->actingAs($stranger)->get('/@'.$owner->username.'/followers')->assertOk();
+        $this->actingAs($stranger)->get('/@'.$owner->username.'/following')->assertOk();
+    }
 }
