@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Events\PostLiked;
+use App\Listeners\SendSocialNotification;
 use App\Models\ApiToken;
 use App\Models\Hashtag;
 use App\Models\Post;
@@ -91,6 +93,20 @@ class MutedUserTest extends TestCase
         $this->withHeaders($headers)->getJson('/api/v1/stories')
             ->assertOk()
             ->assertJsonCount(0, 'data');
+    }
+
+    public function test_a_muted_author_cannot_ring_the_bell(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+
+        (new SendSocialNotification)->handle(new PostLiked($this->makePost($me, 'بوست بتاعي'), $author));
+        $this->assertSame(1, $me->fresh()->notifications()->count());
+
+        $me->mutedUsers()->attach($author->id);
+
+        (new SendSocialNotification)->handle(new PostLiked($this->makePost($me, 'بوست تاني'), $author));
+        $this->assertSame(1, $me->fresh()->notifications()->count());
     }
 
     public function test_the_app_can_mute_list_and_unmute(): void

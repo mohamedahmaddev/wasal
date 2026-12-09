@@ -730,3 +730,4 @@
 - API: `POST /api/v1/settings/mute/{username}` و`GET /api/v1/me/muted`، و`GET /api/v1/settings` بقى بيرجّع `muted` وعلم `muted` على كل متابع.
 - محتاج migration (`2026_12_09_060000_create_muted_users_table`): ميتنشرش على main غير بعد ما الهوست يشغّل migrate.
 - اختبارات: `tests/Feature/MutedUserTest.php` (٥) — الإجمالي ٨٠١ أخضر، وفلاتر ٦٢ أخضر + لقطة `mobile/flutter/test/goldens/31-muted-accounts.png`.
+- الكتم بيمتد للستوري والإشعارات كمان: ستوري المكتوم مش بيظهر في شريط الستوري على الويب ولا في التطبيق، وأي لايك/تعليق/متابعة منه مش بتوصل إشعار (السجل نفسه بيفضل موجود في البروفايل). الاختبارات: `MutedUserTest` بقى ٧.
