@@ -33,10 +33,14 @@ class ProfileView extends Model
             return;
         }
 
+        // startOfDay, not toDateString: the column is a date, so the stored
+        // value is "2026-12-09 00:00:00". A plain "2026-12-09" never matched
+        // it, so a second visit in the same day tried to insert a duplicate and
+        // the page answered 500.
         static::updateOrCreate([
             'viewer_id' => $viewer->id,
             'viewed_id' => $viewed->id,
-            'viewed_on' => now()->toDateString(),
+            'viewed_on' => now()->startOfDay(),
         ]);
     }
 
