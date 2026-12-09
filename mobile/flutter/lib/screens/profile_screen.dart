@@ -208,9 +208,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // A fresh list per tab: the media tab is a different question, not a
         // filter over the posts already on screen.
         key: ValueKey('profile-$_tab'),
-        // A fresh list per tab: the media tab is a different question, not a
-        // filter over the posts already on screen.
-        key: ValueKey('profile-$_tab'),
         load: (page) => profile.canViewPosts
             ? state.api.profilePosts(profile.author.username, page: page, media: _tab == 'media')
             : Future.value(const PostPage(posts: [])),
