@@ -29,7 +29,12 @@ class ProfileController extends Controller
         $tab = (string) $request->query('tab', 'posts');
         $tab = in_array($tab, ['posts', 'media'], true) ? $tab : 'posts';
 
+        // A private account keeps its posts for the people it approved.
+        $canSeePosts = ! $user->is_private
+            || ($me !== null && ($me->id === $user->id || $me->isFollowing($user)));
+
         $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+            ->when(! $canSeePosts, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($tab === 'media', fn ($q) => $q->whereNotNull('image'))
             ->orderByRaw('pinned_at is null')->orderByDesc('pinned_at')->latest()->paginate($tab === 'media' ? 18 : 10);
 
@@ -49,6 +54,7 @@ class ProfileController extends Controller
             'hasStories' => $hasStories,
             'posts' => $posts,
             'tab' => $tab,
+            'canSeePosts' => $canSeePosts,
             'highlights' => $user->highlights()->with('stories')->get(),
             'mutual' => $me ? $user->mutualFollowersCount($me) : 0,
             'visitorCount' => $me && $me->id === $user->id ? ProfileView::countFor($user) : 0,

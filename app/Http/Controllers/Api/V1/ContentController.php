@@ -587,6 +587,12 @@ class ContentController extends Controller
         $me = $request->user();
         abort_if($me->hasBlocked($user) || $user->hasBlocked($me), 404);
 
+        abort_if(
+            $me->id !== $user->id && $user->is_private && ! $me->isFollowing($user),
+            403,
+            __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.')
+        );
+
         // The pinned post leads the profile, exactly like the website. The
         // profile's media tab asks for the pictures only.
         $posts = $user->posts()->with('user')
