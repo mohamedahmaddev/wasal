@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Hashtag;
 use App\Models\User;
 use App\Services\NotificationPrefs;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -61,6 +62,23 @@ class TopicNotificationTest extends TestCase
         $author = User::factory()->create();
         $this->followTag($me, 'كورة');
         NotificationPrefs::setMuted($me, ['topics']);
+
+        $this->actingAs($author)->post('/posts', ['body' => 'كلام عن #كورة'])->assertRedirect();
+
+        $this->assertSame(0, $me->fresh()->notifications()->count());
+    }
+
+    public function test_a_follower_who_blocked_the_author_is_not_told(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+        $this->followTag($me, 'كورة');
+        DB::table('blocks')->insert([
+            'blocker_id' => $me->id,
+            'blocked_id' => $author->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $this->actingAs($author)->post('/posts', ['body' => 'كلام عن #كورة'])->assertRedirect();
 

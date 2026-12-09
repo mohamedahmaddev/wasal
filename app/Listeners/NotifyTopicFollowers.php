@@ -7,6 +7,7 @@ use App\Events\NotificationCreated;
 use App\Models\User;
 use App\Notifications\SocialActivity;
 use App\Services\NotificationPrefs;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
@@ -52,21 +53,31 @@ class NotifyTopicFollowers implements ShouldQueue
                 ->limit(self::FOLLOWERS_PER_TAG)
                 ->get();
 
+            if ($followers->isEmpty()) {
+                continue;
+            }
+
+            // One query for the whole page of followers instead of one each:
+            // a busy tag could otherwise cost a thousand queries per post.
+            $blockedMe = DB::table('blocks')
+                ->where('blocked_id', $author->id)
+                ->whereIn('blocker_id', $followers->pluck('id'))
+                ->pluck('blocker_id')
+                ->all();
+
             foreach ($followers as $follower) {
-                $this->tell($follower, $author, $tag->name, $url, $template, $authorBlocks);
+                if (in_array($follower->id, $blockedMe, true) || $authorBlocks->contains($follower->id)) {
+                    continue;
+                }
+
+                $this->tell($follower, $author, $tag->name, $url, $template);
             }
         }
     }
 
-    /** @param  \Illuminate\Support\Collection<int, int>  $authorBlocks */
-    private function tell(User $follower, User $author, string $tag, string $url, string $template, $authorBlocks): void
+    private function tell(User $follower, User $author, string $tag, string $url, string $template): void
     {
         if (NotificationPrefs::isMuted($follower, 'topic')) {
-            return;
-        }
-
-        // Two people who blocked each other should not hear about each other.
-        if ($authorBlocks->contains($follower->id) || $follower->blockedUserIds()->contains($author->id)) {
             return;
         }
 
