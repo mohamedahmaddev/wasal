@@ -293,27 +293,3 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('reports/{report}/review', [DashboardController::class, 'reviewReport'])->name('reports.review');
 });
 
-// TEMPORARY, remove once the host's scheduled job runs migrations. The wasal
-// pull job brought code to the host but never applied the schema, so the posts
-// table has no archived_at and every profile returned 500. This runs whatever
-// is pending once, and does nothing at all once the schema is current.
-Route::get('__ops/{token}/migrate', function (string $token) {
-    abort_unless(hash_equals('106f6aff50b8bdf28844d13b289e10f626cdb422f0c58d47', $token), 404);
-
-    if (\Illuminate\Support\Facades\Schema::hasColumn('posts', 'archived_at')) {
-        return response()->json(['ran' => false, 'message' => 'schema already current']);
-    }
-
-    $exit = \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-    $output = \Illuminate\Support\Facades\Artisan::output();
-
-    return response()->json([
-        'ran' => true,
-        'exit' => $exit,
-        'output' => $output,
-        'archived_at' => \Illuminate\Support\Facades\Schema::hasColumn('posts', 'archived_at'),
-        'hashtag_follows' => \Illuminate\Support\Facades\Schema::hasTable('hashtag_follows'),
-        'muted_words' => \Illuminate\Support\Facades\Schema::hasTable('muted_words'),
-        'follow_requests' => \Illuminate\Support\Facades\Schema::hasTable('follow_requests'),
-    ]);
-})->middleware('throttle:6,1');
