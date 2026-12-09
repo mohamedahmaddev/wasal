@@ -8,6 +8,7 @@ use App\Repositories\Contracts\StoryRepositoryInterface;
 use App\Data\PostStoryData;
 use App\Services\ChatService;
 use App\Services\StoryService;
+use App\Events\StoryReacted;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -107,6 +108,7 @@ class StoryController extends Controller
         }
 
         $story->reactions()->updateOrCreate(['user_id' => $me->id], ['emoji' => $emoji]);
+        StoryReacted::dispatch($story, $me, $emoji);
 
         return back()->with('status', __('تفاعلك وصل لصاحب الستوري ✨'));
     }

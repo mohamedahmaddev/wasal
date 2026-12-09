@@ -6,6 +6,7 @@ use App\Events\CommentPosted;
 use App\Events\PostLiked;
 use App\Events\PostReposted;
 use App\Events\ReactionGiven;
+use App\Events\StoryReacted;
 use App\Events\UserFollowed;
 use App\Models\Comment;
 use App\Models\Post;
@@ -23,7 +24,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  */
 class SendSocialNotification implements ShouldQueue
 {
-    public function handle(PostLiked|CommentPosted|PostReposted|UserFollowed|ReactionGiven $event): void
+    public function handle(PostLiked|CommentPosted|PostReposted|UserFollowed|ReactionGiven|StoryReacted $event): void
     {
         match (true) {
             $event instanceof PostLiked => $this->notify(
@@ -42,6 +43,7 @@ class SendSocialNotification implements ShouldQueue
                 'repost',
             ),
             $event instanceof ReactionGiven => $this->reaction($event),
+            $event instanceof StoryReacted => $this->storyReaction($event),
             $event instanceof UserFollowed => $this->notify(
                 $event->followed, $event->follower,
                 ':name بدأ يتابعك ✨',
@@ -91,6 +93,24 @@ class SendSocialNotification implements ShouldQueue
         }
 
         $this->notify($author, $event->actor, $template, $vars, $url, 'reaction');
+    }
+
+    /** A quick emoji on a story reaches the person who posted it. */
+    private function storyReaction(StoryReacted $event): void
+    {
+        $owner = $event->story->user;
+        if ($owner === null) {
+            return;
+        }
+
+        $this->notify(
+            $owner,
+            $event->actor,
+            ':name تفاعل :emoji مع الستوري بتاعك',
+            ['name' => $event->actor->name, 'emoji' => $event->emoji],
+            route('stories.show', $owner, false),
+            'reaction',
+        );
     }
 
     private function notify(User $owner, User $actor, string $template, array $vars, string $url, string $kind): void

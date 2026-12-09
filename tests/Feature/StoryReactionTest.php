@@ -70,4 +70,18 @@ class StoryReactionTest extends TestCase
             ->assertSee('story-react', false)
             ->assertSee('❤️');
     }
+
+    public function test_the_owner_hears_about_a_reaction_but_not_about_their_own(): void
+    {
+        $owner = User::factory()->create();
+        $me = User::factory()->create();
+        $story = $this->story($owner);
+
+        $this->actingAs($me)->post("/stories/{$story->id}/react", ['emoji' => '❤️'])->assertRedirect();
+        $this->assertSame(1, $owner->fresh()->notifications()->count());
+
+        // Reacting to your own story says nothing.
+        $this->actingAs($owner)->post("/stories/{$story->id}/react", ['emoji' => '😂'])->assertRedirect();
+        $this->assertSame(1, $owner->fresh()->notifications()->count());
+    }
 }

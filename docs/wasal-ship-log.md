@@ -612,3 +612,7 @@
 - الـ API: `POST /api/v1/stories/{story}/react` بيرجّع `emoji` (أو null لو اتشال) و`count`، والتطبيق بيستخدمه في `story_viewer_screen` مع صف إيموجي فوق مربع الرد.
 - بيتخزن في نفس جدول `reactions` (polymorphic) اللي البوستات والتعليقات بتستخدمه.
 - لسه محتاج APK: بيتجمع مع الدفعة الجاية.
+
+## التفاعل على الستوري بيوصل صاحبها في الجرس
+- `StoryReacted` event + برانش في `SendSocialNotification`: «فلان تفاعل ❤️ مع الستوري بتاعك» والضغط بيروح لصفحة ستورياته. التفاعل على ستوريك انت مش بيوصلك حاجة.
+- الاختبار: `test_the_owner_hears_about_a_reaction_but_not_about_their_own`.

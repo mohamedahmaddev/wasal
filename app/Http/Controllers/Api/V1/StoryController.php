@@ -77,6 +77,7 @@ class StoryController extends Controller
         }
 
         $story->reactions()->updateOrCreate(['user_id' => $me->id], ['emoji' => $emoji]);
+        \App\Events\StoryReacted::dispatch($story, $me, $emoji);
 
         return response()->json(['emoji' => $emoji, 'count' => $story->reactions()->count()]);
     }
