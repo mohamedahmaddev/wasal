@@ -1176,11 +1176,17 @@ class ApiClient {
   Future<SettingsData> settings() async =>
       SettingsData.fromJson(Map<String, dynamic>.from((await _get('/settings') as Map)['data'] as Map));
 
-  Future<void> updateSettings({String? storyPrivacy, String? messagePrivacy, String? presencePrivacy}) async {
+  Future<void> updateSettings({
+    String? storyPrivacy,
+    String? messagePrivacy,
+    String? presencePrivacy,
+    bool? isPrivate,
+  }) async {
     await _post('/settings', body: {
       if (storyPrivacy != null) 'story_privacy': storyPrivacy,
       if (messagePrivacy != null) 'message_privacy': messagePrivacy,
       if (presencePrivacy != null) 'presence_privacy': presencePrivacy,
+      if (isPrivate != null) 'is_private': isPrivate,
     });
   }
 

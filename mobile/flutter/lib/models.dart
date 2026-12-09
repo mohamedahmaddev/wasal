@@ -677,6 +677,7 @@ class SettingsData {
     this.storyPrivacy = 'everyone',
     this.messagePrivacy = 'everyone',
     this.presencePrivacy = 'everyone',
+    this.isPrivate = false,
     List<Author>? blocked,
     List<FollowerRow>? followers,
   }) : blocked = blocked ?? [],
@@ -685,6 +686,7 @@ class SettingsData {
   String storyPrivacy;
   String messagePrivacy;
   String presencePrivacy;
+  bool isPrivate;
   List<Author> blocked;
   List<FollowerRow> followers;
 
@@ -692,6 +694,7 @@ class SettingsData {
     storyPrivacy: _str(j['story_privacy']) ?? 'everyone',
     messagePrivacy: _str(j['message_privacy']) ?? 'everyone',
     presencePrivacy: _str(j['presence_privacy']) ?? 'everyone',
+    isPrivate: j['is_private'] == true,
     blocked: ((j['blocked'] as List?) ?? const [])
         .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),
