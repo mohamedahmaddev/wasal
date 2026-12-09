@@ -18,10 +18,14 @@ class HashtagController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
 
+        // Counted and listed only over the posts this viewer is allowed to read,
+        // so a private account's post neither shows up here nor inflates a count.
+        $visible = fn ($query) => $query->visibleTo($request->user());
+
         $hashtags = Hashtag::query()
-            ->whereHas('posts')
+            ->whereHas('posts', $visible)
             ->when($q !== '', fn ($query) => $query->whereRaw(ArabicSearch::column('name').' like ?', [ArabicSearch::like($q)]))
-            ->withCount('posts')
+            ->withCount(['posts as posts_count' => $visible])
             ->orderByDesc('posts_count')
             ->orderByDesc('id')
             ->paginate(30)
@@ -33,7 +37,7 @@ class HashtagController extends Controller
             // A topic you follow had no home of its own: you could follow it and
             // then never find it again to unfollow.
             'following' => $request->user()->followedHashtags()
-                ->withCount('posts')
+                ->withCount(['posts as posts_count' => $visible])
                 ->orderByDesc('posts_count')
                 ->limit(30)
                 ->get(),
@@ -44,24 +48,16 @@ class HashtagController extends Controller
     {
         $blockedIds = $request->user()->blockedUserIds();
 
-        // Newest first, or the ones people liked most: the same two tabs the
-        // hashtag has in the app.
-        $sort = $request->query('sort') === 'top' ? 'top' : 'latest';
-
-        $query = app(\App\Services\MutedWords::class)->hideFrom($hashtag->posts()
+        $posts = app(\App\Services\MutedWords::class)->hideFrom($hashtag->posts()
             ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
-            ->whereNotIn('user_id', $blockedIds), $request->user());
-
-        $posts = ($sort === 'top'
-                ? $query->withCount('likes')->orderByDesc('likes_count')->orderByDesc('id')
-                : $query->latest())
-            ->paginate(10)
-            ->withQueryString();
+            ->whereNotIn('user_id', $blockedIds)
+            ->visibleTo($request->user()), $request->user())
+            ->latest()
+            ->paginate(10);
 
         return view('hashtags.show', [
             'hashtag' => $hashtag,
             'posts' => $posts,
-            'sort' => $sort,
             'following' => $hashtag->isFollowedBy($request->user()),
             'followers' => $hashtag->followers()->count(),
         ]);

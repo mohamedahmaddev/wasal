@@ -46,7 +46,10 @@ class SearchController extends Controller
             // A word the person muted stays out of search too, not just the feed.
             $posts = app(MutedWords::class)->hideFrom(Post::query()
                 ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
-                ->whereNotIn('user_id', $blockedIds), $request->user())
+                ->whereNotIn('user_id', $blockedIds)
+                // A private account's posts are not searchable: the text of a
+                // post is exactly what the account asked to keep to its followers.
+                ->visibleTo($request->user()), $request->user())
                 ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
                 ->latest()
                 ->limit(10)
@@ -130,7 +133,7 @@ class SearchController extends Controller
         $tags = Hashtag::whereRaw(ArabicSearch::column('name').' like ?', [$like])->withCount('posts')->orderByDesc('posts_count')->limit(5)->get()
             ->map(fn (Hashtag $h) => ['name' => $h->name, 'count' => $h->posts_count, 'url' => route('hashtags.show', $h)]);
 
-        $posts = app(MutedWords::class)->hideFrom(Post::whereRaw(ArabicSearch::column('body').' like ?', [$like])->whereNotIn('user_id', $blocked), $request->user())->with('user')->latest()->limit(4)->get()
+        $posts = app(MutedWords::class)->hideFrom(Post::whereRaw(ArabicSearch::column('body').' like ?', [$like])->whereNotIn('user_id', $blocked)->visibleTo($request->user()), $request->user())->with('user')->latest()->limit(4)->get()
             ->map(fn (Post $p) => ['text' => \Illuminate\Support\Str::limit(preg_replace('/\\s+/u', ' ', (string) $p->body), 70), 'by' => $p->user?->name, 'url' => route('posts.show', $p)]);
 
         return response()->json(['users' => $users, 'hashtags' => $tags, 'posts' => $posts]);

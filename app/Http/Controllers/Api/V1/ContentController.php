@@ -196,7 +196,9 @@ class ContentController extends Controller
     public function show(Request $request, Post $post): JsonResponse
     {
         abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
-        $post->load('user', 'repostOf.user')->loadCount(['likes', 'comments', 'reposts']);
+        $post->load('user');
+        abort_unless($post->visibleToViewer($request->user()), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+        $post->load('repostOf.user')->loadCount(['likes', 'comments', 'reposts']);
         $this->markReposted(collect([$post]), $request->user());
 
         return response()->json(['data' => self::post($post, $request->user())]);
@@ -726,7 +728,9 @@ class ContentController extends Controller
 
         $posts = app(\App\Services\MutedWords::class)->hideFrom(Post::query()
             ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
-            ->whereNotIn('user_id', $blocked), $me)
+            ->whereNotIn('user_id', $blocked)
+            // Same rule as the website: a private account's posts are not searchable.
+            ->visibleTo($me), $me)
             ->with('user')
             ->latest()
             ->limit(20)
@@ -785,15 +789,12 @@ class ContentController extends Controller
         $me = $request->user();
         $tag = Hashtag::where('name', ltrim(mb_strtolower($name), '#'))->firstOrFail();
 
-        $sort = $request->query('sort') === 'top' ? 'top' : 'latest';
-
-        $query = app(\App\Services\MutedWords::class)->hideFrom($tag->posts()
+        $posts = app(\App\Services\MutedWords::class)->hideFrom($tag->posts()
             ->with('user')
-            ->whereNotIn('user_id', $me->blockedUserIds()), $me);
-
-        $posts = ($sort === 'top'
-                ? $query->withCount('likes')->orderByDesc('likes_count')->orderByDesc('id')
-                : $query->orderByDesc('created_at')->orderByDesc('id'))
+            ->whereNotIn('user_id', $me->blockedUserIds())
+            ->visibleTo($me), $me)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(15);
 
         $page = $this->page($posts, $request)->getData(true);
@@ -824,10 +825,12 @@ class ContentController extends Controller
         $q = trim((string) $request->query('q', ''));
         $limit = min(50, max(1, (int) $request->query('limit', 20)));
 
+        $visible = fn ($query) => $query->visibleTo($request->user());
+
         $rows = Hashtag::query()
-            ->whereHas('posts')
+            ->whereHas('posts', $visible)
             ->when($q !== '', fn ($query) => $query->whereRaw(ArabicSearch::column('name').' like ?', [ArabicSearch::like($q)]))
-            ->withCount('posts')
+            ->withCount(['posts as posts_count' => $visible])
             ->orderByDesc('posts_count')
             ->orderByDesc('id')
             ->limit($limit)
@@ -836,7 +839,7 @@ class ContentController extends Controller
             ->values();
 
         $following = $request->user()->followedHashtags()
-            ->withCount('posts')
+            ->withCount(['posts as posts_count' => $visible])
             ->orderByDesc('posts_count')
             ->limit(50)
             ->get()

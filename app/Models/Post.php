@@ -52,6 +52,21 @@ class Post extends Model
         });
     }
 
+    /**
+     * One post, not a query: a private author's post opens for the people they
+     * approved and for them, and for nobody else. A guest counts as nobody.
+     */
+    public function visibleToViewer(?User $viewer): bool
+    {
+        $author = $this->user;
+
+        if ($author === null) {
+            return true;
+        }
+
+        return $viewer === null ? ! $author->is_private : $author->visibleTo($viewer);
+    }
+
     public function scopeWithArchived(Builder $query): Builder
     {
         return $query->withoutGlobalScope('archived');
