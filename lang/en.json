@@ -927,5 +927,14 @@
     "لما حد يطلب يتابعك وهيبان هنا.": "A request shows up here when someone asks.",
     "وسائط": "Media",
     "مفيش صور لسه.": "No pictures yet.",
-    "الأهم": "Top"
+    "الأهم": "Top",
+    "دوّر في الرسايل": "Search messages",
+    "دوّر في رسايل كل المحادثات...": "Search every conversation...",
+    "كل المحادثات مرة واحدة": "Every conversation at once",
+    "دوّر على كلمة في كل محادثاتك، والنتايج هتظهر هنا.": "Search for a word in all your chats; the results show up here.",
+    "اكتب حرفين على الأقل عشان ندوّر.": "Type at least two letters to search.",
+    "افتح المحادثة": "Open the chat",
+    "رجوع": "Back",
+    "رسالة واحدة فيها «:q»": "One message with \":q\"",
+    ":n رسايل فيها «:q»": ":n messages with \":q\""
 }

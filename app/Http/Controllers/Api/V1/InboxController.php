@@ -164,6 +164,55 @@ class InboxController extends Controller
     }
 
     /** Search inside one conversation: the same results the website shows. */
+    /**
+     * The inbox search: the same words, looked for in every conversation the
+     * person is part of, grouped by the person they were talking to.
+     */
+    public function searchAll(Request $request): JsonResponse
+    {
+        $me = $request->user();
+        $q = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($q) < 2) {
+            return response()->json(['query' => $q, 'data' => []]);
+        }
+
+        $rows = $this->messages->searchAll($me, $q);
+
+        $partnerOf = fn ($message) => $message->sender_id === $me->id ? $message->receiver_id : $message->sender_id;
+
+        $partners = User::whereIn('id', $rows->map($partnerOf)->unique()->values()->all())->get()->keyBy('id');
+
+        $groups = $rows
+            ->groupBy($partnerOf)
+            ->map(function ($messages, $partnerId) use ($partners, $me) {
+                $partner = $partners->get($partnerId);
+                if ($partner === null) {
+                    return null;
+                }
+
+                return [
+                    'partner' => [
+                        'id' => $partner->id,
+                        'username' => $partner->username,
+                        'name' => $partner->name,
+                        'avatar' => $partner->avatarUrl(),
+                    ],
+                    'count' => $messages->count(),
+                    'messages' => $messages->map(fn ($message) => [
+                        'id' => $message->id,
+                        'body' => \Illuminate\Support\Str::limit((string) $message->body, 160),
+                        'mine' => $message->sender_id === $me->id,
+                        'at' => $message->created_at?->toIso8601String(),
+                    ])->values(),
+                ];
+            })
+            ->filter()
+            ->values();
+
+        return response()->json(['query' => $q, 'data' => $groups]);
+    }
+
     public function search(Request $request, User $user): JsonResponse
     {
         $me = $request->user();

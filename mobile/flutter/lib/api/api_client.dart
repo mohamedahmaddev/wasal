@@ -902,6 +902,28 @@ class ApiClient {
     }).toList();
   }
 
+  /// The same search, across every conversation. Each group is one person and
+  /// the messages that matched with them, newest first.
+  Future<List<({Author partner, List<({int id, String body, bool mine, String at})> messages})>> searchAllChats(String q) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/chats/search', query: {'q': q}) as Map,
+    );
+    return ((body['data'] as List?) ?? const []).map((e) {
+      final row = Map<String, dynamic>.from(e as Map);
+      final partner = Author.fromJson(Map<String, dynamic>.from(row['partner'] as Map));
+      final messages = ((row['messages'] as List?) ?? const []).map((m) {
+        final message = Map<String, dynamic>.from(m as Map);
+        return (
+          id: (message['id'] as num?)?.toInt() ?? 0,
+          body: (message['body'] as String?) ?? '',
+          mine: message['mine'] == true,
+          at: (message['at'] as String?) ?? '',
+        );
+      }).toList();
+      return (partner: partner, messages: messages);
+    }).toList();
+  }
+
   /// One page of a conversation: the newest [limit] messages unless [after] or
   /// [before] is given. [hasMore] says whether older messages are waiting.
   Future<({List<ChatMessage> rows, bool hasMore})> messagesPage(

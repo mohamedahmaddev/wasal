@@ -158,6 +158,8 @@ Route::prefix('v1')->group(function () {
         Route::get('notifications', [InboxController::class, 'notifications']);
         Route::post('notifications/read', [InboxController::class, 'readAllNotifications']);
         Route::get('chats', [InboxController::class, 'conversations']);
+        // One search across every conversation: the app's inbox search.
+        Route::get('chats/search', [InboxController::class, 'searchAll'])->middleware('throttle:60,1');
         Route::get('chats/{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'state']);
         Route::put('chats/{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'mute']);
         Route::delete('chats/{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'unmute']);

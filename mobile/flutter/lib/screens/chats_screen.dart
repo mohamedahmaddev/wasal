@@ -6,6 +6,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
+import 'chat_search_all_screen.dart';
 import 'people_screen.dart';
 
 class ChatsScreen extends StatefulWidget {
@@ -72,6 +73,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
       appBar: AppBar(
         title: Text(t('chats')),
         actions: [
+          IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ChatSearchAllScreen()),
+            ),
+            icon: const Icon(Icons.manage_search_rounded),
+            tooltip: t('searchAllChats'),
+          ),
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: t('retry')),
         ],
       ),

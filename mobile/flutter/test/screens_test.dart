@@ -280,6 +280,30 @@ class _DemoApi extends ApiClient {
         ),
       ];
 
+  /// What the inbox search was asked for, so a test can check the box reached it.
+  String lastChatSearch = '';
+
+  @override
+  Future<List<({Author partner, List<({int id, String body, bool mine, String at})> messages})>> searchAllChats(String q) async {
+    lastChatSearch = q;
+    if (q.contains('مفيش')) return const [];
+    return [
+      (
+        partner: _sara,
+        messages: [
+          (id: 11, body: 'الحجز يوم الخميس الساعة سبعة', mine: false, at: '2026-12-09T19:00:00+02:00'),
+          (id: 12, body: 'الخميس مش مناسب، خليه الجمعة', mine: true, at: '2026-12-09T19:05:00+02:00'),
+        ],
+      ),
+      (
+        partner: _ali,
+        messages: [
+          (id: 13, body: 'الخميس بتاع الشغل', mine: false, at: '2026-12-08T10:00:00+02:00'),
+        ],
+      ),
+    ];
+  }
+
   @override
   Future<({List<ChatMessage> rows, bool hasMore})> messagesPage(
     String username, {
@@ -982,5 +1006,68 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('feed_sort'), 'latest');
+  });
+
+  testWidgets('the inbox search finds a word in every conversation', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.manage_search_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'الخميس');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    // The server was asked, not just the loaded threads.
+    expect(api.lastChatSearch, 'الخميس');
+    // Both people come back, each with the messages that matched.
+    expect(find.text('سارة أحمد'), findsOneWidget);
+    expect(find.text('أحمد علي'), findsOneWidget);
+    expect(find.text('الحجز يوم الخميس الساعة سبعة'), findsOneWidget);
+    expect(find.text('الخميس بتاع الشغل'), findsOneWidget);
+  });
+
+  testWidgets('the inbox search waits for two letters', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.manage_search_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'خ');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اكتب حرفين على الأقل'), findsOneWidget);
+    expect(api.lastChatSearch, isEmpty);
+  });
+
+  testWidgets('inbox search snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.manage_search_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'الخميس');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/30-chat-search-all.png'));
   });
 }

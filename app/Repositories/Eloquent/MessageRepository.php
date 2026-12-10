@@ -76,6 +76,38 @@ class MessageRepository implements MessageRepositoryInterface
             ->get();
     }
 
+    /**
+     * The same search, one step wider: the words are looked for in every
+     * conversation this person is part of, newest first, and each row is
+     * tagged with the person it was said to or by.
+     */
+    public function searchAll(User $me, string $q, int $limit = 60): Collection
+    {
+        // Wildcards inside the search text are spaces here too, so typing %
+        // cannot pull back every message on the site.
+        $needle = trim(str_replace(['%', '_'], ' ', $q));
+
+        if ($needle === '') {
+            return collect();
+        }
+
+        $blocked = $me->blockedUserIds()->all();
+
+        return Message::query()
+            // Only conversations this person is in, and only the sides they kept:
+            // a message they deleted for themselves is gone from their search.
+            ->where(fn ($m) => $m->where(fn ($x) => $x->where('sender_id', $me->id)->where('hidden_for_sender', false))
+                ->orWhere(fn ($x) => $x->where('receiver_id', $me->id)->where('hidden_for_receiver', false)))
+            ->whereNull('deleted_at')
+            ->when($blocked !== [], fn ($m) => $m->whereNotIn('sender_id', $blocked)->whereNotIn('receiver_id', $blocked))
+            // The Arabic letters are matched in one shape, the same way the site
+            // search does it: «سارة» finds «ساره».
+            ->whereRaw(\App\Support\ArabicSearch::column('body').' like ?', [\App\Support\ArabicSearch::like($needle)])
+            ->latest('id')
+            ->limit($limit)
+            ->get();
+    }
+
     public function hasConversation(User $a, User $b): bool
     {
         return Message::where(fn ($q) => $q->where('sender_id', $a->id)->where('receiver_id', $b->id))

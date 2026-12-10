@@ -12,6 +12,13 @@
         <button class="ib" style="width:36px;height:36px" title="{{ __('دوّر') }}" aria-label="{{ __('دوّر') }}"><x-icon name="search" :size="16"/></button>
     </form>
 
+    <a href="{{ route('chat.searchAll') }}" class="glass glass-hover flex items-center gap-2 p-3">
+        <x-icon name="search" :size="18"/>
+        <span class="font-bold">{{ __('دوّر في الرسايل') }}</span>
+        <span class="muted text-xs flex-1 truncate">{{ __('كل المحادثات مرة واحدة') }}</span>
+        <x-icon name="chev-l" :size="16" class="muted"/>
+    </a>
+
     @forelse($conversations as $conversation)
         <a href="{{ route('chat.show', $conversation['partner']) }}" class="glass glass-hover flex items-center gap-3 p-4">
             <img src="{{ $conversation['partner']->avatarUrl() }}" class="w-12 h-12 rounded-full object-cover" alt="">

@@ -64,6 +64,51 @@ class ChatController extends Controller
         ]);
     }
 
+    /**
+     * One box for the whole inbox: the words are looked for in the text of every
+     * conversation, and the results are grouped by the person you said them to.
+     */
+    public function searchAll(Request $request): View
+    {
+        $me = $request->user();
+        $q = trim((string) $request->query('q', ''));
+
+        $groups = collect();
+
+        if (mb_strlen($q) >= 2) {
+            $rows = $this->messages->searchAll($me, $q);
+
+            // A message is either mine or theirs; the other side is the conversation.
+            $partnerOf = fn (Message $message) => $message->sender_id === $me->id ? $message->receiver_id : $message->sender_id;
+
+            $partners = $this->users->byIds($rows->map($partnerOf)->unique()->values()->all())->keyBy('id');
+
+            $groups = $rows
+                ->groupBy($partnerOf)
+                ->map(fn ($messages, $partnerId) => ['partner' => $partners->get($partnerId), 'messages' => $messages])
+                ->filter(fn (array $group) => $group['partner'] !== null)
+                ->values();
+        }
+
+        // Mark the words that were typed, so a long message shows why it matched.
+        // The body is escaped first; only the marks are added as markup.
+        $highlight = function (string $body) use ($q): string {
+            $safe = e(\Illuminate\Support\Str::limit($body, 160));
+            if ($q === '') {
+                return $safe;
+            }
+
+            return preg_replace('/('.preg_quote(e($q), '/').')/iu', '<mark>$1</mark>', $safe) ?? $safe;
+        };
+
+        return view('chat.search', [
+            'q' => $q,
+            'groups' => $groups,
+            'total' => $groups->sum(fn (array $group) => $group['messages']->count()),
+            'highlight' => $highlight,
+        ]);
+    }
+
     /** Who the forward sheet offers: the conversations this person already has. */
     public function forwardTargets(Request $request): JsonResponse
     {

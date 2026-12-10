@@ -22,6 +22,9 @@ interface MessageRepositoryInterface
     /** Messages in this one conversation whose text contains $q, newest first. */
     public function search(User $a, User $b, string $q, int $limit = 40): Collection;
 
+    /** The same search, but across every conversation this person is part of. */
+    public function searchAll(User $me, string $q, int $limit = 60): Collection;
+
     public function hasConversation(User $a, User $b): bool;
 
     public function lastBetween(User $a, User $b): ?Message;
