@@ -50,4 +50,61 @@ class FeedSuggestionsTest extends TestCase
         $this->assertContains('api_other', $usernames);
         $this->assertNotContains('api_me', $usernames);
     }
+
+    public function test_a_blocked_person_is_not_suggested_back(): void
+    {
+        $me = User::factory()->create(['username' => 'blocker_one']);
+        $them = User::factory()->create(['username' => 'blocked_one', 'name' => 'مريم']);
+        User::factory()->create(['username' => 'visible_one', 'name' => 'سارة']);
+        $me->blockedUsers()->attach($them->id);
+        [, $plain] = ApiToken::issue($me);
+
+        $rows = $this->withHeader('Authorization', 'Bearer '.$plain)
+            ->getJson('/api/v1/users/suggested')
+            ->assertOk()
+            ->json('data');
+
+        $usernames = collect($rows)->pluck('username')->all();
+        $this->assertContains('visible_one', $usernames);
+        $this->assertNotContains('blocked_one', $usernames);
+
+        $html = $this->actingAs($me)->get(route('feed'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('@blocked_one', $html);
+    }
+
+    public function test_someone_who_blocked_me_is_not_suggested_either(): void
+    {
+        $me = User::factory()->create(['username' => 'quiet_one']);
+        $them = User::factory()->create(['username' => 'hider_one', 'name' => 'حد']);
+        User::factory()->create(['username' => 'still_here', 'name' => 'منى']);
+        $them->blockedUsers()->attach($me->id);
+        [, $plain] = ApiToken::issue($me);
+
+        $rows = $this->withHeader('Authorization', 'Bearer '.$plain)
+            ->getJson('/api/v1/users/suggested')
+            ->assertOk()
+            ->json('data');
+
+        $usernames = collect($rows)->pluck('username')->all();
+        $this->assertContains('still_here', $usernames);
+        $this->assertNotContains('hider_one', $usernames);
+    }
+
+    public function test_a_private_account_i_already_asked_to_follow_is_not_suggested_again(): void
+    {
+        $me = User::factory()->create(['username' => 'asker_one']);
+        $them = User::factory()->create(['username' => 'private_one', 'name' => 'سري', 'is_private' => true]);
+        User::factory()->create(['username' => 'open_one', 'name' => 'الاء']);
+        $me->sentFollowRequests()->attach($them->id);
+        [, $plain] = ApiToken::issue($me);
+
+        $rows = $this->withHeader('Authorization', 'Bearer '.$plain)
+            ->getJson('/api/v1/users/suggested')
+            ->assertOk()
+            ->json('data');
+
+        $usernames = collect($rows)->pluck('username')->all();
+        $this->assertContains('open_one', $usernames);
+        $this->assertNotContains('private_one', $usernames);
+    }
 }

@@ -10,18 +10,28 @@ class UserRepository implements UserRepositoryInterface
 {
     public function suggestionsFor(User $user, int $limit = 4): Collection
     {
-        return User::realAccounts()
-            ->where('id', '!=', $user->id)
-            ->whereNotIn('id', $user->following()->pluck('users.id'))
-            ->inRandomOrder()->limit($limit)->get();
+        return $this->suggestible($user)->limit($limit)->get();
     }
 
     public function suggestionIdsFor(User $user, int $limit = 4): array
     {
+        return $this->suggestible($user)->limit($limit)->pluck('id')->all();
+    }
+
+    /**
+     * People worth putting in front of someone: real accounts, not them, not
+     * someone they already follow or asked to follow, and nobody blocked in
+     * either direction. A blocked person must not come back through a
+     * suggestion after the block.
+     */
+    private function suggestible(User $user): \Illuminate\Database\Eloquent\Builder
+    {
         return User::realAccounts()
             ->where('id', '!=', $user->id)
             ->whereNotIn('id', $user->following()->pluck('users.id'))
-            ->inRandomOrder()->limit($limit)->pluck('id')->all();
+            ->whereNotIn('id', $user->sentFollowRequests()->pluck('users.id'))
+            ->whereNotIn('id', $user->blockedUserIds())
+            ->inRandomOrder();
     }
 
     public function byIds(array $ids): Collection
