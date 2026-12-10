@@ -91,6 +91,26 @@ class TestAccountsCommandTest extends TestCase
         $this->assertSame(0, $real->fresh()->notifications()->count());
     }
 
+    public function test_inspect_forgets_an_entry_that_points_at_a_dead_handle(): void
+    {
+        $real = User::factory()->create(['username' => 'mohamed', 'email' => 'mo@gmail.com']);
+
+        foreach (['/@peopsujxh', '/@sara_ahmed'] as $i => $url) {
+            $real->notifications()->create([
+                'id' => (string) \Illuminate\Support\Str::uuid(),
+                'type' => \App\Notifications\SocialActivity::class,
+                'data' => ['message' => 'مريم تجربة بدأ يتابعك', 'url' => $url, 'kind' => 'follow'],
+                'read_at' => null,
+            ]);
+        }
+
+        $this->artisan('wasal:test-accounts', ['--inspect' => 'mohamed', '--forget-url' => ['/@peopsujxh']])
+            ->assertSuccessful();
+
+        $this->assertSame(1, $real->fresh()->notifications()->count());
+        $this->assertSame('/@sara_ahmed', $real->fresh()->notifications()->first()->data['url']);
+    }
+
     public function test_a_test_account_following_someone_writes_no_notification(): void
     {
         $real = User::factory()->create(['email' => 'real@gmail.com']);

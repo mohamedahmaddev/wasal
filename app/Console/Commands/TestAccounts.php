@@ -20,7 +20,8 @@ class TestAccounts extends Command
 {
     protected $signature = 'wasal:test-accounts
         {--purge : Delete the ones that pass every check}
-        {--inspect= : List who the bell entries on this username came from}';
+        {--inspect= : List who the bell entries on this username came from}
+        {--forget-url=* : With --inspect, delete the entries whose link is one of these paths}';
 
     protected $description = 'Report (or with --purge, remove) throwaway @example.com accounts and the bell entries they left';
 
@@ -164,6 +165,23 @@ class TestAccounts extends Command
         }
 
         $this->table(['created', 'kind', 'message', 'url', 'actor'], $each);
+
+        $forget = array_values(array_filter((array) $this->option('forget-url'), fn ($u) => is_string($u) && $u !== ''));
+
+        if ($forget === []) {
+            return self::SUCCESS;
+        }
+
+        $removed = 0;
+        foreach ($forget as $url) {
+            $removed += DB::table('notifications')
+                ->where('notifiable_id', $user->id)
+                ->whereRaw($this->jsonPath('url', DB::table('notifications')).' = ?', [$url])
+                ->delete();
+            $this->line('forgot '.$removed.' entr(y/ies) pointing at '.$url);
+        }
+
+        $this->info('Deleted '.$removed.' bell entr(y/ies) on @'.$user->username.'.');
 
         return self::SUCCESS;
     }
