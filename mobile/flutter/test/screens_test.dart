@@ -395,6 +395,10 @@ class _DemoApi extends ApiClient {
     );
   }
 
+  /// The same two events, for the profile's events tab.
+  @override
+  Future<List<EventItem>> userEvents(String username) => events();
+
   /// Two events in this month, for the events screen and its month grid.
   @override
   Future<List<EventItem>> events({bool past = false}) async {
@@ -636,6 +640,28 @@ void main() {
     final key = 'event-day-${now.year}-${now.month.toString().padLeft(2, '0')}-24';
     expect(find.byKey(ValueKey(key)), findsOneWidget);
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/34-events-calendar.png'));
+  });
+
+  testWidgets('the profile has a tab for the events someone hosts', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.person_outline_rounded).first);
+    await tester.pumpAndSettle();
+    // The pills sit at the bottom of the profile card, so bring them up first.
+    await tester.ensureVisible(find.byKey(const ValueKey('profile-tab-events')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-tab-events')));
+    await tester.pumpAndSettle();
+
+    // The rows are under the whole profile card.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -520));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('profile-event-1')), findsOneWidget);
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/35-profile-events.png'));
   });
 
   testWidgets('calls history snapshot', (tester) async {

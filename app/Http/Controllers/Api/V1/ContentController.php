@@ -627,6 +627,30 @@ class ContentController extends Controller
         return $this->page($posts, $request);
     }
 
+    /** The events one person is hosting: the profile's third tab in the app. */
+    public function profileEvents(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->hasBlocked($user) || $user->hasBlocked($me), 404);
+
+        $now = now();
+        $events = \App\Models\Event::query()
+            ->where('user_id', $user->id)
+            ->where(fn ($query) => $query->where('privacy', 'public')
+                ->when($me->id === $user->id, fn ($q) => $q->orWhere('user_id', $user->id)))
+            ->with('host')
+            ->withCount(['going as going_count', 'interested as interested_count', 'comments as comments_count'])
+            ->orderByRaw('case when starts_at >= ? then 0 else 1 end', [$now])
+            ->orderByRaw('case when starts_at >= ? then starts_at end asc', [$now])
+            ->orderByDesc('starts_at')
+            ->limit(40)
+            ->get();
+
+        return response()->json([
+            'data' => $events->map(fn ($event) => \App\Http\Controllers\Api\V1\EventController::event($event, $me))->values(),
+        ]);
+    }
+
     public function follow(Request $request, User $user, InteractionService $interactions): JsonResponse
     {
         abort_if($request->user()->id === $user->id, 422);

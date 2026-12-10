@@ -27,7 +27,7 @@ class ProfileController extends Controller
         // Two views of the same person: what they wrote, and the pictures they
         // posted.
         $tab = (string) $request->query('tab', 'posts');
-        $tab = in_array($tab, ['posts', 'media'], true) ? $tab : 'posts';
+        $tab = in_array($tab, ['posts', 'media', 'events'], true) ? $tab : 'posts';
 
         // Two ways to read the same list: what they just said, and what got the
         // most back. Pinned stays on top either way - it is pinned on purpose.
@@ -56,8 +56,25 @@ class ProfileController extends Controller
             ->activeFor($user)
             ->contains(fn ($story) => $me->canViewStory($story));
 
+        // What they are hosting. A private one is theirs to see and nobody else's.
+        $events = collect();
+        if ($tab === 'events') {
+            $now = now();
+            $events = \App\Models\Event::query()
+                ->where('user_id', $user->id)
+                ->where(fn ($query) => $query->where('privacy', 'public')
+                    ->when($me && $me->id === $user->id, fn ($q) => $q->orWhere('user_id', $user->id)))
+                ->withCount(['going as going_count'])
+                ->orderByRaw('case when starts_at >= ? then 0 else 1 end', [$now])
+                ->orderByRaw('case when starts_at >= ? then starts_at end asc', [$now])
+                ->orderByDesc('starts_at')
+                ->limit(40)
+                ->get();
+        }
+
         return view('profile.show', [
             'profileUser' => $user->loadCount(['posts', 'followers', 'following']),
+            'events' => $events,
             'hasStories' => $hasStories,
             'posts' => $posts,
             'tab' => $tab,

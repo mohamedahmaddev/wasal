@@ -100,6 +100,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('events/{event}', [\App\Http\Controllers\Api\V1\EventController::class, 'destroy'])->whereNumber('event')->middleware('throttle:20,1');
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
+        Route::get('users/{user:username}/events', [ContentController::class, 'profileEvents'])->middleware('throttle:60,1');
         Route::post('users/{user:username}/follow', [ContentController::class, 'follow']);
         Route::get('follow-requests', [ContentController::class, 'followRequests']);
         Route::post('follow-requests/{user:username}/accept', [ContentController::class, 'acceptFollowRequest'])->middleware('throttle:60,1');

@@ -166,6 +166,10 @@
         <a href="{{ route('profile.show', ['user' => $profileUser, 'tab' => 'media', 'sort' => $sort]) }}"
            class="glass px-4 py-2 text-sm {{ $tab === 'media' ? 'grad' : '' }}"
            style="{{ $tab === 'media' ? 'color:var(--onacc)' : '' }}">{{ __('وسائط') }}</a>
+        <a href="{{ route('profile.show', ['user' => $profileUser, 'tab' => 'events']) }}"
+           class="glass px-4 py-2 text-sm {{ $tab === 'events' ? 'grad' : '' }}"
+           style="{{ $tab === 'events' ? 'color:var(--onacc)' : '' }}"
+           data-profile-tab="events">{{ __('مناسبات') }}</a>
 
         @if($tab === 'posts')
             <div class="flex gap-1 mr-auto">
@@ -181,7 +185,31 @@
         @endif
     </div>
 
-    @if($tab === 'media')
+    @if($tab === 'events')
+        @if($events->isEmpty())
+            <div class="glass p-8 text-center muted">{{ __('مفيش مناسبات لسه.') }}</div>
+        @else
+            <div class="space-y-2">
+                @foreach($events as $event)
+                    <a href="{{ route('events.show', $event) }}" class="glass p-3 flex items-center gap-3" data-profile-event="{{ $event->id }}">
+                        @if($event->cover)
+                            <img src="{{ $event->coverUrl() }}" class="w-12 h-12 rounded-xl object-cover shrink-0" alt="">
+                        @else
+                            <span class="ib shrink-0" style="width:44px;height:44px"><x-icon name="clock" :size="20"/></span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="font-semibold truncate">{{ $event->title }}</div>
+                            <div class="text-xs muted">
+                                {{ $event->starts_at->translatedFormat('D j M · g:i A') }}
+                                @if($event->place) · {{ $event->place }} @endif
+                                @if($event->startsIn()) · <span style="color:var(--acc)">{{ $event->startsIn() }}</span> @endif
+                            </div>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        @endif
+    @elseif($tab === 'media')
         @if($posts->isEmpty())
             <div class="glass p-8 text-center muted">{{ __('مفيش صور لسه.') }}</div>
         @else

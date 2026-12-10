@@ -9,6 +9,8 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/post_menu.dart';
 import 'edit_profile_screen.dart';
+import 'event_screen.dart';
+import 'events_screen.dart' show eventWhen, eventCountdown;
 import 'saved_screen.dart';
 import 'connections_screen.dart';
 import 'visitors_screen.dart';
@@ -167,6 +169,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
+    // One header for all three tabs, built once so a tab switch does
+    // not rebuild the whole profile card.
+    final header = _ProfileHeader(
+        profile: profile,
+        tab: _tab,
+        onTab: (value) => setState(() => _tab = value),
+        top: _top,
+        onSort: (value) => setState(() => _top = value),
+        stories: _stories,
+        onOpenStories: _stories == null
+            ? null
+            : () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => StoryViewerScreen(groups: [_stories!])),
+                ),
+        onEdit: () async {
+          final changed = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+          );
+          if (changed == true) _load();
+        },
+        onToggleFollow: _toggleFollow,
+        highlights: _highlights,
+        onOpenHighlight: (highlight) => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => HighlightViewerScreen(id: highlight.id, title: highlight.title)),
+        ),
+        onAddHighlight: () async {
+          final created = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(builder: (_) => const HighlightsArchiveScreen()),
+          );
+          if (created == true) _load();
+        },
+        onHighlightsChanged: _load,
+        settings: profile.isMe ? _settingsCard(state, t) : null,
+    );
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -207,7 +244,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: t('retry')),
         ],
       ),
-      body: PostListView(
+      body: _tab == 'events'
+          ? _ProfileEvents(
+              key: const ValueKey('profile-events'),
+              username: profile.author.username,
+              header: header,
+            )
+          : PostListView(
         // A fresh list per tab: the media tab is a different question, not a
         // filter over the posts already on screen.
         key: ValueKey('profile-$_tab-$_top'),
@@ -220,38 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         emptyIcon: _tab == 'media' ? Icons.photo_library_outlined : Icons.dynamic_feed_rounded,
         emptyExtra: _tab == 'media' ? Text(t('noPictures')) : null,
         grid: _tab == 'media',
-        header: _ProfileHeader(
-          profile: profile,
-          tab: _tab,
-          onTab: (value) => setState(() => _tab = value),
-          top: _top,
-          onSort: (value) => setState(() => _top = value),
-          stories: _stories,
-          onOpenStories: _stories == null
-              ? null
-              : () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => StoryViewerScreen(groups: [_stories!])),
-                  ),
-          onEdit: () async {
-            final changed = await Navigator.of(context).push<bool>(
-              MaterialPageRoute(builder: (_) => const EditProfileScreen()),
-            );
-            if (changed == true) _load();
-          },
-          onToggleFollow: _toggleFollow,
-          highlights: _highlights,
-          onOpenHighlight: (highlight) => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => HighlightViewerScreen(id: highlight.id, title: highlight.title)),
-          ),
-          onAddHighlight: () async {
-            final created = await Navigator.of(context).push<bool>(
-              MaterialPageRoute(builder: (_) => const HighlightsArchiveScreen()),
-            );
-            if (created == true) _load();
-          },
-          onHighlightsChanged: _load,
-          settings: profile.isMe ? _settingsCard(state, t) : null,
-        ),
+        header: header,
       ),
     );
   }
@@ -589,6 +601,13 @@ class _ProfileHeader extends StatelessWidget {
                   active: tab == 'media',
                   onTap: () => onTab('media'),
                 ),
+                const SizedBox(width: 8),
+                _ProfileTab(
+                  key: const ValueKey('profile-tab-events'),
+                  label: t('events'),
+                  active: tab == 'events',
+                  onTap: () => onTab('events'),
+                ),
               ],
             ),
           ),
@@ -717,6 +736,104 @@ class _AvatarWithStories extends StatelessWidget {
           padding: const EdgeInsets.all(3),
           decoration: const BoxDecoration(shape: BoxShape.circle, gradient: WasalGradients.brand),
           child: Avatar(author: author, size: 84, ring: false),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// The events one person is hosting, under the same profile header. It is not
+/// a PostListView: an event is a different row, not a post.
+class _ProfileEvents extends StatefulWidget {
+  const _ProfileEvents({super.key, required this.username, required this.header});
+
+  final String username;
+  final Widget header;
+
+  @override
+  State<_ProfileEvents> createState() => _ProfileEventsState();
+}
+
+class _ProfileEventsState extends State<_ProfileEvents> {
+  List<EventItem>? _events;
+  bool _failed = false;
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The API lives on an inherited widget, so it is only reachable here.
+    if (_started) return;
+    _started = true;
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await AppScope.of(context).api.userEvents(widget.username);
+      if (!mounted) return;
+      setState(() {
+        _events = rows;
+        _failed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = T(AppScope.of(context).lang);
+    final rows = _events;
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          widget.header,
+          if (_failed)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(t('noEvents'), textAlign: TextAlign.center),
+            )
+          else if (rows == null)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(28),
+              child: Text(t('noEvents'), textAlign: TextAlign.center),
+            )
+          else
+            for (final event in rows) _row(context, t, event),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, T t, EventItem event) {
+    final left = eventCountdown(t, event.startsAt);
+    final when = left.isEmpty ? eventWhen(event.startsAt) : '${eventWhen(event.startsAt)} · $left';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: GlassCard(
+        radius: 22,
+        child: ListTile(
+          key: ValueKey('profile-event-${event.id}'),
+          leading: const Icon(Icons.event_rounded),
+          title: Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(when, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: const Icon(Icons.chevron_left_rounded),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => EventScreen(event: event)),
+          ),
         ),
       ),
     );

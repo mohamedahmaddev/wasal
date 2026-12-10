@@ -596,6 +596,15 @@ class ApiClient {
         .toList();
   }
 
+  /// The events one person is hosting: the profile's third tab.
+  Future<List<EventItem>> userEvents(String username) async {
+    final body = Map<String, dynamic>.from(await _get('/users/$username/events') as Map);
+    return (body['data'] as List? ?? const [])
+        .whereType<Map>()
+        .map((row) => EventItem.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
   /// Say I am going, or only interested, and get the event back with counts.
   Future<EventItem?> joinEvent(int id, String status) async {
     final body = Map<String, dynamic>.from(
