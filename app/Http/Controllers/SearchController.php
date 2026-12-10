@@ -35,9 +35,11 @@ class SearchController extends Controller
             // «احمد» و«أحمد»، و«مصطفى» و«مصطفي»: نفس الاسم في البحث.
             $like = ArabicSearch::like($q);
 
-            $users = User::where(fn ($query) => $query
-                ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
-                ->orWhereRaw(ArabicSearch::column('username').' like ?', [$like]))
+            $users = User::query()
+                ->realAccounts()
+                ->where(fn ($query) => $query
+                    ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
+                    ->orWhereRaw(ArabicSearch::column('username').' like ?', [$like]))
                 ->whereNotIn('id', $blockedIds)
                 ->paginate(20);
 
@@ -124,9 +126,11 @@ class SearchController extends Controller
         // «ساره» finds the tag «سارة».
         $like = ArabicSearch::like(str_replace(['%', '_'], ['\\%', '\\_'], $q));
 
-        $users = User::where(fn ($w) => $w
-            ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
-            ->orWhereRaw(ArabicSearch::column('username').' like ?', [$like]))
+        $users = User::query()
+            ->realAccounts()
+            ->where(fn ($w) => $w
+                ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
+                ->orWhereRaw(ArabicSearch::column('username').' like ?', [$like]))
             ->whereNotIn('id', $blocked)->orderByRaw('CASE WHEN username LIKE ? THEN 0 ELSE 1 END', [$q.'%'])->limit(5)->get()
             ->map(fn (User $u) => ['name' => $u->name, 'username' => $u->username, 'avatar' => $u->avatarUrl(), 'url' => route('profile.show', $u)]);
 

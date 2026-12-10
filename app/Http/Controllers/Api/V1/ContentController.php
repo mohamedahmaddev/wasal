@@ -512,7 +512,11 @@ class ContentController extends Controller
         $me = $request->user();
 
         $rows = User::query()
+            ->realAccounts()
             ->where('id', '!=', $me->id)
+            // A blocked person, or one who blocked me, is never suggested: the
+            // website's own @ dropdown already leaves them out.
+            ->whereNotIn('id', $me->blockedUserIds())
             ->when($q !== '', function ($query) use ($q) {
                 // "ilike" only exists on Postgres, so this endpoint answered 500
                 // on MySQL and SQLite. The Arabic shapes are folded instead, so
@@ -772,6 +776,7 @@ class ContentController extends Controller
         $like = ArabicSearch::like($q);
 
         $users = User::query()
+            ->realAccounts()
             ->where(fn ($x) => $x
                 ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
                 ->orWhereRaw(ArabicSearch::column('username').' like ?', [$like]))
