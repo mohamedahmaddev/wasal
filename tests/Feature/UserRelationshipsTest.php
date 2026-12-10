@@ -41,6 +41,18 @@ class UserRelationshipsTest extends TestCase
         $this->assertNotContains($other->id, $me->mutedUserIds()->all());
     }
 
+    public function test_hidden_post_ids_come_from_the_relationship(): void
+    {
+        $me = User::factory()->create();
+        $kept = \App\Models\Post::create(['user_id' => $me->id, 'body' => 'بيفضل']);
+        $hidden = \App\Models\Post::create(['user_id' => $me->id, 'body' => 'مخفي']);
+
+        $me->hiddenPosts()->attach($hidden->id);
+
+        $this->assertSame([$hidden->id], $me->hiddenPostIds()->all());
+        $this->assertNotContains($kept->id, $me->hiddenPostIds()->all());
+    }
+
     public function test_hidden_authors_merge_blocks_and_mutes(): void
     {
         $me = User::factory()->create();

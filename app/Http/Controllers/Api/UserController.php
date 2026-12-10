@@ -52,6 +52,7 @@ class UserController extends Controller
         $blocked = $me->blockedUserIds();
 
         $people = User::query()
+            ->realAccounts()
             ->where('id', '!=', $me->id)
             ->whereNotIn('id', $blocked)
             ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {

@@ -66,6 +66,15 @@ class User extends Authenticatable
         return str_ends_with(strtolower((string) $this->email), '@example.com');
     }
 
+    /**
+     * People to show in a list: everyone but the throwaway accounts we made
+     * while building. Those are not people anyone can meet.
+     */
+    public function scopeRealAccounts($query)
+    {
+        return $query->whereRaw('lower(email) not like ?', ['%@example.com']);
+    }
+
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);
@@ -172,10 +181,14 @@ class User extends Authenticatable
 
     /** IDs of users blocked in either direction (for feed filtering). */
     /** Posts this user asked not to see in their feed. */
+    public function hiddenPosts(): BelongsToMany
+    {
+        return $this->belongsToMany(Post::class, 'hidden_posts', 'user_id', 'post_id')->withTimestamps();
+    }
+
     public function hiddenPostIds(): \Illuminate\Support\Collection
     {
-        return \Illuminate\Support\Facades\DB::table('hidden_posts')
-            ->where('user_id', $this->id)->pluck('post_id');
+        return $this->hiddenPosts()->pluck('posts.id');
     }
 
     /** The words this person asked never to see in the feed. */
