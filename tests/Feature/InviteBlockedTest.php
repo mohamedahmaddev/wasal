@@ -86,4 +86,17 @@ class InviteBlockedTest extends TestCase
         $this->assertStringNotContainsString('بوست-المحظور', $res->getContent());
         $this->assertStringContainsString('بوست-صاحبي', json_encode($res->json(), JSON_UNESCAPED_UNICODE));
     }
+
+    public function test_a_blocked_person_cannot_ask_to_join_the_owners_private_group(): void
+    {
+        $owner = User::factory()->create();
+        $asker = User::factory()->create();
+        $group = Group::create(['name' => 'P', 'slug' => 'priv-g', 'privacy' => 'private', 'owner_id' => $owner->id]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+        $owner->blockedUsers()->attach($asker->id);
+
+        $this->withHeaders($this->headers($asker))->postJson('/api/v1/groups/priv-g/join')->assertStatus(403);
+        $this->actingAs($asker)->post('/groups/priv-g/join')->assertStatus(403);
+        $this->assertSame(0, $group->joinRequests()->count());
+    }
 }

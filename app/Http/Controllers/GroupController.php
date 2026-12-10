@@ -110,6 +110,8 @@ class GroupController extends Controller
 
         // A public group takes you in; a private one asks the owner first.
         if ($group->privacy === 'private') {
+            abort_if($group->owner && ($group->owner->hasBlocked($me) || $me->hasBlocked($group->owner)), 403);
+
             $joinRequest = GroupJoinRequest::updateOrCreate(
                 ['group_id' => $group->id, 'user_id' => $me->id],
                 ['status' => 'pending'],
