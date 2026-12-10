@@ -47,7 +47,7 @@ class Post extends Model
             $q->whereHas('user', fn (Builder $u) => $u->where('is_private', false));
 
             if ($mine !== []) {
-                $q->orWhereIn('user_id', $mine);
+                $q->orWhereIn('posts.user_id', $mine);
             }
         });
     }

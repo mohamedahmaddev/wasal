@@ -932,6 +932,8 @@ class ContentController extends Controller
         $q = trim((string) $request->query('q', ''));
 
         $rows = $request->user()->savedPosts()
+            ->visibleTo($request->user())
+            ->whereNotIn('posts.user_id', $request->user()->blockedUserIds())
             ->with('user')
             // lower() on both sides so the search behaves the same on Postgres and SQLite.
             ->when($q !== '', fn ($query) => $query->whereRaw('lower(posts.body) like ?', ['%'.mb_strtolower($q).'%']))

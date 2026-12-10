@@ -170,6 +170,8 @@ class PostController extends Controller
         $q = trim((string) $request->query('q', ''));
 
         $posts = $request->user()->savedPosts()
+            ->visibleTo($request->user())
+            ->whereNotIn('posts.user_id', $request->user()->blockedUserIds())
             ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
             // lower() on both sides so the search behaves the same on Postgres and SQLite.
             ->when($q !== '', fn ($query) => $query->whereRaw('lower(posts.body) like ?', ['%'.mb_strtolower($q).'%']))

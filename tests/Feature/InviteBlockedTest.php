@@ -51,4 +51,22 @@ class InviteBlockedTest extends TestCase
         $this->assertCount(1, $res->json('data'));
         $this->actingAs($viewer)->get('/events/'.$event->id)->assertOk()->assertSee('كلام المضيف')->assertDontSee('كلام المحظور');
     }
+
+    public function test_saved_posts_drop_authors_who_are_blocked_or_went_private(): void
+    {
+        $me = User::factory()->create();
+        $blocked = User::factory()->create();
+        $private = User::factory()->create();
+        $fine = User::factory()->create();
+        $mk = fn (User $u, string $b) => \App\Models\Post::create(['user_id' => $u->id, 'body' => $b]);
+        foreach ([$mk($blocked, 'كلام-محظور'), $mk($private, 'كلام-خاص'), $mk($fine, 'كلام-عادي')] as $p) {
+            $me->savedPosts()->attach($p->id);
+        }
+        $me->blockedUsers()->attach($blocked->id);
+        $private->update(['is_private' => true]);
+
+        $res = $this->withHeaders($this->headers($me))->getJson('/api/v1/saved')->assertOk();
+        $this->assertSame(['كلام-عادي'], collect($res->json('data'))->pluck('body')->all());
+        $this->actingAs($me)->get('/saved')->assertOk()->assertSee('كلام-عادي')->assertDontSee('كلام-محظور')->assertDontSee('كلام-خاص');
+    }
 }
