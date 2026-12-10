@@ -37,7 +37,10 @@ class PostController extends Controller
         // A private account's post is not a public link: a guest or a stranger who
         // has the URL gets the same answer as the profile page gives them.
         $post->load('user');
-        abort_unless($post->visibleToViewer(auth()->user()), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+        $viewer = auth()->user();
+        abort_if($viewer && $post->user && ($viewer->hasBlocked($post->user) || $post->user->hasBlocked($viewer)), 404);
+        abort_unless($post->visibleToViewer($viewer), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+        $hidden = $viewer ? $viewer->blockedUserIds() : collect();
 
         // The thread can be read oldest first, newest first, or by how much
         // people reacted; a pinned comment always leads, whatever the sort.
@@ -52,11 +55,11 @@ class PostController extends Controller
 
         $post->load([
             'user', 'likes', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts',
-            'comments' => fn ($q) => $order($q->with('user')->withCount('reactions')->orderByRaw('case when pinned_at is null then 1 else 0 end')),
+            'comments' => fn ($q) => $order($q->whereNotIn('comments.user_id', $hidden)->with('user')->withCount('reactions')->orderByRaw('case when pinned_at is null then 1 else 0 end')),
         ]);
 
         // A few faces under the post, newest first, so the page shows who liked it.
-        $likers = $post->original()->likes()->with('user')->latest()->limit(24)->get();
+        $likers = $post->original()->likes()->whereNotIn('user_id', $hidden)->with('user')->latest()->limit(24)->get();
 
         // "Send this post to a chat": the people I already talk to, newest first.
         $me = auth()->user();

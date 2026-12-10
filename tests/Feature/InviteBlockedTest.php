@@ -135,4 +135,20 @@ class InviteBlockedTest extends TestCase
         $author->update(['is_private' => true]);
         $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/comments')->assertStatus(403);
     }
+
+    public function test_web_post_page_hides_blocked_commenters_and_404s_a_blocked_author(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+        $pest = User::factory()->create();
+        $post = \App\Models\Post::create(['user_id' => $author->id, 'body' => 'نص-البوست']);
+        $post->comments()->create(['user_id' => $author->id, 'body' => 'رد-عادي']);
+        $post->comments()->create(['user_id' => $pest->id, 'body' => 'رد-محظور']);
+        $me->blockedUsers()->attach($pest->id);
+
+        $this->actingAs($me)->get('/posts/'.$post->id)->assertOk()->assertSee('رد-عادي')->assertDontSee('رد-محظور');
+
+        $me->blockedUsers()->attach($author->id);
+        $this->actingAs($me)->get('/posts/'.$post->id)->assertStatus(404);
+    }
 }
