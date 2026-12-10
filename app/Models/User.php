@@ -36,6 +36,27 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Handles are stored and matched in lowercase: a link someone types as
+     * @Sara must reach the same account as @sara.
+     */
+    public static function normalizeUsername(string $value): string
+    {
+        return mb_strtolower(trim($value));
+    }
+
+    /** Route binding by username ignores case, so /@Sara opens /@sara. */
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        $field = $field ?? $this->getRouteKeyName();
+
+        if ($field === 'username') {
+            return $query->whereRaw('lower(username) = ?', [self::normalizeUsername((string) $value)]);
+        }
+
+        return parent::resolveRouteBindingQuery($query, $value, $field);
+    }
+
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);

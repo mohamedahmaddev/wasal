@@ -38,6 +38,8 @@ class AuthController extends Controller
     /** Account creation from the app: same rules as the website, with the math challenge instead of Turnstile. */
     public function register(Request $request): JsonResponse
     {
+        $request->merge(['username' => User::normalizeUsername((string) $request->input('username'))]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'min:3', 'max:30', 'alpha_dash', 'unique:users,username'],

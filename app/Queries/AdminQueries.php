@@ -42,10 +42,16 @@ class AdminQueries
         $search = trim($search);
 
         return User::query()
-            ->when($search !== '', fn ($query) => $query
-                ->where('name', 'like', "%{$search}%")
-                ->orWhere('username', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%"))
+            ->when($search !== '', function ($query) use ($search) {
+                // Case-insensitive: an admin typing a lowercase handle must find
+                // the account whatever case it was stored in.
+                $like = '%'.mb_strtolower($search).'%';
+
+                $query->where(fn ($inner) => $inner
+                    ->whereRaw('lower(name) like ?', [$like])
+                    ->orWhereRaw('lower(username) like ?', [$like])
+                    ->orWhereRaw('lower(email) like ?', [$like]));
+            })
             ->withCount(['posts', 'followers'])
             ->latest()
             ->paginate($perPage);

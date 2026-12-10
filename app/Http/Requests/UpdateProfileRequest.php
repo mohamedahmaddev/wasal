@@ -15,6 +15,11 @@ class UpdateProfileRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // The handle is stored lowercase; a mixed-case link still resolves.
+        if ($this->has('username')) {
+            $this->merge(['username' => \App\Models\User::normalizeUsername((string) $this->input('username'))]);
+        }
+
         // The cooldown is checked in the service, but the message belongs on
         // the name field so the form shows it right where the user looked.
         app(\App\Services\ProfileService::class)->renameCooldown(

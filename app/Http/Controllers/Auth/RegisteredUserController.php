@@ -24,6 +24,9 @@ class RegisteredUserController extends Controller
     {
         HumanCheck::verify($request);
 
+        // A handle is always stored lowercase, so nobody can hold @Sara next to @sara.
+        $request->merge(['username' => User::normalizeUsername((string) $request->input('username'))]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'min:3', 'max:30', 'alpha_dash', 'unique:users,username'],
