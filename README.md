@@ -139,6 +139,10 @@ php artisan media:import --prune  # ينقل الملفات ويمسح الأص�
     صفحة عن طريق `app/Http/Middleware/RunDueWork.php`. ولو فيه cron متاح، الأفضل:
     `* * * * * cd /home/USER/wasal && php artisan schedule:run`
     و`*/5 * * * * cd /home/USER/wasal && php artisan queue:work --stop-when-empty --max-time=50`.
+    **الترحيلات (migrations) على الجدول:** `routes/console.php` فيه `migrate --force` كل دقيقة،
+    فالبوش اللي معاه ترحيل جديد بيلحقه الجدول لوحده في أول دقيقة بعد النشر من غير ما حد يفتح
+    شل. الأمر idempotent: لو مفيش حاجة مستنية بيعمل استعلام واحد ويخرج. `GET /health` بيرجّع
+    عدد الترحيلات المستنية، فلو رجع أكبر من صفر يبقى الـcron واقف.
 
 ## بناء التطبيق على استضافة معينة
 
