@@ -245,6 +245,7 @@ class EventController extends Controller
         $invited = User::findOrFail($data['user_id']);
 
         abort_if($invited->id === $me->id, 422);
+        abort_if($invited->hasBlocked($me) || $me->hasBlocked($invited), 404);
         abort_if($event->statusFor($invited) !== null, 422, __('الشخص ده سجل خلاص.'));
 
         $invite = $event->invites()->firstOrCreate(

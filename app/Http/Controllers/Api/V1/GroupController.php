@@ -213,7 +213,7 @@ class GroupController extends Controller
         $handle = ltrim(trim($data['username']), '@');
         $invitee = User::where('username', $handle)->first();
 
-        if (! $invitee) {
+        if (! $invitee || $invitee->hasBlocked($request->user()) || $invitee->isBlockedBy($request->user())) {
             return response()->json(['message' => __('مفيش حساب بالاسم ده.')], 404);
         }
 
