@@ -367,6 +367,34 @@ class _DemoApi extends ApiClient {
   String? lastAlertsType;
   bool lastAlertsUnread = false;
 
+  /// Where someone wrote @mohamed, for the mentions page.
+  int mentionInboxCalls = 0;
+
+  @override
+  Future<({List<MentionRow> rows, bool more})> mentionInbox({int page = 1}) async {
+    mentionInboxCalls++;
+    return (
+      rows: [
+        MentionRow(
+          kind: 'comment',
+          postId: 12,
+          commentId: 40,
+          body: 'رأيك إيه يا @mohamed في الفكرة دي؟',
+          author: _sara,
+          createdAt: DateTime.now().subtract(const Duration(minutes: 20)),
+        ),
+        MentionRow(
+          kind: 'post',
+          postId: 11,
+          body: 'قولت لـ @mohamed تيجي معانا بكرة',
+          author: _me,
+          createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+        ),
+      ],
+      more: false,
+    );
+  }
+
   @override
   Future<List<AppAlert>> alerts({String? type, bool unread = false}) async {
     lastAlertsType = type;
@@ -648,6 +676,37 @@ void main() {
     await tester.tap(find.text('الكل'));
     await tester.pumpAndSettle();
     expect(api.lastAlertsType, isNull);
+  });
+
+  testWidgets('the mentions page lists where my name was written', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.alternate_email_rounded));
+    await tester.pumpAndSettle();
+
+    expect(api.mentionInboxCalls, 1);
+    expect(find.text('رأيك إيه يا @mohamed في الفكرة دي؟'), findsOneWidget);
+    expect(find.text('ذكرك في تعليق'), findsOneWidget);
+    expect(find.text('قولت لـ @mohamed تيجي معانا بكرة'), findsOneWidget);
+    expect(find.text('ذكرك في بوست'), findsOneWidget);
+  });
+
+  testWidgets('mentions snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.alternate_email_rounded));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/33-mentions.png'));
   });
 
   testWidgets('profile snapshot', (tester) async {

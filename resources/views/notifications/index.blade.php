@@ -8,6 +8,9 @@
             <h1 class="font-bold">{{ __('الإشعارات') }}</h1>
             <p class="text-xs muted">{{ __('كل اللي حصل على حسابك') }}</p>
         </div>
+        <a href="{{ route('mentions') }}" class="glass px-3 py-2 text-xs flex items-center gap-1">
+            <x-icon name="at" :size="14"/>{{ __('الإشارات') }}
+        </a>
         @if($notifications->count())
             <form method="POST" action="{{ route('notifications.read') }}">
                 @csrf

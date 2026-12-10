@@ -480,6 +480,30 @@ class ContentController extends Controller
     }
 
     /** People to suggest after the user types @. */
+    /** Everywhere someone wrote @my_name: the app's side of /mentions. */
+    public function mentionInbox(Request $request, \App\Services\MentionInbox $inbox): JsonResponse
+    {
+        $page = $inbox->for($request->user(), 20);
+
+        return response()->json([
+            'data' => collect($page->items())->map(fn (array $row) => [
+                'kind' => $row['kind'],
+                'post_id' => $row['post_id'],
+                'comment_id' => $row['comment_id'],
+                'body' => $row['body'],
+                'created_at' => $row['at']->toIso8601String(),
+                'author' => [
+                    'id' => $row['author']->id,
+                    'username' => $row['author']->username,
+                    'name' => $row['author']->name,
+                    'avatar' => $row['author']->avatarUrl(),
+                ],
+            ])->values(),
+            'page' => $page->currentPage(),
+            'has_more' => $page->hasMorePages(),
+        ]);
+    }
+
     public function mentions(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q', ''));

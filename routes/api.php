@@ -65,6 +65,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('me', [AuthController::class, 'destroyAccount'])->middleware('throttle:5,1');
         Route::get('me/export', [AuthController::class, 'exportData'])->middleware('throttle:3,1');
         Route::get('me/first-steps', [ContentController::class, 'firstSteps']);
+        Route::get('me/mentions', [ContentController::class, 'mentionInbox'])->middleware('throttle:60,1');
         Route::get('me/notification-prefs', [ContentController::class, 'notificationPrefs']);
         Route::put('me/notification-prefs', [ContentController::class, 'setNotificationPrefs'])->middleware('throttle:30,1');
         Route::put('me/first-steps/hidden', [ContentController::class, 'setFirstStepsHidden'])->middleware('throttle:20,1');

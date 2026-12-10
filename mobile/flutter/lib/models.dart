@@ -398,6 +398,37 @@ class Profile {
   );
 }
 
+/// One place someone wrote @my_name: a post or a comment.
+class MentionRow {
+  const MentionRow({
+    required this.kind,
+    required this.postId,
+    this.commentId,
+    required this.body,
+    required this.author,
+    this.createdAt,
+  });
+
+  /// 'post' or 'comment'.
+  final String kind;
+  final int postId;
+  final int? commentId;
+  final String body;
+  final Author author;
+  final DateTime? createdAt;
+
+  bool get inPost => kind == 'post';
+
+  factory MentionRow.fromJson(Map<String, dynamic> j) => MentionRow(
+    kind: _str(j['kind']) ?? 'post',
+    postId: _int(j['post_id']) ?? 0,
+    commentId: _int(j['comment_id']),
+    body: _str(j['body']) ?? '',
+    author: Author.fromJson(Map<String, dynamic>.from((j['author'] as Map?) ?? const {})),
+    createdAt: DateTime.tryParse(_str(j['created_at']) ?? ''),
+  );
+}
+
 class AppAlert {
   AppAlert({
     required this.id,

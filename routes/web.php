@@ -10,6 +10,7 @@ use App\Http\Controllers\FollowController;
 use App\Http\Controllers\FollowRequestController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\MutedWordsController;
+use App\Http\Controllers\MentionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\BlockController;
@@ -265,6 +266,7 @@ Route::middleware('auth')->group(function () {
     Route::get('hashtags/{hashtag:name}', [HashtagController::class, 'show'])->name('hashtags.show');
     Route::post('hashtags/{hashtag:name}/follow', [HashtagController::class, 'toggleFollow'])->name('hashtags.follow')->middleware('throttle:60,1');
 
+    Route::get('mentions', [MentionController::class, 'index'])->name('mentions');
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
     Route::post('notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
     Route::get('notifications/{notification}', [NotificationController::class, 'open'])->name('notifications.open');

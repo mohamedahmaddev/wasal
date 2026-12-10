@@ -7,6 +7,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'mentions_screen.dart';
 import 'people_screen.dart';
 
 class AlertsScreen extends StatefulWidget {
@@ -125,6 +126,14 @@ class _AlertsScreenState extends State<AlertsScreen> {
       appBar: AppBar(
         title: Text(t('alerts')),
         actions: [
+          // The bell forgets a mention in an hour; the mentions page keeps it.
+          IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MentionsScreen()),
+            ),
+            icon: const Icon(Icons.alternate_email_rounded),
+            tooltip: t('mentions'),
+          ),
           IconButton(
             onPressed: _markAll,
             icon: const Icon(Icons.done_all_rounded),

@@ -878,6 +878,16 @@ class ApiClient {
         .toList();
   }
 
+  /// Everywhere someone wrote @my_name: posts and comments, newest first.
+  Future<({List<MentionRow> rows, bool more})> mentionInbox({int page = 1}) async {
+    final body = Map<String, dynamic>.from(await _get('/me/mentions', query: {'page': '$page'}) as Map);
+    final rows = ((body['data'] as List?) ?? const [])
+        .map((e) => MentionRow.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+
+    return (rows: rows, more: body['has_more'] == true);
+  }
+
   Future<void> readAlerts() async {
     await _post('/notifications/read');
   }

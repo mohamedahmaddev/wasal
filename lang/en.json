@@ -940,5 +940,12 @@
     "وسائط المحادثة": "Chat media",
     "الصور والفيديوهات اللي اتبعتت في المحادثة دي.": "The photos and videos sent in this chat.",
     "مفيش صور ولا فيديو في المحادثة دي لسه.": "No photos or videos in this chat yet.",
-    "شوف الأقدم": "Show older"
+    "شوف الأقدم": "Show older",
+    "الإشارات": "Mentions",
+    "الإشارات - وصال": "Mentions - Wasal",
+    "كل مكان اتكتب فيه @:name": "Every place @:name was written",
+    "ذكرك في بوست": "mentioned you in a post",
+    "ذكرك في تعليق": "mentioned you in a comment",
+    "محدش ذكرك لسه.": "No one has mentioned you yet.",
+    "لما حد يكتب @:name في بوست أو تعليق، هتلاقيه هنا.": "When someone writes @:name in a post or a comment, it shows up here."
 }
