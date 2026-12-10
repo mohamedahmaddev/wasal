@@ -16,6 +16,10 @@ a{color:inherit}
 .pill{pointer-events:auto;display:flex;gap:6px;align-items:center;padding:7px;border-radius:999px}
 .pill a,.pill button{width:46px;height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--muted);position:relative;transition:all .2s}
 .pill a:hover,.pill button:hover{color:var(--text);background:var(--soft);transform:translateY(-2px)}
+/* A guest header carries the way in as .btn pills; without this the 46px icon
+   box above squashes them until «دخول» and «انضم» sit on top of each other. */
+.pill a.btn,.pill button.btn{width:auto;height:auto;padding:7px 16px;border-radius:999px;gap:6px;color:var(--onacc);white-space:nowrap;flex:0 0 auto}
+.pill a.btn:hover{background-image:linear-gradient(135deg,var(--ga),var(--gb));color:var(--onacc);filter:brightness(1.08)}
 .pill a.on{background-image:linear-gradient(135deg,var(--ga),var(--gb));color:var(--onacc);box-shadow:0 0 24px color-mix(in srgb,var(--ga) 55%,transparent)}
 .dot{position:absolute;top:6px;inset-inline-end:6px;min-width:17px;height:17px;border-radius:99px;background:#f43f5e;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 10px #f43f5e}
 .ib{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--soft);color:var(--acc);transition:all .2s;flex:none}
