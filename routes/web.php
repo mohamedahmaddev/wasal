@@ -38,16 +38,13 @@ use Illuminate\Support\Facades\Route;
 // The build itself lives on the GitHub release, not on this host. Serving a
 // hundred megabytes per install used up the free bandwidth and took the whole
 // workspace down, so the site only points at it now.
-$apk = [
-    'url' => 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261210a/app-release.apk',
-    'bytes' => 64006354,
-    'at' => 1796901456,
-];
+$apk = config('wasal.apk');
 
 Route::get('mobile', fn () => view('app.index', [
     'apkUrl' => $apk['url'],
     'apkBytes' => $apk['bytes'],
     'apkAt' => $apk['at'],
+    'apkVersion' => $apk['version'],
 ]))->name('app.download');
 
 // Every link already shared keeps working, it just lands on the release.

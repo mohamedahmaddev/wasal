@@ -967,7 +967,13 @@
     "جرّب الشهر اللي بعده، أو اعمل مناسبة بنفسك.": "Try the next month, or create one yourself.",
     "كل الشهر": "Whole month",
     "التقويم": "Calendar",
-    "مناسبات": "Events",
     "مفيش مناسبات لسه.": "No events yet.",
-    "أقرب مناسبة": "Next event"
+    "أقرب مناسبة": "Next event",
+    "الإصدار": "Version",
+    "إيه الجديد في النسخة دي": "What's new in this version",
+    "• بحث جوه المحادثات، وصفحة لكل وسائط المحادثة.": "• Search inside chats, and one page for all of a chat's media.",
+    "• ترتيب بوستات البروفايل: الأحدث ولا الأكثر تفاعلًا.": "• Sort profile posts: newest or most engaged.",
+    "• صفحة الإشارات، والإشارة بقت نوع إشعار في الجرس.": "• Mentions page, and mentions are their own bell filter.",
+    "• تقويم الشهر للمناسبات، وتاب مناسبات في البروفايل.": "• Month calendar for events, and an events tab on profiles.",
+    "• أقرب مناسبة جاية بتبان فوق الفيد.": "• The nearest upcoming event shows above the feed."
 }

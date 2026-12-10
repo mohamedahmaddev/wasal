@@ -14,7 +14,12 @@ class AppDownloadTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const RELEASE = 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261209f/wasal-flutter.apk';
+    // The page and this test read the same config, so publishing a new build
+    // is one edit in config/wasal.php rather than a hunt through the views.
+    private function release(): string
+    {
+        return (string) config('wasal.apk.url');
+    }
 
     public function test_a_visitor_can_open_the_app_page_and_get_the_file(): void
     {
@@ -24,12 +29,23 @@ class AppDownloadTest extends TestCase
 
         // The build is served from the release, so installing it never eats
         // the web host's bandwidth again.
-        $res->assertSee(self::RELEASE, false);
+        $res->assertSee($this->release(), false);
+    }
+
+    public function test_the_page_says_which_version_and_what_changed(): void
+    {
+        // He installs from his phone, so the page has to tell him which build
+        // this is and what came in it without opening the release notes.
+        $res = $this->get('/mobile')->assertOk();
+
+        $res->assertSee((string) config('wasal.apk.version'), false);
+        $res->assertSee('إيه الجديد في النسخة دي', false);
+        $res->assertSee('تقويم الشهر للمناسبات', false);
     }
 
     public function test_the_old_file_address_still_leads_to_the_build(): void
     {
-        $this->get('/download/wasal-flutter.apk')->assertRedirect(self::RELEASE);
+        $this->get('/download/wasal-flutter.apk')->assertRedirect($this->release());
     }
 
     public function test_the_app_path_avoids_the_websocket_prefix(): void

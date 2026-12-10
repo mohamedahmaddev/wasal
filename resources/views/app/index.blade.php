@@ -10,7 +10,7 @@
             <x-icon name="send" :size="20"/>{{ __('نزّل التطبيق') }}
         </a>
         @if($apkBytes)
-            <p class="muted text-xs mt-2">{{ __('حجم الملف') }}: {{ number_format($apkBytes / 1048576, 1) }} {{ __('ميجا') }}@if($apkAt) · {{ __('آخر تحديث') }}: {{ \Illuminate\Support\Carbon::createFromTimestamp($apkAt)->locale(app()->getLocale())->translatedFormat('j F Y') }}@endif</p>
+            <p class="muted text-xs mt-2">@if($apkVersion){{ __('الإصدار') }}: {{ $apkVersion }} · @endif{{ __('حجم الملف') }}: {{ number_format($apkBytes / 1048576, 1) }} {{ __('ميجا') }}@if($apkAt) · {{ __('آخر تحديث') }}: {{ \Illuminate\Support\Carbon::createFromTimestamp($apkAt)->locale(app()->getLocale())->translatedFormat('j F Y') }}@endif</p>
         @endif
     </div>
 
@@ -21,6 +21,17 @@
             <li class="flex gap-3"><span class="grad w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0">2</span><span>{{ __('لو الموبايل قال إن التثبيت من مصدر غير معروف ممنوع، افتح الإعدادات واسمح للتطبيق إنه يثبّت.') }}</span></li>
             <li class="flex gap-3"><span class="grad w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0">3</span><span>{{ __('افتح الملف اللي نزّلته ودوس تثبيت، وبعدها ادخل بإيميلك وباسوردك زي الموقع.') }}</span></li>
         </ol>
+    </div>
+
+    <div class="glass p-5">
+        <h2 class="font-bold mb-2">{{ __('إيه الجديد في النسخة دي') }}</h2>
+        <ul class="space-y-2 text-sm muted">
+            <li>{{ __('• بحث جوه المحادثات، وصفحة لكل وسائط المحادثة.') }}</li>
+            <li>{{ __('• ترتيب بوستات البروفايل: الأحدث ولا الأكثر تفاعلًا.') }}</li>
+            <li>{{ __('• صفحة الإشارات، والإشارة بقت نوع إشعار في الجرس.') }}</li>
+            <li>{{ __('• تقويم الشهر للمناسبات، وتاب مناسبات في البروفايل.') }}</li>
+            <li>{{ __('• أقرب مناسبة جاية بتبان فوق الفيد.') }}</li>
+        </ul>
     </div>
 
     <div class="glass p-5">
