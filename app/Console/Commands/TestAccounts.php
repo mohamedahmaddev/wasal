@@ -150,6 +150,21 @@ class TestAccounts extends Command
         $this->table(['actor_id', 'handle', 'name', 'email', 'entries', 'test?'], $rows);
         $this->line($user->username.' has '.array_sum($counts).' bell entr(y/ies).');
 
+        // Every entry on its own, so the message and the link can be read.
+        $each = [];
+        foreach (DB::table('notifications')->where('notifiable_id', $user->id)->orderByDesc('created_at')->get() as $n) {
+            $row = json_decode((string) $n->data, true) ?: [];
+            $each[] = [
+                substr((string) $n->created_at, 0, 16),
+                (string) ($row['kind'] ?? ''),
+                mb_substr((string) ($row['message'] ?? ''), 0, 40),
+                (string) ($row['url'] ?? ''),
+                (string) ($row['actor_id'] ?? '-'),
+            ];
+        }
+
+        $this->table(['created', 'kind', 'message', 'url', 'actor'], $each);
+
         return self::SUCCESS;
     }
 
