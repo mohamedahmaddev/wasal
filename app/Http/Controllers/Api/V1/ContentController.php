@@ -802,6 +802,7 @@ class ContentController extends Controller
         $posts = app(\App\Services\MutedWords::class)->hideFrom(Post::query()
             ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
             ->whereNotIn('user_id', $blocked)
+            ->whereNotIn('id', $me->hiddenPostIds())
             // Same rule as the website: a private account's posts are not searchable.
             ->visibleTo($me), $me)
             ->with('user')

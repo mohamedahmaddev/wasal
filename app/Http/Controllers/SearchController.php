@@ -49,6 +49,9 @@ class SearchController extends Controller
             $posts = app(MutedWords::class)->hideFrom(Post::query()
                 ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
                 ->whereNotIn('user_id', $request->user()->hiddenAuthorIds())
+                // A post the person said they are not interested in stays out of
+                // search as well; a "not interested" that comes back is noise.
+                ->whereNotIn('id', $request->user()->hiddenPostIds())
                 // A private account's posts are not searchable: the text of a
                 // post is exactly what the account asked to keep to its followers.
                 ->visibleTo($request->user()), $request->user())
@@ -137,7 +140,7 @@ class SearchController extends Controller
         $tags = Hashtag::whereRaw(ArabicSearch::column('name').' like ?', [$like])->withCount('posts')->orderByDesc('posts_count')->limit(5)->get()
             ->map(fn (Hashtag $h) => ['name' => $h->name, 'count' => $h->posts_count, 'url' => route('hashtags.show', $h)]);
 
-        $posts = app(MutedWords::class)->hideFrom(Post::whereRaw(ArabicSearch::column('body').' like ?', [$like])->whereNotIn('user_id', $blocked)->visibleTo($request->user()), $request->user())->with('user')->latest()->limit(4)->get()
+        $posts = app(MutedWords::class)->hideFrom(Post::whereRaw(ArabicSearch::column('body').' like ?', [$like])->whereNotIn('user_id', $blocked)->whereNotIn('id', $request->user()->hiddenPostIds())->visibleTo($request->user()), $request->user())->with('user')->latest()->limit(4)->get()
             ->map(fn (Post $p) => ['text' => \Illuminate\Support\Str::limit(preg_replace('/\\s+/u', ' ', (string) $p->body), 70), 'by' => $p->user?->name, 'url' => route('posts.show', $p)]);
 
         return response()->json(['users' => $users, 'hashtags' => $tags, 'posts' => $posts]);
