@@ -395,6 +395,28 @@ class _DemoApi extends ApiClient {
     );
   }
 
+  /// Two events in this month, for the events screen and its month grid.
+  @override
+  Future<List<EventItem>> events({bool past = false}) async {
+    final now = DateTime.now();
+    return [
+      EventItem(
+        id: 1,
+        title: 'عزومة على البحر',
+        startsAt: DateTime(now.year, now.month, 24, 20),
+        going: 12,
+        interested: 3,
+      ),
+      EventItem(
+        id: 2,
+        title: 'قعدة نادي الكتاب',
+        startsAt: DateTime(now.year, now.month, 12, 18),
+        going: 5,
+        interested: 1,
+      ),
+    ];
+  }
+
   @override
   Future<List<AppAlert>> alerts({String? type, bool unread = false}) async {
     lastAlertsType = type;
@@ -592,6 +614,28 @@ void main() {
     await tester.tap(find.text('سارة أحمد'));
     await tester.pumpAndSettle();
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/04-conversation.png'));
+  });
+
+  testWidgets('the events month grid marks the days with something on them', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.explore_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.event_rounded));
+    await tester.pumpAndSettle();
+
+    // The list first: the grid is one tap away.
+    expect(find.text('عزومة على البحر'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.calendar_month_rounded));
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    final key = 'event-day-${now.year}-${now.month.toString().padLeft(2, '0')}-24';
+    expect(find.byKey(ValueKey(key)), findsOneWidget);
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/34-events-calendar.png'));
   });
 
   testWidgets('calls history snapshot', (tester) async {

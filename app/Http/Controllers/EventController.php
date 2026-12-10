@@ -50,6 +50,41 @@ class EventController extends Controller
         return view('events.index', ['events' => $events, 'mine' => $mine, 'past' => $past]);
     }
 
+    /**
+     * The month, one box per day. The list answers "what is next"; this answers
+     * "what is on the 24th", which is the question people actually ask.
+     */
+    public function month(Request $request): View
+    {
+        $me = $request->user();
+
+        $raw = (string) $request->query('month', '');
+        $start = preg_match('/^\d{4}-\d{2}$/', $raw)
+            ? \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $raw.'-01')->startOfMonth()
+            : now()->startOfMonth();
+
+        $events = Event::query()
+            ->whereBetween('starts_at', [$start->copy()->startOfMonth(), $start->copy()->endOfMonth()])
+            ->where(fn ($query) => $query->where('privacy', 'public')->when($me, fn ($q) => $q->orWhere('user_id', $me->id)))
+            ->with('host')
+            ->withCount(['going as going_count', 'comments as comments_count'])
+            ->orderBy('starts_at')
+            ->get();
+
+        // The grid starts on a Saturday: that is the first day of the week here.
+        $gridStart = $start->copy()->startOfWeek(\Illuminate\Support\Carbon::SATURDAY);
+        $gridEnd = $start->copy()->endOfMonth()->endOfWeek(\Illuminate\Support\Carbon::FRIDAY);
+
+        return view('events.month', [
+            'start' => $start,
+            'gridStart' => $gridStart,
+            'gridEnd' => $gridEnd,
+            'events' => $events,
+            'byDay' => $events->groupBy(fn (Event $event) => $event->starts_at->toDateString()),
+            'day' => (string) $request->query('day', ''),
+        ]);
+    }
+
     public function create(): View
     {
         return view('events.create');

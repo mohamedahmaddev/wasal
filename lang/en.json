@@ -951,5 +951,20 @@
     "المزيد": "More",
     "إلغاء الكتم": "Unmute chat",
     "إشارات": "Mentions",
-    "الهاشتاجات الترند": "Trending hashtags"
+    "الهاشتاجات الترند": "Trending hashtags",
+    "تقويم المناسبات - وصال": "Events calendar - Wasal",
+    "تقويم المناسبات": "Events calendar",
+    "الليستة": "List",
+    "الشهر اللي فات": "Previous month",
+    "الشهر الجاي": "Next month",
+    "سبت": "Sat",
+    "اتنين": "Mon",
+    "تلات": "Tue",
+    "أربع": "Wed",
+    "خميس": "Thu",
+    "جمعة": "Fri",
+    "مفيش مناسبات في الشهر ده.": "No events this month.",
+    "جرّب الشهر اللي بعده، أو اعمل مناسبة بنفسك.": "Try the next month, or create one yourself.",
+    "كل الشهر": "Whole month",
+    "التقويم": "Calendar"
 }

@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
+import '../widgets/month_grid.dart';
 import 'create_event_screen.dart';
 import 'event_screen.dart';
 
@@ -40,6 +41,12 @@ class _EventsScreenState extends State<EventsScreen> {
   bool _started = false;
   bool _past = false;
 
+  /// The month grid, and the one day picked inside it. The list below answers
+  /// "what is next"; the grid answers "what is on the 24th".
+  bool _calendar = false;
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  String? _day;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -64,7 +71,29 @@ class _EventsScreenState extends State<EventsScreen> {
 
   /// The events I answered first, then everything else.
   List<Widget> _sections(BuildContext context, T t, ColorScheme scheme) {
-    final events = _events ?? const <EventItem>[];
+    var events = _events ?? const <EventItem>[];
+
+    // A day picked in the grid narrows the list to that day.
+    if (_day != null) {
+      final picked = _day!;
+      events = events.where((event) {
+        final at = event.startsAt?.toLocal();
+        return at != null && _key(at) == picked;
+      }).toList();
+
+      if (events.isEmpty) {
+        return [
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: Text(
+              t('noEventsThatDay'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ];
+      }
+    }
 
     // What already happened is one plain list: nobody is "going" any more.
     if (_past) {
@@ -192,6 +221,18 @@ class _EventsScreenState extends State<EventsScreen> {
               title: t('events'),
               actions: [
                 IconButton(
+                  tooltip: t('calendar'),
+                  icon: Icon(
+                    _calendar
+                        ? Icons.view_list_rounded
+                        : Icons.calendar_month_rounded,
+                  ),
+                  onPressed: () => setState(() {
+                    _calendar = !_calendar;
+                    _day = null;
+                  }),
+                ),
+                IconButton(
                   tooltip: t('createEvent'),
                   icon: const Icon(Icons.add_circle_outline_rounded),
                   onPressed: () async {
@@ -241,6 +282,20 @@ class _EventsScreenState extends State<EventsScreen> {
               },
             ),
           ),
+          if (_calendar && _events != null && _events!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: MonthGrid(
+                month: _month,
+                events: _events!,
+                day: _day,
+                onMonth: (next) => setState(() {
+                  _month = next;
+                  _day = null;
+                }),
+                onDay: (key) => setState(() => _day = _day == key ? null : key),
+              ),
+            ),
           Expanded(
             child: _error != null
                 ? ErrorState(message: _error!, onRetry: _load)
@@ -264,3 +319,7 @@ class _EventsScreenState extends State<EventsScreen> {
     );
   }
 }
+
+/// "2026-12-24" - the shape the month grid keys its days by.
+String _key(DateTime at) =>
+    '${at.year.toString().padLeft(4, '0')}-${_two(at.month)}-${_two(at.day)}';

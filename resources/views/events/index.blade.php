@@ -8,6 +8,9 @@
             <h1 class="font-bold">{{ __('المناسبات') }}</h1>
             <p class="text-xs muted">{{ __('اللي جاي على وصال') }}</p>
         </div>
+        <a href="{{ route('events.month') }}" class="glass px-3 py-2 text-xs flex items-center gap-1">
+            <x-icon name="clock" :size="14"/>{{ __('التقويم') }}
+        </a>
         @auth
             <a href="{{ route('events.create') }}" class="btn" style="padding:.55rem 1.1rem"><x-icon name="plus" :size="16"/>{{ __('اعمل مناسبة') }}</a>
         @endauth
