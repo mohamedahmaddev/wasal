@@ -154,7 +154,7 @@ class EventController extends Controller
     {
         abort_if($event->privacy !== 'public' && $request->user()?->id !== $event->user_id, 404);
 
-        $rows = $event->comments()->with('user')->oldest()->limit(100)->get();
+        $rows = $event->comments()->whereNotIn('user_id', $request->user()?->blockedUserIds() ?? [])->with('user')->oldest()->limit(100)->get();
 
         return response()->json([
             'data' => $rows->map(fn (EventComment $c) => self::commentRow($c, $request->user()))->values(),

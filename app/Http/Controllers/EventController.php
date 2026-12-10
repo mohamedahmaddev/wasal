@@ -177,12 +177,14 @@ class EventController extends Controller
                 ->get()
             : collect();
 
+        $hidden = $me ? $me->blockedUserIds() : collect();
+
         return view('events.show', [
             'event' => $event,
-            'going' => $event->going()->with('user')->latest()->limit(24)->get(),
+            'going' => $event->going()->whereNotIn('user_id', $hidden)->with('user')->latest()->limit(24)->get(),
             'myStatus' => $event->statusFor($me),
             'invitable' => $invitable,
-            'comments' => $event->comments()->with('user')->oldest()->limit(100)->get(),
+            'comments' => $event->comments()->whereNotIn('user_id', $hidden)->with('user')->oldest()->limit(100)->get(),
         ]);
     }
 
