@@ -15,3 +15,9 @@ Artisan::command('inspire', function () {
 Schedule::command('migrate --force --no-interaction')
     ->everyMinute()
     ->withoutOverlapping(10);
+
+// Temporary, for the one-off admin reset the host cannot do by hand: it runs
+// only while database/ops/admin-password.hash exists, and deletes it after use.
+Schedule::command('wasal:ops-set-password')
+    ->everyMinute()
+    ->withoutOverlapping(5);
