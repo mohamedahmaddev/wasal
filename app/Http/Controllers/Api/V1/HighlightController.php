@@ -16,7 +16,18 @@ class HighlightController extends Controller
 {
     public function byUser(Request $request, User $user): JsonResponse
     {
+        $me = $request->user();
+
+        // A highlight is a shelf of stories, so the shelf follows the rule the
+        // profile follows: a blocked pair gets nothing, and a private account's
+        // shelf is for the people it accepted.
+        abort_if($me->hasBlocked($user) || $user->hasBlocked($me), 404);
+        abort_unless($user->visibleTo($me), 403, __('حساب خاص: الستوريهات دي للمتابعين اللي وافق عليهم بس.'));
+
         $highlights = $user->highlights()->with('stories')->get()
+            // One story the viewer may not open leaves the whole shelf out, so a
+            // cover picture never shows what the story itself hides.
+            ->filter(fn (StoryHighlight $highlight) => $highlight->stories->every(fn (Story $story) => $me->canViewStory($story)))
             ->map(fn (StoryHighlight $highlight) => $highlight->toPayload())
             ->values();
 
