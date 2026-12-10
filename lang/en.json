@@ -981,5 +981,13 @@
     "البوستات دي للمتابعين اللي وافق عليهم بس.": "These posts are for the followers they approved.",
     ":name طلب يتابعك 🔒": ":name asked to follow you 🔒",
     ":name قبل طلب المتابعة بتاعك ✅": ":name accepted your follow request ✅",
-    "حساب خاص: قايمة المتابعين للمتابعين اللي وافق عليهم بس.": "Private account: the followers list is for the followers they approved."
+    "حساب خاص: قايمة المتابعين للمتابعين اللي وافق عليهم بس.": "Private account: the followers list is for the followers they approved.",
+    "كتم": "Mute",
+    "إلغاء الكتم": "Unmute",
+    "الحسابات المكتومة": "Muted accounts",
+    "مفيش حد مكتوم دلوقتي.": "Nobody muted right now.",
+    "بقى مكتوم.": "Muted.",
+    "رجّعته تاني.": "Unmuted.",
+    "بقى مكتوم: بوستاته مش هتظهر لك في الفيد ولا في البحث.": "Muted: their posts will not show in your feed or search.",
+    "المكتوم مش بيعرف إنك كتمته، وبروفايله بتفضل تفتحها. بس بوستاته مش بتظهر لك في الفيد ولا في البحث ولا في الهاشتاجات.": "A muted account is not told, and their profile still opens. Their posts just stop showing in your feed, search and hashtags."
 }

@@ -46,7 +46,7 @@ class SearchController extends Controller
             // A word the person muted stays out of search too, not just the feed.
             $posts = app(MutedWords::class)->hideFrom(Post::query()
                 ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
-                ->whereNotIn('user_id', $blockedIds)
+                ->whereNotIn('user_id', $request->user()->hiddenAuthorIds())
                 // A private account's posts are not searchable: the text of a
                 // post is exactly what the account asked to keep to its followers.
                 ->visibleTo($request->user()), $request->user())

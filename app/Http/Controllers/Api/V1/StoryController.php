@@ -30,7 +30,8 @@ class StoryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $me = $request->user();
-        $ids = $me->following()->pluck('users.id')->push($me->id)->unique()->all();
+        // Blocked and muted accounts keep their stories out of the bar too.
+        $ids = $me->following()->pluck('users.id')->push($me->id)->unique()->diff($me->hiddenAuthorIds())->all();
 
         $stories = $this->stories->activeForUsers($ids)
             ->filter(fn (Story $story) => $me->canViewStory($story))

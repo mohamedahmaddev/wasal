@@ -847,7 +847,7 @@ class ContentController extends Controller
 
         $query = app(\App\Services\MutedWords::class)->hideFrom($tag->posts()
             ->with('user')
-            ->whereNotIn('user_id', $me->blockedUserIds())
+            ->whereNotIn('user_id', $me->hiddenAuthorIds())
             ->visibleTo($me), $me);
 
         $posts = ($sort === 'top'

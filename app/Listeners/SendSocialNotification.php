@@ -135,6 +135,11 @@ class SendSocialNotification implements ShouldQueue
             return;
         }
 
+        // Muting someone quiets their bell entries too, not just their posts.
+        if ($owner->hasMuted($actor)) {
+            return;
+        }
+
         // He can turn a whole kind off without losing the rest of the bell.
         if (NotificationPrefs::isMuted($owner, $kind)) {
             return;

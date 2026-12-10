@@ -26,7 +26,7 @@ class FeedController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->blockedUserIds())->all();
+        $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->hiddenAuthorIds())->all();
 
         // Opening the feed again keeps the order you last chose instead of
         // snapping back to the ranked list every visit.

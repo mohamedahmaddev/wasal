@@ -250,6 +250,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('users/{user}/follow', [FollowController::class, 'toggle'])->name('users.follow')->middleware('throttle:30,1');
     Route::post('users/{user}/block', [BlockController::class, 'toggle'])->name('users.block');
+    Route::post('settings/muted/{user}', [SettingsController::class, 'toggleMute'])->name('settings.mute')->middleware('throttle:60,1');
     Route::post('users/{user}/report', [ReportController::class, 'store'])->name('users.report');
     Route::post('posts/{post}/report', [ReportController::class, 'storePost'])->name('posts.report')->middleware('throttle:10,1');
     Route::post('posts/{post}/share', [PostController::class, 'share'])->name('posts.share')->middleware('throttle:20,1');

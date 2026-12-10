@@ -149,6 +149,32 @@
         <p class="muted text-sm {{ $blocked->count() ? 'hidden' : '' }}" id="blocked-empty">{{ __('مفيش حد محظور دلوقتي.') }}</p>
     </div>
 
+    <div class="glass p-5" id="muted-people">
+        <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="bell" :size="20"/>{{ __('الحسابات المكتومة') }}</h2>
+        <p class="muted text-xs mb-4">{{ __('المكتوم مش بيعرف إنك كتمته، وبروفايله بتفضل تفتحها. بس بوستاته مش بتظهر لك في الفيد ولا في البحث ولا في الهاشتاجات.') }}</p>
+
+        <div class="space-y-2">
+            @foreach($mutedPeople as $m)
+                <div class="flex items-center gap-3" data-mute-row="{{ $m->id }}" style="padding:8px 0;border-bottom:1px solid var(--soft)">
+                    <a href="{{ route('profile.show', $m) }}" class="flex items-center gap-3 min-w-0 flex-1">
+                        <img src="{{ $m->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold truncate">{{ $m->name }}</div>
+                            <div class="text-xs muted truncate" dir="ltr">{{ '@'.$m->username }}</div>
+                        </div>
+                    </a>
+                    <form method="POST" action="{{ route('settings.mute', $m) }}" data-mute>@csrf
+                        <button class="btn btn-soft" style="padding:.5rem 1rem" title="{{ __('إلغاء الكتم') }}">
+                            <x-icon name="check" :size="16"/>{{ __('إلغاء الكتم') }}
+                        </button>
+                    </form>
+                </div>
+            @endforeach
+        </div>
+
+        <p class="muted text-sm {{ $mutedPeople->count() ? 'hidden' : '' }}" id="muted-empty">{{ __('مفيش حد مكتوم دلوقتي.') }}</p>
+    </div>
+
     @php($isPrivate = (bool) auth()->user()->is_private)
     <div class="glass p-5" id="private-account">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="lock" :size="20"/>{{ __('حساب خاص') }}</h2>
