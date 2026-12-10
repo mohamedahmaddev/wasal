@@ -170,3 +170,10 @@ html body form input:not([type=hidden]),html body form textarea{min-width:0}
 .mpop b{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mpop i{font-size:11px;color:var(--muted);font-style:normal;direction:ltr}
 
+.chat-more{position:relative}
+.chat-more>summary{list-style:none;cursor:pointer}
+.chat-more>summary::-webkit-details-marker{display:none}
+.chat-more .cmenu{position:absolute;z-index:30;inset-inline-end:0;margin-top:6px;padding:6px;border-radius:16px;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.chat-more .cmenu button,.chat-more .cmenu a{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:12px;background:transparent;border:0;cursor:pointer;text-align:start;font-size:.85rem;color:var(--text);text-decoration:none}
+.chat-more .cmenu button:hover,.chat-more .cmenu a:hover{background:var(--soft)}
+.chat-more .cmenu .on{background:var(--soft);color:var(--acc)}

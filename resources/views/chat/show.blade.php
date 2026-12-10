@@ -14,15 +14,26 @@
             <span class="text-xs hidden" id="typing" style="color:var(--acc)">{{ __('بيكتب...') }}</span>
             <span class="text-xs hidden" id="recording" style="color:var(--acc)">{{ __('بيسجل ريكورد الآن...') }}</span>
         </a>
-        {{-- Voice and video: one tap starts the call, the overlay takes over the screen. --}}
+        {{-- Calls and search stay on the bar; the rest of the chat's actions
+             live behind one menu, so the partner's name keeps its room on a
+             phone. --}}
         <div class="flex items-center gap-1 ms-auto">
             <button type="button" class="ib" data-call="audio" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة صوتية') }}" aria-label="{{ __('مكالمة صوتية') }}"><x-icon name="phone" :size="20"/></button>
-            <button type="button" class="ib" data-call="video" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة فيديو') }}" aria-label="{{ __('مكالمة فيديو') }}"><x-icon name="video" :size="20"/></button>
-            <button type="button" class="ib {{ \App\Models\ChatPin::has(auth()->user(), $partner) ? 'grad' : '' }}" id="pin-btn" data-pinned="{{ \App\Models\ChatPin::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.pin', $partner) }}" title="{{ __('تثبيت المحادثة') }}" aria-label="{{ __('تثبيت المحادثة') }}"><x-icon name="pin" :size="20"/></button>
-            <button type="button" class="ib {{ \App\Models\ChatMute::has(auth()->user(), $partner) ? 'grad' : '' }}" id="mute-btn" data-muted="{{ \App\Models\ChatMute::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.mute', $partner) }}" title="{{ __('كتم المحادثة') }}" aria-label="{{ __('كتم المحادثة') }}"><x-icon name="bell" :size="20"/></button>
-            <button type="button" class="ib" id="archive-btn" data-url="{{ route('chat.archive', $partner) }}" title="{{ __('أرشفة المحادثة') }}" aria-label="{{ __('أرشفة المحادثة') }}"><x-icon name="archive" :size="20"/></button>
             <button type="button" class="ib" id="search-btn" title="{{ __('دوّر في المحادثة') }}" aria-label="{{ __('دوّر في المحادثة') }}"><x-icon name="search" :size="20"/></button>
-            <a href="{{ route('chat.media', $partner) }}" class="ib" style="width:36px;height:36px" title="{{ __('وسائط المحادثة') }}" aria-label="{{ __('وسائط المحادثة') }}"><x-icon name="image" :size="20"/></a>
+            <details class="chat-more" id="chat-more">
+                <summary class="ib" style="width:36px;height:36px" title="{{ __('المزيد') }}" aria-label="{{ __('المزيد') }}"><x-icon name="more" :size="20"/></summary>
+                <div class="glass cmenu">
+                    <button type="button" data-call="video" data-call-to="{{ $partner->username }}"><x-icon name="video" :size="18"/><span>{{ __('مكالمة فيديو') }}</span></button>
+                    <a href="{{ route('chat.media', $partner) }}"><x-icon name="image" :size="18"/><span>{{ __('وسائط المحادثة') }}</span></a>
+                    <button type="button" class="{{ \App\Models\ChatPin::has(auth()->user(), $partner) ? 'on' : '' }}" id="pin-btn" data-pinned="{{ \App\Models\ChatPin::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.pin', $partner) }}" title="{{ __('تثبيت المحادثة') }}" aria-label="{{ __('تثبيت المحادثة') }}">
+                        <x-icon name="pin" :size="18"/><span data-label>{{ \App\Models\ChatPin::has(auth()->user(), $partner) ? __('إلغاء التثبيت') : __('تثبيت المحادثة') }}</span>
+                    </button>
+                    <button type="button" class="{{ \App\Models\ChatMute::has(auth()->user(), $partner) ? 'on' : '' }}" id="mute-btn" data-muted="{{ \App\Models\ChatMute::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.mute', $partner) }}" title="{{ __('كتم المحادثة') }}" aria-label="{{ __('كتم المحادثة') }}">
+                        <x-icon name="bell" :size="18"/><span data-label>{{ \App\Models\ChatMute::has(auth()->user(), $partner) ? __('إلغاء الكتم') : __('كتم المحادثة') }}</span>
+                    </button>
+                    <button type="button" id="archive-btn" data-url="{{ route('chat.archive', $partner) }}" title="{{ __('أرشفة المحادثة') }}" aria-label="{{ __('أرشفة المحادثة') }}"><x-icon name="archive" :size="18"/><span>{{ __('أرشفة المحادثة') }}</span></button>
+                </div>
+            </details>
         </div>
     </div>
 
@@ -1189,6 +1200,18 @@ else document.addEventListener('DOMContentLoaded', startTyping);
 @push('scripts')
 <script>
 (function () {
+    // One menu for the chat's quieter actions: it closes the moment one is used,
+    // so the next tap lands on the thread and not on the menu.
+    const more = document.getElementById('chat-more');
+    if (more) {
+        more.addEventListener('click', function (e) {
+            if (e.target.closest('a, button')) more.removeAttribute('open');
+        });
+        document.addEventListener('click', function (e) {
+            if (more.open && ! more.contains(e.target)) more.removeAttribute('open');
+        });
+    }
+
     const archiveBtn = document.getElementById('archive-btn');
     if (archiveBtn) {
         const csrf = document.querySelector('input[name=_token]').value;
@@ -1216,6 +1239,9 @@ else document.addEventListener('DOMContentLoaded', startTyping);
                 if (!r.ok) return;
                 mute.dataset.muted = on ? '0' : '1';
                 mute.classList.toggle('grad', !on);
+                mute.classList.toggle('on', !on);
+                const label = mute.querySelector('[data-label]');
+                if (label) label.textContent = on ? @json(__('كتم المحادثة')) : @json(__('إلغاء الكتم'));
             });
         });
     }
@@ -1234,6 +1260,9 @@ else document.addEventListener('DOMContentLoaded', startTyping);
                 if (!r.ok) return;
                 pin.dataset.pinned = on ? '0' : '1';
                 pin.classList.toggle('grad', !on);
+                pin.classList.toggle('on', !on);
+                const label = pin.querySelector('[data-label]');
+                if (label) label.textContent = on ? @json(__('تثبيت المحادثة')) : @json(__('إلغاء التثبيت'));
             });
         });
     }
