@@ -11,6 +11,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'blocked_screen.dart';
+import 'follow_requests_screen.dart';
 import 'muted_words_screen.dart';
 import 'post_archive_screen.dart';
 import 'story_archive_screen.dart';
@@ -442,6 +443,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       );
                                     },
                                   ),
+                                _row(
+                                  icon: Icons.person_add_alt_1_rounded,
+                                  title: t('followRequests'),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const FollowRequestsScreen()),
+                                  ),
+                                ),
                                 _row(
                                   icon: Icons.block_rounded,
                                   title: t('blockedAccounts'),

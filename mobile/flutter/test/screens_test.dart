@@ -13,6 +13,8 @@ import 'package:wasal_app/strings.dart';
 import 'package:wasal_app/main.dart';
 import 'package:wasal_app/models.dart';
 import 'package:wasal_app/upload_queue.dart';
+import 'package:wasal_app/screens/follow_requests_screen.dart';
+import 'package:wasal_app/theme.dart';
 import 'package:wasal_app/widgets/suggested_people.dart';
 import 'package:wasal_app/widgets/trending_tags.dart';
 
@@ -554,6 +556,29 @@ class _DemoApi extends ApiClient {
 }
 
 /// A thread nobody has written in yet.
+/// Two people waiting to follow a private account.
+class _RequestsApi extends _DemoApi {
+  final List<Author> _pending = [
+    const Author(id: 951, name: 'هدى سالم', username: 'hoda'),
+    const Author(id: 952, name: 'مصطفى كامل', username: 'mostafa'),
+  ];
+  final List<String> accepted = [];
+
+  @override
+  Future<List<Author>> followRequests() async => List.of(_pending);
+
+  @override
+  Future<void> acceptFollowRequest(String username) async {
+    accepted.add(username);
+    _pending.removeWhere((p) => p.username == username);
+  }
+
+  @override
+  Future<void> rejectFollowRequest(String username) async {
+    _pending.removeWhere((p) => p.username == username);
+  }
+}
+
 /// Answers the two calls the feed footer makes, so a test can see the cards.
 class _FooterApi extends _DemoApi {
   @override
@@ -642,6 +667,51 @@ void main() {
     expect(find.text('ندى فتحي'), findsOneWidget);
 
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/36-feed-footer.png'));
+  });
+
+  testWidgets('a follow request can be answered from the app', (tester) async {
+    final api = _RequestsApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+
+    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final theme = wasalTheme(
+      Brightness.dark,
+      fontFamily: 'NotoSans',
+      fontFamilyFallback: const ['NotoSansArabic'],
+    );
+
+    await tester.pumpWidget(AppScope(
+      state: state,
+      child: MaterialApp(
+        theme: theme,
+        // The screen is transparent in the app, so the snapshot needs the
+        // same background it sits on there.
+        home: ColoredBox(
+          color: WasalColors.darkSurface,
+          child: const FollowRequestsScreen(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('هدى سالم'), findsOneWidget);
+    expect(find.text('مصطفى كامل'), findsOneWidget);
+
+    await expectLater(find.byType(FollowRequestsScreen), matchesGoldenFile('goldens/37-follow-requests.png'));
+
+    // Letting one in takes the row away and keeps the other.
+    await tester.tap(find.text('قبول').first);
+    await tester.pumpAndSettle();
+
+    expect(api.accepted, ['hoda']);
+    expect(find.text('هدى سالم'), findsNothing);
+    expect(find.text('مصطفى كامل'), findsOneWidget);
   });
 
   testWidgets('feed snapshot', (tester) async {

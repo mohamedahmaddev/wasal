@@ -863,6 +863,25 @@ class ApiClient {
     return body['following'] == true;
   }
 
+  /// People waiting for me to let them follow a private account.
+  Future<List<Author>> followRequests() async {
+    final body = Map<String, dynamic>.from(await _get('/follow-requests') as Map);
+    return ((body['users'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// Let them in: they become a follower straight away.
+  Future<void> acceptFollowRequest(String username) async {
+    await _post('/follow-requests/${Uri.encodeComponent(username)}/accept');
+  }
+
+  /// Turn them down: the request disappears and they are not told.
+  Future<void> rejectFollowRequest(String username) async {
+    await _post('/follow-requests/${Uri.encodeComponent(username)}/reject');
+  }
+
   Future<({int messages, int notifications, int missedCalls})> counts() async {
     final body = Map<String, dynamic>.from(await _get('/counts') as Map);
     return (
