@@ -248,10 +248,13 @@ class ContentController extends Controller
     {
         abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
 
-        $rows = $post->likes()->with('user')->latest()->limit(100)->get();
+        abort_unless($post->visibleToViewer($request->user()), 403);
+
+        $blocked = $request->user()->blockedUserIds();
+        $rows = $post->likes()->whereNotIn('user_id', $blocked)->with('user')->latest()->limit(100)->get();
 
         return response()->json([
-            'count' => $post->likes()->count(),
+            'count' => $post->likes()->whereNotIn('user_id', $blocked)->count(),
             'data' => $rows->map(fn ($like) => $like->user ? self::user($like->user) : null)->filter()->values(),
         ]);
     }

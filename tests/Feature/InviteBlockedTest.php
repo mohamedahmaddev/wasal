@@ -99,4 +99,23 @@ class InviteBlockedTest extends TestCase
         $this->actingAs($asker)->post('/groups/priv-g/join')->assertStatus(403);
         $this->assertSame(0, $group->joinRequests()->count());
     }
+
+    public function test_likers_hide_blocked_people_and_respect_private_accounts(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+        $pest = User::factory()->create(['username' => 'liker_pest']);
+        $fan = User::factory()->create(['username' => 'liker_fan']);
+        $post = \App\Models\Post::create(['user_id' => $author->id, 'body' => 'x']);
+        $post->likes()->create(['user_id' => $pest->id]);
+        $post->likes()->create(['user_id' => $fan->id]);
+        $me->blockedUsers()->attach($pest->id);
+
+        $res = $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/likes')->assertOk();
+        $this->assertSame(1, $res->json('count'));
+        $this->assertSame(['liker_fan'], collect($res->json('data'))->pluck('username')->all());
+
+        $author->update(['is_private' => true]);
+        $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/likes')->assertStatus(403);
+    }
 }
