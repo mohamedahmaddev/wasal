@@ -10,6 +10,37 @@
         </div>
     </div>
 
+    {{-- The app has had this strip above the explore feed; the website only
+         ever showed the posts, so a new account had nothing to grab hold of. --}}
+    @if($trending->isNotEmpty())
+        <div class="glass p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-sm">{{ __('الهاشتاجات الترند') }}</h2>
+                <a href="{{ route('hashtags.index') }}" class="text-xs" style="color:var(--acc)">{{ __('كل الهاشتاجات') }}</a>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @foreach($trending as $tag)
+                    <a href="{{ route('hashtags.show', $tag) }}"
+                       class="glass px-3 py-1.5 text-xs"
+                       style="border-radius:999px"
+                       data-trending-tag="{{ $tag->name }}">#{{ $tag->name }} · {{ $tag->posts_count }}</a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
+    <div class="grid grid-cols-3 gap-2">
+        <a href="{{ route('groups.index') }}" class="glass p-3 text-center text-xs flex flex-col items-center gap-2">
+            <x-icon name="users" :size="20"/>{{ __('الجروبات') }}
+        </a>
+        <a href="{{ route('pages.index') }}" class="glass p-3 text-center text-xs flex flex-col items-center gap-2">
+            <x-icon name="globe" :size="20"/>{{ __('الصفحات') }}
+        </a>
+        <a href="{{ route('search') }}" class="glass p-3 text-center text-xs flex flex-col items-center gap-2">
+            <x-icon name="search" :size="20"/>{{ __('دوّر') }}
+        </a>
+    </div>
+
     @forelse($posts as $post)
         @include('partials.post', ['post' => $post])
     @empty

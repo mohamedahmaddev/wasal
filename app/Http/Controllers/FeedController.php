@@ -57,6 +57,19 @@ class FeedController extends Controller
     /** Explore: latest posts from everyone. */
     public function explore(Request $request): View
     {
-        return view('feed.explore', ['posts' => $this->posts->exploreFor($request->user())]);
+        // Explore is where someone with nothing to read yet finds something:
+        // the tags people are using most, then the posts themselves.
+        $trending = \App\Models\Hashtag::query()
+            ->whereHas('posts')
+            ->withCount('posts')
+            ->orderByDesc('posts_count')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
+        return view('feed.explore', [
+            'posts' => $this->posts->exploreFor($request->user()),
+            'trending' => $trending,
+        ]);
     }
 }
