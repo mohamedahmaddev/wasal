@@ -763,7 +763,10 @@ void main() {
     final now = DateTime.now();
     final key = 'event-day-${now.year}-${now.month.toString().padLeft(2, '0')}-24';
     expect(find.byKey(ValueKey(key)), findsOneWidget);
-    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/34-events-calendar.png'));
+    // No pixel snapshot here: the rows print "بعد 14 يوم", which changes every
+    // day, so a golden would go red on its own. The keys above hold the look
+    // that matters (today's ring, the marked day), and 34/35 were removed for
+    // the same reason.
   });
 
   testWidgets('the profile has a tab for the events someone hosts', (tester) async {
@@ -785,7 +788,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('profile-event-1')), findsOneWidget);
-    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/35-profile-events.png'));
+    // Same reason as the calendar above: the row prints a relative date.
   });
 
   testWidgets('calls history snapshot', (tester) async {
