@@ -159,13 +159,26 @@
         </div>
     @endif
 
-    <div class="flex gap-2">
-        <a href="{{ route('profile.show', ['user' => $profileUser]) }}"
+    <div class="flex gap-2 items-center">
+        <a href="{{ route('profile.show', ['user' => $profileUser, 'sort' => $sort]) }}"
            class="glass px-4 py-2 text-sm {{ $tab === 'posts' ? 'grad' : '' }}"
            style="{{ $tab === 'posts' ? 'color:var(--onacc)' : '' }}">{{ __('بوستات') }}</a>
-        <a href="{{ route('profile.show', ['user' => $profileUser, 'tab' => 'media']) }}"
+        <a href="{{ route('profile.show', ['user' => $profileUser, 'tab' => 'media', 'sort' => $sort]) }}"
            class="glass px-4 py-2 text-sm {{ $tab === 'media' ? 'grad' : '' }}"
            style="{{ $tab === 'media' ? 'color:var(--onacc)' : '' }}">{{ __('وسائط') }}</a>
+
+        @if($tab === 'posts')
+            <div class="flex gap-1 mr-auto">
+                <a href="{{ route('profile.show', ['user' => $profileUser, 'sort' => 'latest']) }}"
+                   class="glass px-3 py-1.5 text-xs {{ $sort === 'latest' ? 'grad' : '' }}"
+                   style="{{ $sort === 'latest' ? 'color:var(--onacc)' : '' }}"
+                   data-profile-sort="latest">{{ __('الأحدث') }}</a>
+                <a href="{{ route('profile.show', ['user' => $profileUser, 'sort' => 'top']) }}"
+                   class="glass px-3 py-1.5 text-xs {{ $sort === 'top' ? 'grad' : '' }}"
+                   style="{{ $sort === 'top' ? 'color:var(--onacc)' : '' }}"
+                   data-profile-sort="top">{{ __('الأكثر تفاعلًا') }}</a>
+            </div>
+        @endif
     </div>
 
     @if($tab === 'media')
@@ -188,7 +201,7 @@
         @endforelse
     @endif
 
-    {{ $posts->links() }}
+    {{ $posts->withQueryString()->links() }}
 </div>
 @include('partials.cover-upload')
 @endsection

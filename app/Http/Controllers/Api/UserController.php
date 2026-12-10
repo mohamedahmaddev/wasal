@@ -76,7 +76,13 @@ class UserController extends Controller
         // profile's media tab asks for the pictures only.
         $posts = $user->posts()->with(['user', 'comments.user'])->withCount(['likes', 'comments'])
             ->when($request->boolean('media'), fn ($q) => $q->whereNotNull('image'))
-            ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')->latest()->paginate(10);
+            ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')
+            ->when(
+                $request->query('sort') === 'top' && ! $request->boolean('media'),
+                fn ($q) => $q->orderByRaw('(likes_count + comments_count) desc')->orderByDesc('id'),
+                fn ($q) => $q->latest(),
+            )
+            ->paginate(10);
 
         return PostResource::collection($posts);
     }

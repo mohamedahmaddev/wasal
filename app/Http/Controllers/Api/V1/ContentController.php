@@ -591,8 +591,14 @@ class ContentController extends Controller
         // profile's media tab asks for the pictures only.
         $posts = $user->posts()->with('user')
             ->when($request->boolean('media'), fn ($q) => $q->whereNotNull('image'))
+            ->withCount(['likes', 'comments'])
             ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')
-            ->latest('id')->paginate(15);
+            ->when(
+                $request->query('sort') === 'top' && ! $request->boolean('media'),
+                fn ($q) => $q->orderByRaw('(likes_count + comments_count) desc')->orderByDesc('id'),
+                fn ($q) => $q->latest('id'),
+            )
+            ->paginate(15);
 
         return $this->page($posts, $request);
     }

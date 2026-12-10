@@ -29,9 +29,21 @@ class ProfileController extends Controller
         $tab = (string) $request->query('tab', 'posts');
         $tab = in_array($tab, ['posts', 'media'], true) ? $tab : 'posts';
 
+        // Two ways to read the same list: what they just said, and what got the
+        // most back. Pinned stays on top either way - it is pinned on purpose.
+        $sort = (string) $request->query('sort', 'latest');
+        $sort = $sort === 'top' ? 'top' : 'latest';
+
         $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
             ->when($tab === 'media', fn ($q) => $q->whereNotNull('image'))
-            ->orderByRaw('pinned_at is null')->orderByDesc('pinned_at')->latest()->paginate($tab === 'media' ? 18 : 10);
+            ->withCount(['likes', 'comments'])
+            ->orderByRaw('pinned_at is null')->orderByDesc('pinned_at')
+            ->when(
+                $sort === 'top' && $tab !== 'media',
+                fn ($q) => $q->orderByRaw('(likes_count + comments_count) desc')->orderByDesc('id'),
+                fn ($q) => $q->latest(),
+            )
+            ->paginate($tab === 'media' ? 18 : 10);
 
         // Someone opened my profile: I get to see that they came by.
         if ($me && $me->id !== $user->id) {
@@ -49,6 +61,7 @@ class ProfileController extends Controller
             'hasStories' => $hasStories,
             'posts' => $posts,
             'tab' => $tab,
+            'sort' => $sort,
             'highlights' => $user->highlights()->with('stories')->get(),
             'mutual' => $me ? $user->mutualFollowersCount($me) : 0,
             'visitorCount' => $me && $me->id === $user->id ? ProfileView::countFor($user) : 0,

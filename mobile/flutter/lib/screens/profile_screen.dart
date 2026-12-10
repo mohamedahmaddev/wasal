@@ -35,6 +35,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Which half of the profile is on screen: what they wrote, or the pictures.
   String _tab = 'posts';
 
+  /// How the posts half is read: what they just said, or what got the most back.
+  /// The pictures tab has no use for it, so it always stays in date order.
+  bool _top = false;
+
   String _target = '';
   bool _started = false;
 
@@ -206,8 +210,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: PostListView(
         // A fresh list per tab: the media tab is a different question, not a
         // filter over the posts already on screen.
-        key: ValueKey('profile-$_tab'),
-        load: (page) => state.api.profilePosts(profile.author.username, page: page, media: _tab == 'media'),
+        key: ValueKey('profile-$_tab-$_top'),
+        load: (page) => state.api.profilePosts(
+          profile.author.username,
+          page: page,
+          media: _tab == 'media',
+          top: _top,
+        ),
         emptyIcon: _tab == 'media' ? Icons.photo_library_outlined : Icons.dynamic_feed_rounded,
         emptyExtra: _tab == 'media' ? Text(t('noPictures')) : null,
         grid: _tab == 'media',
@@ -215,6 +224,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           profile: profile,
           tab: _tab,
           onTab: (value) => setState(() => _tab = value),
+          top: _top,
+          onSort: (value) => setState(() => _top = value),
           stories: _stories,
           onOpenStories: _stories == null
               ? null
@@ -297,6 +308,8 @@ class _ProfileHeader extends StatelessWidget {
     required this.profile,
     required this.tab,
     required this.onTab,
+    required this.top,
+    required this.onSort,
     required this.onEdit,
     required this.onToggleFollow,
     required this.highlights,
@@ -311,6 +324,8 @@ class _ProfileHeader extends StatelessWidget {
   final Profile profile;
   final String tab;
   final ValueChanged<String> onTab;
+  final bool top;
+  final ValueChanged<bool> onSort;
   final VoidCallback onEdit;
   final VoidCallback onToggleFollow;
   final List<Highlight> highlights;
@@ -577,6 +592,32 @@ class _ProfileHeader extends StatelessWidget {
               ],
             ),
           ),
+          // Two ways to read the same list. The pictures half keeps its date
+          // order, so these only show up on the posts half.
+          if (tab == 'posts')
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _ProfileTab(
+                    key: const ValueKey('profile-sort-latest'),
+                    label: t('latestPosts'),
+                    active: !top,
+                    small: true,
+                    onTap: () => onSort(false),
+                  ),
+                  const SizedBox(width: 8),
+                  _ProfileTab(
+                    key: const ValueKey('profile-sort-top'),
+                    label: t('mostEngaging'),
+                    active: top,
+                    small: true,
+                    onTap: () => onSort(true),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -585,11 +626,21 @@ class _ProfileHeader extends StatelessWidget {
 
 /// One of the two pills under the profile card: posts or pictures.
 class _ProfileTab extends StatelessWidget {
-  const _ProfileTab({super.key, required this.label, required this.active, required this.onTap});
+  const _ProfileTab({
+    super.key,
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.small = false,
+  });
 
   final String label;
   final bool active;
   final VoidCallback onTap;
+
+  /// The sort pills sit under the two tabs, a size down so they read as a
+  /// second level rather than a third tab.
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
@@ -600,16 +651,16 @@ class _ProfileTab extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: active ? null : onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 9),
+          padding: EdgeInsets.symmetric(horizontal: small ? 14 : 22, vertical: small ? 6 : 9),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(small ? 11 : 14),
             gradient: active ? WasalGradients.brand : null,
             color: active ? null : scheme.onSurface.withValues(alpha: 0.06),
           ),
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: small ? 11.5 : 13,
               fontWeight: FontWeight.w700,
               color: active ? Colors.white : scheme.onSurface.withValues(alpha: 0.72),
             ),

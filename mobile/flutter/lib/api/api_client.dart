@@ -318,8 +318,14 @@ class ApiClient {
 
   /// Their posts. `media: true` asks for the pictures only, which is the
   /// profile's media tab.
-  Future<PostPage> profilePosts(String username, {int page = 1, bool media = false}) =>
-      _get('/users/$username/posts', query: {'page': '$page', if (media) 'media': '1'}).then(_posts);
+  Future<PostPage> profilePosts(String username, {int page = 1, bool media = false, bool top = false}) =>
+      _get('/users/$username/posts', query: {
+        'page': '$page',
+        if (media) 'media': '1',
+        // The pictures stay in date order on the website too, so 'top' only
+        // ever reaches the posts list.
+        if (top && !media) 'sort': 'top',
+      }).then(_posts);
 
   Future<Post> post(int id) async =>
       Post.fromJson(Map<String, dynamic>.from((await _get('/posts/$id') as Map)['data'] as Map));

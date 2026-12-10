@@ -161,9 +161,11 @@ class _DemoApi extends ApiClient {
   Future<({bool following, int followers})> hashtagTag(String name) async => (following: false, followers: 4);
 
   bool lastProfileMedia = false;
+  final List<String> profileSorts = [];
 
   @override
-  Future<PostPage> profilePosts(String username, {int page = 1, bool media = false}) {
+  Future<PostPage> profilePosts(String username, {int page = 1, bool media = false, bool top = false}) {
+    if (top) profileSorts.add('top');
     lastProfileMedia = media;
     if (!media) return feed(page: page);
     return Future.value(PostPage(posts: [
@@ -691,6 +693,57 @@ void main() {
     await tester.tap(postsTab);
     await tester.pumpAndSettle();
     expect(api.lastProfileMedia, isFalse);
+  });
+
+  testWidgets('the profile posts tab can be read by most engaging', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.pumpAndSettle();
+
+    // Newest first until someone asks for the other reading.
+    expect(api.profileSorts, isEmpty);
+
+    final topChip = find.byKey(const ValueKey('profile-sort-top'));
+    await tester.ensureVisible(topChip);
+    await tester.pumpAndSettle();
+    await tester.tap(topChip);
+    await tester.pumpAndSettle();
+
+    expect(api.profileSorts, ['top']);
+
+    // The pictures half is always in date order, so the chips go with it.
+    final mediaTab = find.byKey(const ValueKey('profile-tab-media'));
+    await tester.ensureVisible(mediaTab);
+    await tester.pumpAndSettle();
+    await tester.tap(mediaTab);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('profile-sort-top')), findsNothing);
+  });
+
+  testWidgets('profile sort snapshot', (tester) async {
+    final api = _DemoApi();
+    final state = AppState(api: api);
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.pumpAndSettle();
+    // The snapshot is of the pills under the profile card, so it is taken
+    // where they are on screen rather than at the top of the profile.
+    final topChip = find.byKey(const ValueKey('profile-sort-top'));
+    await tester.ensureVisible(topChip);
+    await tester.pumpAndSettle();
+    await tester.tap(topChip);
+    await tester.pumpAndSettle();
+    // Lift the row clear of the floating nav bar so the snapshot shows it.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -420));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/32-profile-sort.png'));
   });
 
   testWidgets('profile media tab snapshot', (tester) async {
