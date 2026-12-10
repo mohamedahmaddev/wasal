@@ -74,6 +74,40 @@
     @endforelse
 
     {{ $posts->withQueryString()->links() }}
+
+    @if($posts->isNotEmpty())
+        @if(($suggest ?? collect())->count())
+            <div class="glass p-4" data-suggest-people>
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-bold flex items-center gap-2"><x-icon name="users" :size="18"/>{{ __('ناس ممكن تعرفهم') }}</h3>
+                    <a href="{{ route('people') }}" class="text-xs" style="color:var(--acc)">{{ __('كل الناس') }}</a>
+                </div>
+                @foreach($suggest as $s)
+                    <div class="flex items-center gap-3 py-2">
+                        <a href="{{ route('profile.show', $s) }}" class="flex items-center gap-3 min-w-0 flex-1">
+                            <img src="{{ $s->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
+                            <div class="min-w-0"><div class="text-sm font-semibold truncate">{{ $s->name }}</div><div class="text-xs muted truncate" dir="ltr">{{ '@'.$s->username }}</div></div>
+                        </a>
+                        <form method="POST" data-follow action="{{ route('users.follow', $s) }}">@csrf<button class="ib" data-icon style="width:34px;height:34px" title="{{ __('متابعة') }}"><x-icon name="plus" :size="16"/></button></form>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        @if(($trending ?? collect())->isNotEmpty())
+            <div class="glass p-4" data-feed-trending>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold flex items-center gap-2"><x-icon name="sparkles" :size="18"/>{{ __('الترند دلوقتي') }}</h3>
+                    <a href="{{ route('hashtags.index') }}" class="text-xs" style="color:var(--acc)">{{ __('كل الهاشتاجات') }}</a>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($trending as $tag)
+                        <a href="{{ route('hashtags.show', $tag) }}" class="glass px-3 py-1.5 text-xs" style="border-radius:999px" data-feed-tag="{{ $tag->name }}">#{{ $tag->name }} · {{ $tag->posts_count }}</a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    @endif
 </div>
 <script>
 (function () {

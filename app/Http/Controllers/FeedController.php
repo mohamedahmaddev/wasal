@@ -42,8 +42,18 @@ class FeedController extends Controller
             ->groupBy('user_id');
 
         // A brand new account sees an empty feed; the page offers people to follow
-        // instead of a dead end.
-        $suggest = $posts->isEmpty() ? $this->users->suggestionsFor($user, 5) : collect();
+        // instead of a dead end. Everyone else gets the same list at the bottom of
+        // the feed, next to what people are tagging, so the page always has a way
+        // on instead of stopping at the last post.
+        $suggest = $this->users->suggestionsFor($user, $posts->isEmpty() ? 5 : 4);
+
+        $trending = \App\Models\Hashtag::query()
+            ->whereHas('posts')
+            ->withCount('posts')
+            ->orderByDesc('posts_count')
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get();
 
         // One line about what is coming up. Events live on their own page, so
         // without this nobody who stays in the feed ever hears about one.
@@ -60,6 +70,7 @@ class FeedController extends Controller
             'suggest' => $suggest,
             'firstSteps' => $this->firstSteps->for($user),
             'nextEvent' => $nextEvent,
+            'trending' => $trending,
         ])->cookie('feed_sort', $sort, 60 * 24 * 365);
     }
 
