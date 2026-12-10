@@ -6,6 +6,7 @@ import '../screens/chat_screen.dart';
 import '../screens/event_screen.dart';
 import '../screens/group_screen.dart';
 import '../screens/post_screen.dart';
+import '../screens/profile_screen.dart';
 
 /// A push carries the address of the page it is about ("/posts/12"), the same
 /// address the website uses. Tapping the notification opens that page in the
@@ -62,6 +63,13 @@ class DeepLink {
           return ChatScreen(partner: profile.author);
         case 'notifications':
           return const AlertsScreen();
+        default:
+          // A profile address is "/@handle": the server keeps the current
+          // handle in the link, so an old notification still lands on the
+          // right person. The screen itself says when the account is gone.
+          if (parts.first.startsWith('@') && parts.first.length > 1) {
+            return ProfileScreen(username: parts.first.substring(1));
+          }
       }
     } catch (_) {
       // A page that fails to load must not stop the app from opening.

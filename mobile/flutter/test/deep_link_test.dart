@@ -7,6 +7,7 @@ void main() {
     expect(DeepLink.segments('https://wasal-45zl.onrender.com/events/7'), ['events', '7']);
     expect(DeepLink.segments('/chat/@sara_atef'), ['chat', '@sara_atef']);
     expect(DeepLink.segments('/groups/el-shagara/'), ['groups', 'el-shagara']);
+    expect(DeepLink.segments('/@sara_atef'), ['@sara_atef']);
   });
 
   test('an empty or unknown address opens nothing', () {

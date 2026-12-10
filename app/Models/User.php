@@ -57,6 +57,15 @@ class User extends Authenticatable
         return parent::resolveRouteBindingQuery($query, $value, $field);
     }
 
+    /**
+     * A throwaway account we made while building: the address is on
+     * example.com, which cannot receive mail, so nobody real can own it.
+     */
+    public function isTestAccount(): bool
+    {
+        return str_ends_with(strtolower((string) $this->email), '@example.com');
+    }
+
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);

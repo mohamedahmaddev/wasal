@@ -24,7 +24,34 @@ class SocialActivity extends Notification
         /** The message before translation, so the reader's own language wins. */
         public ?string $template = null,
         public array $vars = [],
+        /**
+         * The person a profile link should open, kept as an id rather than a
+         * handle: a rename or a deleted account must not break an old entry.
+         */
+        public ?int $linkUserId = null,
     ) {}
+
+    /**
+     * Where an entry in the bell goes, worked out now rather than when it was
+     * written. A profile link follows the account's current handle, and an
+     * account that is gone sends the reader to the bell instead of a dead page.
+     */
+    public static function urlFor(array $data): string
+    {
+        $linkUser = $data['link_user_id'] ?? null;
+
+        if ($linkUser !== null) {
+            $user = \App\Models\User::find($linkUser);
+
+            if ($user !== null && $user->deleted_at === null) {
+                return route('profile.show', $user, false);
+            }
+
+            return route('notifications', [], false);
+        }
+
+        return (string) ($data['url'] ?? '');
+    }
 
     /**
      * Narrow a notifications query to one kind. The data column is text on both
@@ -60,6 +87,22 @@ class SocialActivity extends Notification
         };
     }
 
+    /**
+     * A throwaway account poking at the site must not ring a real person's
+     * bell. The check lives here so every notification path is covered, not
+     * only the ones that go through the listener.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        if ($this->actorId === null) {
+            return true;
+        }
+
+        $actor = \App\Models\User::find($this->actorId);
+
+        return $actor === null || ! $actor->isTestAccount();
+    }
+
     public function via(object $notifiable): array
     {
         return ['database'];
@@ -72,6 +115,7 @@ class SocialActivity extends Notification
             'url' => $this->url,
             'kind' => $this->kind,
             'actor_id' => $this->actorId,
+            'link_user_id' => $this->linkUserId,
             'template' => $this->template,
             'vars' => $this->vars ?: null,
         ], fn ($value) => $value !== null);

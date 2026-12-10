@@ -70,7 +70,8 @@ class NotificationController extends Controller
             $found->markAsRead();
         }
 
-        $url = (string) ($found->data['url'] ?? '');
+        // Worked out now, so a renamed or deleted account cannot leave a dead link.
+        $url = \App\Notifications\SocialActivity::urlFor((array) $found->data);
 
         // Older notifications stored a full link with a host; keep the path and
         // drop the host, so a link written on one domain still lands here.

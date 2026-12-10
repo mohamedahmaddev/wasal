@@ -47,4 +47,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
         );
+
+        // A profile link whose handle no longer exists is not the whole site
+        // being broken: say the account is gone and offer a way back.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
+            // A model that is not there arrives here already wrapped as a 404.
+            $missing = $e->getPrevious() instanceof \Illuminate\Database\Eloquent\ModelNotFoundException;
+
+            if ($missing && $request->is('@*') && ! $request->expectsJson()) {
+                return response()->view('profile.missing', [
+                    'handle' => ltrim((string) $request->path(), '@'),
+                ], 404);
+            }
+
+            return null;
+        });
     })->create();

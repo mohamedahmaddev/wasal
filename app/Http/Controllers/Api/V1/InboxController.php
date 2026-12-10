@@ -112,7 +112,7 @@ class InboxController extends Controller
                 return [
                 'id' => $n->id,
                 'message' => \App\Support\NotificationText::for($n->data),
-                'url' => $n->data['url'] ?? null,
+                'url' => \App\Notifications\SocialActivity::urlFor((array) $n->data),
                 'kind' => $n->data['kind'] ?? null,
                 'read' => $n->read_at !== null,
                 'created_at' => $n->created_at?->toIso8601String(),

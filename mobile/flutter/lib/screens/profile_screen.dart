@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../api/api_client.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
@@ -79,7 +80,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      // A handle that no longer exists is a missing person, not a broken app.
+      final t = T(AppScope.of(context).lang);
+      final gone = e is ApiException && e.status == 404;
+      setState(() => _error = gone ? t('accountGoneHint') : '$e');
     }
   }
 

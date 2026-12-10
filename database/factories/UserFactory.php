@@ -28,7 +28,9 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             // The real rule is alpha_dash, and faker's userName() can contain a dot.
             'username' => Str::of(fake()->unique()->userName())->replaceMatches('/[^A-Za-z0-9_-]/', '')->lower()->limit(24, '')->value(),
-            'email' => fake()->unique()->safeEmail(),
+            // Not @example.com: that address is what marks a throwaway account
+            // we made while building, so a factory person must not look like one.
+            'email' => Str::of(fake()->unique()->userName())->lower()->append('@wasal.test')->value(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),

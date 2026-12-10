@@ -52,6 +52,7 @@ class SendSocialNotification implements ShouldQueue
                 ['name' => $event->follower->name],
                 route('profile.show', $event->follower, false),
                 'follow',
+                $event->follower,
             ),
             $event instanceof FollowRequested => $this->notify(
                 $event->owner, $event->requester,
@@ -66,6 +67,7 @@ class SendSocialNotification implements ShouldQueue
                 ['name' => $event->owner->name],
                 route('profile.show', $event->owner, false),
                 'follow',
+                $event->owner,
             ),
         };
     }
@@ -129,7 +131,7 @@ class SendSocialNotification implements ShouldQueue
         );
     }
 
-    private function notify(User $owner, User $actor, string $template, array $vars, string $url, string $kind): void
+    private function notify(User $owner, User $actor, string $template, array $vars, string $url, string $kind, ?User $linkUser = null): void
     {
         if ($owner->id === $actor->id) {
             return;
@@ -165,6 +167,7 @@ class SendSocialNotification implements ShouldQueue
             actorId: $actor->id,
             template: $template,
             vars: $vars,
+            linkUserId: $linkUser?->id,
         ));
 
         NotificationCreated::dispatch($owner->id, $message, $url, $owner->unreadNotifications()->count());
