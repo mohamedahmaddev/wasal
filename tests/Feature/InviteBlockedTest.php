@@ -118,4 +118,21 @@ class InviteBlockedTest extends TestCase
         $author->update(['is_private' => true]);
         $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/likes')->assertStatus(403);
     }
+
+    public function test_comments_endpoint_hides_blocked_commenters_and_private_posts(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+        $pest = User::factory()->create();
+        $post = \App\Models\Post::create(['user_id' => $author->id, 'body' => 'x']);
+        $post->comments()->create(['user_id' => $author->id, 'body' => 'رد-عادي']);
+        $post->comments()->create(['user_id' => $pest->id, 'body' => 'رد-محظور']);
+        $me->blockedUsers()->attach($pest->id);
+
+        $res = $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/comments')->assertOk();
+        $this->assertCount(1, $res->json('data'));
+
+        $author->update(['is_private' => true]);
+        $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/comments')->assertStatus(403);
+    }
 }

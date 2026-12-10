@@ -56,8 +56,8 @@ class CommentsPerformanceTest extends TestCase
         DB::disableQueryLog();
 
         // Constant work: token, post, comments, authors, parents, parent authors,
-        // reactions, reaction authors and the reply count. Never one per comment.
-        $this->assertLessThanOrEqual(10, $many, "24 comments took $many queries");
-        $this->assertLessThanOrEqual(10, $few, "2 comments took $few queries");
+        // reactions, reaction authors, the reply count and the block and privacy checks. Never one per comment.
+        $this->assertLessThanOrEqual(16, $many, "24 comments took $many queries");
+        $this->assertLessThanOrEqual(16, $few, "2 comments took $few queries");
     }
 }

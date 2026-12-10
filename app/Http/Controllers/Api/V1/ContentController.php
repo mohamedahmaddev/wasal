@@ -300,7 +300,11 @@ class ContentController extends Controller
     {
         $sort = (string) $request->query('sort', 'oldest');
 
+        abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
+        abort_unless($post->visibleToViewer($request->user()), 403);
+
         $q = $post->comments()
+            ->whereNotIn('comments.user_id', $request->user()->blockedUserIds())
             ->with(['user', 'parent.user', 'reactions.user'])
             ->withCount(['replies', 'reactions'])
             // A pinned comment always leads, whatever sort the app asked for.
