@@ -924,6 +924,28 @@ class ApiClient {
     }).toList();
   }
 
+  /// The photos and videos shared in one conversation, newest first.
+  Future<({List<({int id, String kind, String url, String? thumb, String at, bool mine})> rows, bool more})> chatMedia(
+    String username, {
+    int before = 0,
+  }) async {
+    final body = Map<String, dynamic>.from(
+      await _get('/chats/$username/media', query: {if (before > 0) 'before': '$before'}) as Map,
+    );
+    final rows = ((body['data'] as List?) ?? const []).map((e) {
+      final row = Map<String, dynamic>.from(e as Map);
+      return (
+        id: (row['id'] as num?)?.toInt() ?? 0,
+        kind: (row['kind'] as String?) ?? 'image',
+        url: (row['url'] as String?) ?? '',
+        thumb: row['thumb'] as String?,
+        at: (row['at'] as String?) ?? '',
+        mine: row['mine'] == true,
+      );
+    }).toList();
+    return (rows: rows, more: body['more'] == true);
+  }
+
   /// One page of a conversation: the newest [limit] messages unless [after] or
   /// [before] is given. [hasMore] says whether older messages are waiting.
   Future<({List<ChatMessage> rows, bool hasMore})> messagesPage(

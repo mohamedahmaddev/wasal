@@ -284,6 +284,24 @@ class _DemoApi extends ApiClient {
   String lastChatSearch = '';
 
   @override
+  Future<({List<({int id, String kind, String url, String? thumb, String at, bool mine})> rows, bool more})> chatMedia(
+    String username, {
+    int before = 0,
+  }) async {
+    if (before > 0) {
+      return (rows: <({int id, String kind, String url, String? thumb, String at, bool mine})>[], more: false);
+    }
+    return (
+      rows: [
+        (id: 31, kind: 'image', url: 'https://example.test/a.jpg', thumb: 'https://example.test/a.jpg', at: '2026-12-09T18:00:00+02:00', mine: false),
+        (id: 30, kind: 'video', url: 'https://example.test/b.mp4', thumb: null, at: '2026-12-08T12:00:00+02:00', mine: true),
+        (id: 29, kind: 'image', url: 'https://example.test/c.jpg', thumb: 'https://example.test/c.jpg', at: '2026-12-07T09:00:00+02:00', mine: false),
+      ],
+      more: false,
+    );
+  }
+
+  @override
   Future<List<({Author partner, List<({int id, String body, bool mine, String at})> messages})>> searchAllChats(String q) async {
     lastChatSearch = q;
     if (q.contains('مفيش')) return const [];
@@ -1069,5 +1087,45 @@ void main() {
     await tester.pumpAndSettle();
 
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/30-chat-search-all.png'));
+  });
+
+  testWidgets('a chat opens its photos and videos on one page', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سارة أحمد'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('وسائط المحادثة'));
+    await tester.pumpAndSettle();
+
+    // The three things that were shared, the video told apart from the photos.
+    expect(find.text('فيديو'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('chat media snapshot', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    await tester.tap(find.byIcon(Icons.forum_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سارة أحمد'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('وسائط المحادثة'));
+    await tester.pumpAndSettle();
+
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/31-chat-media.png'));
   });
 }

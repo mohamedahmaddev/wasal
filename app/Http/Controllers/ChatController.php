@@ -109,6 +109,31 @@ class ChatController extends Controller
         ]);
     }
 
+    /**
+     * Everything photo or video that was sent in this conversation, newest
+     * first, so a picture from weeks ago can be found without scrolling.
+     */
+    public function media(Request $request, User $user): View
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 404);
+
+        if (! $me->canMessage($user) && ! $this->messages->hasConversation($me, $user)) {
+            abort(403);
+        }
+
+        $before = (int) $request->query('before', 0);
+        $rows = $this->messages->mediaBetween($me, $user, 48, $before > 0 ? $before : null);
+
+        return view('chat.media', [
+            'partner' => $user,
+            'rows' => $rows,
+            'before' => $before,
+            // A full page means there is probably more behind it.
+            'more' => $rows->count() === 48,
+        ]);
+    }
+
     /** Who the forward sheet offers: the conversations this person already has. */
     public function forwardTargets(Request $request): JsonResponse
     {

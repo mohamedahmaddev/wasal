@@ -25,6 +25,9 @@ interface MessageRepositoryInterface
     /** The same search, but across every conversation this person is part of. */
     public function searchAll(User $me, string $q, int $limit = 60): Collection;
 
+    /** The photos and videos shared in one conversation, newest first. */
+    public function mediaBetween(User $a, User $b, int $limit = 48, ?int $beforeId = null): Collection;
+
     public function hasConversation(User $a, User $b): bool;
 
     public function lastBetween(User $a, User $b): ?Message;

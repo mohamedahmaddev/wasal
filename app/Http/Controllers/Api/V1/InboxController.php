@@ -213,6 +213,30 @@ class InboxController extends Controller
         return response()->json(['query' => $q, 'data' => $groups]);
     }
 
+    /** The photos and videos of one conversation, for the app's media grid. */
+    public function media(Request $request, User $user): JsonResponse
+    {
+        $me = $request->user();
+        abort_if($me->id === $user->id, 404);
+        abort_if(! $me->canMessage($user) && ! $this->messages->hasConversation($me, $user), 403);
+
+        $before = (int) $request->query('before', 0);
+        $rows = $this->messages->mediaBetween($me, $user, 48, $before > 0 ? $before : null);
+
+        return response()->json([
+            'data' => $rows->map(fn ($message) => [
+                'id' => $message->id,
+                'kind' => $message->video ? 'video' : 'image',
+                'url' => \App\Services\MediaService::signedUrlFor($message->video ?: $message->image),
+                'thumb' => \App\Services\MediaService::signedUrlFor($message->image),
+                'at' => $message->created_at?->toIso8601String(),
+                'mine' => $message->sender_id === $me->id,
+            ])->values(),
+            // A full page means there is probably more behind it.
+            'more' => $rows->count() === 48,
+        ]);
+    }
+
     public function search(Request $request, User $user): JsonResponse
     {
         $me = $request->user();

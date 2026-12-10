@@ -16,6 +16,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../upload_queue.dart';
 import 'chat_search_screen.dart';
+import 'chat_media_screen.dart';
 import 'image_viewer_screen.dart';
 import '../widgets/common.dart';
 import '../widgets/mentions.dart';
@@ -961,6 +962,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => ChatSearchScreen(partner: widget.partner)),
                   );
+                case 'media':
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => ChatMediaScreen(partner: widget.partner)),
+                  );
                 case 'pin':
                   _togglePin();
                 case 'mute':
@@ -975,6 +980,14 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: ListTile(
                   leading: const Icon(Icons.search_rounded),
                   title: Text(t('searchChat')),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'media',
+                child: ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: Text(t('chatMedia')),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),

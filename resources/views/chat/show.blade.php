@@ -22,6 +22,7 @@
             <button type="button" class="ib {{ \App\Models\ChatMute::has(auth()->user(), $partner) ? 'grad' : '' }}" id="mute-btn" data-muted="{{ \App\Models\ChatMute::has(auth()->user(), $partner) ? '1' : '0' }}" data-url="{{ route('chat.mute', $partner) }}" title="{{ __('كتم المحادثة') }}" aria-label="{{ __('كتم المحادثة') }}"><x-icon name="bell" :size="20"/></button>
             <button type="button" class="ib" id="archive-btn" data-url="{{ route('chat.archive', $partner) }}" title="{{ __('أرشفة المحادثة') }}" aria-label="{{ __('أرشفة المحادثة') }}"><x-icon name="archive" :size="20"/></button>
             <button type="button" class="ib" id="search-btn" title="{{ __('دوّر في المحادثة') }}" aria-label="{{ __('دوّر في المحادثة') }}"><x-icon name="search" :size="20"/></button>
+            <a href="{{ route('chat.media', $partner) }}" class="ib" style="width:36px;height:36px" title="{{ __('وسائط المحادثة') }}" aria-label="{{ __('وسائط المحادثة') }}"><x-icon name="image" :size="20"/></a>
         </div>
     </div>
 

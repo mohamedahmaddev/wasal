@@ -220,6 +220,8 @@ Route::middleware('auth')->group(function () {
     Route::get('chat/forward-targets', [ChatController::class, 'forwardTargets'])->name('chat.forward-targets')->middleware('throttle:60,1');
     // One search across every conversation, not just the one on screen.
     Route::get('chat/search', [ChatController::class, 'searchAll'])->name('chat.searchAll')->middleware('throttle:60,1');
+    // The photos and videos of one conversation, on a page of their own.
+    Route::get('chat/@{user:username}/media', [ChatController::class, 'media'])->name('chat.media')->middleware('throttle:60,1');
     Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages')->middleware('throttle:60,1');
     Route::post('chat/@{user:username}/messages/delete', [ChatController::class, 'destroyMany'])->name('chat.delete')->middleware('throttle:30,1');
     Route::put('chat/@{user:username}/messages/{message}', [ChatController::class, 'update'])->whereNumber('message')->name('chat.update')->middleware('throttle:30,1');

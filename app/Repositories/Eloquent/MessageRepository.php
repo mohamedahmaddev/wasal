@@ -108,6 +108,21 @@ class MessageRepository implements MessageRepositoryInterface
             ->get();
     }
 
+    /**
+     * The photos and videos one conversation carries, newest first. Deleted
+     * messages and voice notes stay out: this is the grid of what was shared.
+     */
+    public function mediaBetween(User $a, User $b, int $limit = 48, ?int $beforeId = null): Collection
+    {
+        return $this->between($a, $b)
+            ->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNotNull('image')->orWhereNotNull('video'))
+            ->when($beforeId !== null && $beforeId > 0, fn ($q) => $q->where('id', '<', $beforeId))
+            ->latest('id')
+            ->limit($limit)
+            ->get();
+    }
+
     public function hasConversation(User $a, User $b): bool
     {
         return Message::where(fn ($q) => $q->where('sender_id', $a->id)->where('receiver_id', $b->id))
