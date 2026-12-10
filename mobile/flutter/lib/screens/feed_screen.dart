@@ -549,7 +549,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 // instead of stopping at the last post.
                 footer: const Column(
                   children: [
-                    SuggestedPeople(),
+                    SuggestedPeople(titleKey: 'peopleYouMayKnow'),
                     SizedBox(height: 10),
                     TrendingTags(),
                   ],

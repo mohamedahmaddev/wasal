@@ -9,7 +9,11 @@ import 'common.dart';
 /// People to follow, offered under an empty feed so a new account has somewhere
 /// to go instead of a dead end.
 class SuggestedPeople extends StatefulWidget {
-  const SuggestedPeople({super.key});
+  const SuggestedPeople({super.key, this.titleKey = 'whoToFollow'});
+
+  /// Under an empty feed this reads "start by following people"; at the end of
+  /// a full feed the same card reads "people you may know".
+  final String titleKey;
 
   @override
   State<SuggestedPeople> createState() => _SuggestedPeopleState();
@@ -72,7 +76,7 @@ class _SuggestedPeopleState extends State<SuggestedPeople> {
               children: [
                 Icon(Icons.person_add_alt_1_rounded, size: 18, color: scheme.primary),
                 const SizedBox(width: 8),
-                Text(t('whoToFollow'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                Text(t(widget.titleKey), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               ],
             ),
             const SizedBox(height: 4),
