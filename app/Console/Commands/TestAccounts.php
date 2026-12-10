@@ -18,12 +18,18 @@ use Illuminate\Support\Facades\DB;
  */
 class TestAccounts extends Command
 {
-    protected $signature = 'wasal:test-accounts {--purge : Delete the ones that pass every check}';
+    protected $signature = 'wasal:test-accounts
+        {--purge : Delete the ones that pass every check}
+        {--inspect= : List who the bell entries on this username came from}';
 
     protected $description = 'Report (or with --purge, remove) throwaway @example.com accounts and the bell entries they left';
 
     public function handle(AccountEraser $eraser): int
     {
+        if (is_string($this->option('inspect')) && $this->option('inspect') !== '') {
+            return $this->inspect((string) $this->option('inspect'));
+        }
+
         $candidates = User::query()
             ->whereRaw('lower(email) like ?', ['%@example.com'])
             ->orderBy('id')
@@ -95,7 +101,8 @@ class TestAccounts extends Command
 
         $query = DB::table('notifications')->where(function ($q) use ($actorIds) {
             foreach ($actorIds as $id) {
-                $q->orWhereRaw($this->jsonPath('actor_id', $q).' = ?', [$id]);
+                // The key is text in the JSON, so the id goes in as text too.
+                $q->orWhereRaw($this->jsonPath('actor_id', $q).' = ?', [(string) $id]);
             }
         });
 
@@ -106,10 +113,50 @@ class TestAccounts extends Command
         return $query->count();
     }
 
+    /** Who a person's bell entries actually came from, by handle. */
+    private function inspect(string $username): int
+    {
+        $user = User::query()->whereRaw('lower(username) = ?', [mb_strtolower($username)])->first();
+
+        if ($user === null) {
+            $this->error('No such user: '.$username);
+
+            return self::FAILURE;
+        }
+
+        $counts = [];
+
+        foreach (DB::table('notifications')->where('notifiable_id', $user->id)->pluck('data') as $data) {
+            $row = json_decode((string) $data, true) ?: [];
+            $actor = (string) ($row['actor_id'] ?? '-');
+            $counts[$actor] = ($counts[$actor] ?? 0) + 1;
+        }
+
+        arsort($counts);
+
+        $rows = [];
+        foreach ($counts as $actorId => $count) {
+            $actor = $actorId === '-' ? null : User::find((int) $actorId);
+            $rows[] = [
+                $actorId,
+                $actor?->username ?? '(none)',
+                $actor?->name ?? '',
+                $actor?->email ?? '',
+                $count,
+                $actor?->isTestAccount() ? 'test' : '',
+            ];
+        }
+
+        $this->table(['actor_id', 'handle', 'name', 'email', 'entries', 'test?'], $rows);
+        $this->line($user->username.' has '.array_sum($counts).' bell entr(y/ies).');
+
+        return self::SUCCESS;
+    }
+
     private function jsonPath(string $key, $query): string
     {
         return match ($query->getConnection()->getDriverName()) {
-            'sqlite' => "json_extract(data, '$.$key')",
+            'sqlite' => "cast(json_extract(data, '$.$key') as text)",
             'pgsql' => "data::json->>'$key'",
             default => "json_unquote(json_extract(data, '$.$key'))",
         };
