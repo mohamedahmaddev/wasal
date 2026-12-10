@@ -64,7 +64,7 @@ class SettingsController extends Controller
         ApiToken::where('user_id', $me->id)->delete();
 
         if (config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))->where('user_id', $me->id)->delete();
+            \App\Models\DatabaseSession::where('user_id', $me->id)->delete();
         }
 
         Auth::logout();

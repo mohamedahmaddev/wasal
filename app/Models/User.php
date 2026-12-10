@@ -154,6 +154,12 @@ class User extends Authenticatable
         return $this->belongsToMany(User::class, 'blocks', 'blocker_id', 'blocked_id')->withTimestamps();
     }
 
+    /** People who blocked this user: their posts stay out of this user's feeds too. */
+    public function blockedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'blocks', 'blocked_id', 'blocker_id')->withTimestamps();
+    }
+
     public function hasBlocked(User $user): bool
     {
         return $this->blockedUsers()->where('blocked_id', $user->id)->exists();
@@ -184,12 +190,13 @@ class User extends Authenticatable
         return $this->belongsToMany(Hashtag::class, 'hashtag_follows')->withTimestamps();
     }
 
+    /** IDs of users blocked in either direction, read through the relationships. */
     public function blockedUserIds(): \Illuminate\Support\Collection
     {
-        return \Illuminate\Support\Facades\DB::table('blocks')
-            ->where('blocker_id', $this->id)->pluck('blocked_id')
-            ->merge(\Illuminate\Support\Facades\DB::table('blocks')->where('blocked_id', $this->id)->pluck('blocker_id'))
-            ->unique();
+        return $this->blockedUsers()->pluck('users.id')
+            ->merge($this->blockedBy()->pluck('users.id'))
+            ->unique()
+            ->values();
     }
 
     /** People whose posts this user muted: still visitable, just out of the streams. */
@@ -200,8 +207,7 @@ class User extends Authenticatable
 
     public function mutedUserIds(): \Illuminate\Support\Collection
     {
-        return \Illuminate\Support\Facades\DB::table('muted_users')
-            ->where('owner_id', $this->id)->pluck('muted_id');
+        return $this->mutedUsers()->pluck('users.id');
     }
 
     public function hasMuted(User $user): bool
