@@ -8,10 +8,13 @@ import 'events_screen.dart';
 
 /// Make an event: a name, the details, where and when, and who can see it.
 class CreateEventScreen extends StatefulWidget {
-  const CreateEventScreen({super.key, this.event});
+  const CreateEventScreen({super.key, this.event, this.initialDate});
 
   /// When set, the screen changes this event instead of making a new one.
   final EventItem? event;
+
+  /// A day picked in the calendar, so a new event starts on it at 8pm.
+  final DateTime? initialDate;
 
   @override
   State<CreateEventScreen> createState() => _CreateEventScreenState();
@@ -32,7 +35,11 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   void initState() {
     super.initState();
     final event = widget.event;
-    if (event == null) return;
+    if (event == null) {
+      final day = widget.initialDate;
+      if (day != null) _startsAt = day;
+      return;
+    }
     _title.text = event.title;
     _details.text = event.description ?? '';
     _place.text = event.place ?? '';

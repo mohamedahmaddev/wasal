@@ -6,7 +6,7 @@
     <textarea name="description" rows="3" maxlength="2000" placeholder="{{ __('اكتب تفاصيل المناسبة...') }}" style="border-radius:16px">{{ old('description', $event->description ?? '') }}</textarea>
     <input type="text" name="place" maxlength="120" value="{{ old('place', $event->place ?? '') }}" placeholder="{{ __('مكان المناسبة') }}" style="border-radius:16px">
     <label class="text-xs muted block">{{ __('تبدأ امتى؟') }}
-        <input type="datetime-local" name="starts_at" required value="{{ old('starts_at', isset($event) ? $event->starts_at->format('Y-m-d\TH:i') : '') }}" style="border-radius:14px">
+        <input type="datetime-local" name="starts_at" required value="{{ old('starts_at', isset($event) ? $event->starts_at->format('Y-m-d\TH:i') : ($date ?? '')) }}" style="border-radius:14px">
     </label>
     <label class="text-xs muted block">{{ __('تخلص امتى؟') }}
         <input type="datetime-local" name="ends_at" value="{{ old('ends_at', isset($event) && $event->ends_at ? $event->ends_at->format('Y-m-d\TH:i') : '') }}" style="border-radius:14px">

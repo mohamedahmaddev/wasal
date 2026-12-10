@@ -96,4 +96,28 @@ class EventsMonthTest extends TestCase
             ->assertOk()
             ->assertSee(route('events.month'), false);
     }
+
+    public function test_a_picked_day_carries_into_the_new_event_form(): void
+    {
+        $me = User::factory()->create();
+        $day = now()->startOfMonth()->addDays(23)->toDateString();
+        $this->event($me, 'عزومة', $day.' 20:00:00');
+
+        $this->actingAs($me)->get('/events/calendar?month='.now()->format('Y-m').'&day='.$day)
+            ->assertOk()
+            ->assertSee(route('events.create', ['date' => $day]), false);
+
+        $this->actingAs($me)->get('/events/create?date='.$day)
+            ->assertOk()
+            ->assertSee('value="'.$day.'T20:00"', false);
+    }
+
+    public function test_a_junk_date_in_the_link_does_not_fill_the_form(): void
+    {
+        $me = User::factory()->create();
+
+        $this->actingAs($me)->get('/events/create?date=<script>')
+            ->assertOk()
+            ->assertSee('name="starts_at" required value=""', false);
+    }
 }

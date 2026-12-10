@@ -85,9 +85,13 @@ class EventController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('events.create');
+        // A day picked in the month grid carries into the form, so nobody retypes it.
+        $date = (string) $request->query('date', '');
+        $startsAt = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date.'T20:00' : '';
+
+        return view('events.create', ['date' => $startsAt]);
     }
 
     public function store(Request $request, MediaService $media): RedirectResponse

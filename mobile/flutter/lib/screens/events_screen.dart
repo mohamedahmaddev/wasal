@@ -238,7 +238,9 @@ class _EventsScreenState extends State<EventsScreen> {
                   onPressed: () async {
                     final made = await Navigator.of(context).push<EventItem>(
                       MaterialPageRoute(
-                        builder: (_) => const CreateEventScreen(),
+                        builder: (_) => CreateEventScreen(
+                          initialDate: _day == null ? null : _dateOf(_day!),
+                        ),
                       ),
                     );
                     if (!mounted) return;
@@ -323,3 +325,14 @@ class _EventsScreenState extends State<EventsScreen> {
 /// "2026-12-24" - the shape the month grid keys its days by.
 String _key(DateTime at) =>
     '${at.year.toString().padLeft(4, '0')}-${_two(at.month)}-${_two(at.day)}';
+
+/// The day behind a grid key, at the time an event usually starts.
+DateTime? _dateOf(String key) {
+  final parts = key.split('-');
+  if (parts.length != 3) return null;
+  final year = int.tryParse(parts[0]);
+  final month = int.tryParse(parts[1]);
+  final day = int.tryParse(parts[2]);
+  if (year == null || month == null || day == null) return null;
+  return DateTime(year, month, day, 20);
+}

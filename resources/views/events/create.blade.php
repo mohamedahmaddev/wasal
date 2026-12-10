@@ -8,6 +8,7 @@
         'action' => route('events.store'),
         'method' => 'POST',
         'submit' => __('اعمل المناسبة'),
+        'date' => $date ?? '',
     ])
 </div>
 @endsection

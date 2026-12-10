@@ -79,7 +79,12 @@
             <div class="flex items-center justify-between mb-2">
                 <div class="font-bold text-sm">{{ \Illuminate\Support\Carbon::parse($date)->translatedFormat('l j F') }}</div>
                 @if($day !== '')
-                    <a href="{{ route('events.month', ['month' => $start->format('Y-m')]) }}" class="text-xs" style="color:var(--acc)">{{ __('كل الشهر') }}</a>
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('events.create', ['date' => $day]) }}" class="text-xs flex items-center gap-1" style="color:var(--acc)">
+                            <x-icon name="plus" :size="12"/>{{ __('اعمل مناسبة') }}
+                        </a>
+                        <a href="{{ route('events.month', ['month' => $start->format('Y-m')]) }}" class="text-xs" style="color:var(--muted)">{{ __('كل الشهر') }}</a>
+                    </div>
                 @endif
             </div>
             <div class="space-y-2">
