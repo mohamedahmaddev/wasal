@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../screens/alerts_screen.dart';
+import '../screens/calls_screen.dart';
 import '../screens/chat_screen.dart';
 import '../screens/event_screen.dart';
 import '../screens/group_screen.dart';
@@ -63,6 +64,10 @@ class DeepLink {
           return ChatScreen(partner: profile.author);
         case 'notifications':
           return const AlertsScreen();
+        // A missed call rings the bell as "/calls?filter=missed", so the tap
+        // lands on the call history where the missed ones are marked.
+        case 'calls':
+          return const CallsScreen();
         default:
           // A profile address is "/@handle": the server keeps the current
           // handle in the link, so an old notification still lands on the
