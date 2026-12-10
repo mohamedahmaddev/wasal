@@ -13,6 +13,8 @@ import 'package:wasal_app/strings.dart';
 import 'package:wasal_app/main.dart';
 import 'package:wasal_app/models.dart';
 import 'package:wasal_app/upload_queue.dart';
+import 'package:wasal_app/widgets/suggested_people.dart';
+import 'package:wasal_app/widgets/trending_tags.dart';
 
 const _fontDir = '/usr/share/fonts/truetype/noto';
 const _iconFonts = [
@@ -552,6 +554,18 @@ class _DemoApi extends ApiClient {
 }
 
 /// A thread nobody has written in yet.
+/// Answers the two calls the feed footer makes, so a test can see the cards.
+class _FooterApi extends _DemoApi {
+  @override
+  Future<List<Author>> suggestedUsers() async => const [
+        Author(id: 901, name: 'ندى فتحي', username: 'nada'),
+      ];
+
+  @override
+  Future<List<({String name, int count})>> trendingHashtags({String q = '', int limit = 20}) async =>
+      const [(name: 'قهوة', count: 7)];
+}
+
 class _EmptyThreadApi extends _DemoApi {
   @override
   Future<List<ChatMessage>> messages(String username, {int after = 0}) async => const [];
@@ -606,6 +620,28 @@ void main() {
 
     expect(find.byKey(const ValueKey('next-event-card')), findsOneWidget);
     expect(find.text('أقرب مناسبة'), findsOneWidget);
+  });
+
+  testWidgets('the feed ends with people to follow and the tags in use', (tester) async {
+    final state = AppState(api: _FooterApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    // The website puts these two cards under the last post; the app now does
+    // the same, so a reader always has somewhere to go next.
+    final list = find.byType(ListView).first;
+    for (var i = 0; i < 14; i++) {
+      await tester.drag(list, const Offset(0, -600));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SuggestedPeople), findsOneWidget);
+    expect(find.byType(TrendingTags), findsOneWidget);
+    expect(find.text('ندى فتحي'), findsOneWidget);
+
+    await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/36-feed-footer.png'));
   });
 
   testWidgets('feed snapshot', (tester) async {

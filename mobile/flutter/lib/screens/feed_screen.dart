@@ -35,6 +35,7 @@ class PostListView extends StatefulWidget {
     this.header,
     this.emptyIcon = Icons.dynamic_feed_rounded,
     this.emptyExtra,
+    this.footer,
     this.grid = false,
   });
 
@@ -48,6 +49,10 @@ class PostListView extends StatefulWidget {
   /// Shown under the empty state, for a feed that has nothing to show yet.
   final Widget? emptyExtra;
 
+  /// Shown after the last post, so the feed does not end at a dead stop:
+  /// who else to follow, and the tags people are using.
+  final Widget? footer;
+
   /// A wall of pictures instead of post cards: the profile's media tab.
   final bool grid;
 
@@ -58,6 +63,17 @@ class PostListView extends StatefulWidget {
 class PostListViewState extends State<PostListView> {
   final _scroll = ScrollController();
   final List<Post> _posts = [];
+
+  /// The footer only makes sense under real posts; an empty feed already
+  /// carries the "who to follow" card in its empty state.
+  bool get _showsFooter => widget.footer != null && _posts.isNotEmpty;
+
+  int get _rowCount =>
+      _posts.length +
+      (widget.header != null ? 1 : 0) +
+      (_loadingMore ? 1 : 0) +
+      (_posts.isEmpty ? 1 : 0) +
+      (_showsFooter ? 1 : 0);
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = false;
@@ -235,8 +251,15 @@ class PostListViewState extends State<PostListView> {
             _posts.length +
             (widget.header != null ? 1 : 0) +
             (_loadingMore ? 1 : 0) +
-            (_posts.isEmpty ? 1 : 0),
+            (_posts.isEmpty ? 1 : 0) +
+            (_showsFooter ? 1 : 0),
         itemBuilder: (context, index) {
+          if (_showsFooter && index == _rowCount - 1) {
+            return Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: widget.footer!,
+            );
+          }
           var i = index;
           if (widget.header != null) {
             if (i == 0) return widget.header!;
@@ -522,6 +545,15 @@ class _FeedScreenState extends State<FeedScreen> {
               child: PostListView(
                 key: _listKey,
                 emptyExtra: const SuggestedPeople(),
+                // Same as the website: the feed ends with somewhere to go
+                // instead of stopping at the last post.
+                footer: const Column(
+                  children: [
+                    SuggestedPeople(),
+                    SizedBox(height: 10),
+                    TrendingTags(),
+                  ],
+                ),
                 header: Column(
                   children: [
                     const StoryBar(),
