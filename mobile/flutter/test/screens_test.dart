@@ -598,6 +598,16 @@ void main() {
     await expectLater(find.byType(WasalApp), matchesGoldenFile('goldens/08-signup.png'));
   });
 
+  testWidgets('the feed shows the next event', (tester) async {
+    final state = AppState(api: _DemoApi());
+    await state.load();
+    state.me = _me;
+    await _pumpApp(tester, state);
+
+    expect(find.byKey(const ValueKey('next-event-card')), findsOneWidget);
+    expect(find.text('أقرب مناسبة'), findsOneWidget);
+  });
+
   testWidgets('feed snapshot', (tester) async {
     final state = AppState(api: _DemoApi());
     await state.load();

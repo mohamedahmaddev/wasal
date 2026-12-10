@@ -25,6 +25,21 @@
 
     @include('partials.first-steps')
 
+    @if(!empty($nextEvent))
+        <a href="{{ route('events.show', $nextEvent) }}" class="glass p-3 flex items-center gap-3" data-next-event="{{ $nextEvent->id }}">
+            <span class="ib shrink-0" style="width:42px;height:42px"><x-icon name="clock" :size="20"/></span>
+            <div class="min-w-0 flex-1">
+                <div class="text-xs muted">{{ __('أقرب مناسبة') }}</div>
+                <div class="font-semibold truncate">{{ $nextEvent->title }}</div>
+                <div class="text-xs muted">
+                    {{ $nextEvent->starts_at->translatedFormat('D j M · g:i A') }}
+                    @if($nextEvent->startsIn()) · <span style="color:var(--acc)">{{ $nextEvent->startsIn() }}</span> @endif
+                </div>
+            </div>
+            <x-icon name="chev-l" :size="16"/>
+        </a>
+    @endif
+
     <div class="flex items-center gap-2" role="tablist" aria-label="{{ __('ترتيب الفيد') }}">
         <a href="{{ route('feed') }}" class="ab {{ ($sort ?? 'top') === 'top' ? 'grad' : '' }}" role="tab" aria-selected="{{ ($sort ?? 'top') === 'top' ? 'true' : 'false' }}">
             <x-icon name="sparkles" :size="16"/>{{ __('الأهم ليك') }}

@@ -17,6 +17,7 @@ import '../widgets/post_card.dart';
 import '../widgets/story_bar.dart';
 import '../widgets/first_steps_card.dart';
 import '../widgets/suggested_people.dart';
+import '../widgets/next_event_card.dart';
 import 'events_screen.dart';
 import 'image_viewer_screen.dart';
 import 'groups_screen.dart';
@@ -530,6 +531,7 @@ class _FeedScreenState extends State<FeedScreen> {
                       hint: t('whatsUp'),
                       label: t('newPost'),
                     ),
+                    const NextEventCard(),
                     FirstStepsCard(
                       version: _stepsVersion,
                       onWritePost: _compose,

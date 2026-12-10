@@ -45,12 +45,21 @@ class FeedController extends Controller
         // instead of a dead end.
         $suggest = $posts->isEmpty() ? $this->users->suggestionsFor($user, 5) : collect();
 
+        // One line about what is coming up. Events live on their own page, so
+        // without this nobody who stays in the feed ever hears about one.
+        $nextEvent = \App\Models\Event::query()
+            ->where('privacy', 'public')
+            ->upcoming()
+            ->withCount(['going as going_count'])
+            ->first();
+
         return response()->view('feed.index', [
             'posts' => $posts,
             'stories' => $stories,
             'sort' => $sort,
             'suggest' => $suggest,
             'firstSteps' => $this->firstSteps->for($user),
+            'nextEvent' => $nextEvent,
         ])->cookie('feed_sort', $sort, 60 * 24 * 365);
     }
 
