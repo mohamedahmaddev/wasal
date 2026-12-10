@@ -101,4 +101,21 @@ class InteractionGuardsTest extends TestCase
 
         $this->assertSame(0, $post->reposts()->count());
     }
+
+    public function test_a_blocked_person_cannot_react_to_a_comment_on_my_post(): void
+    {
+        $me = User::factory()->create(['username' => 'guard_react_owner']);
+        $them = User::factory()->create(['username' => 'guard_react_blocked']);
+        $post = Post::create(['user_id' => $me->id, 'body' => 'بوست']);
+        $comment = \App\Models\Comment::create(['user_id' => $me->id, 'post_id' => $post->id, 'body' => 'تعليقي']);
+        $me->blockedUsers()->attach($them->id);
+
+        $this->withHeaders($this->headers($them))
+            ->postJson('/api/v1/posts/'.$post->id.'/comments/'.$comment->id.'/react', ['emoji' => '❤️'])
+            ->assertStatus(404);
+
+        $this->actingAs($them)->post('/comments/'.$comment->id.'/react', ['emoji' => '❤️'])->assertStatus(404);
+
+        $this->assertSame(0, $comment->reactions()->count());
+    }
 }

@@ -112,6 +112,8 @@ class CommentController extends Controller
     /** Tap a reaction on a comment from the web page; the app calls the API twin. */
     public function react(Request $request, Comment $comment, InteractionService $interactions): RedirectResponse|JsonResponse
     {
+        // A reaction lands on the post's page, so it asks the same door the page does.
+        $this->guardPostInteraction($comment->post, $request->user());
         $emoji = (string) $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
 
         $summary = $interactions->toggleReaction($comment, $request->user(), $emoji);

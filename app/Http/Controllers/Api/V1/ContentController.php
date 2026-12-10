@@ -360,6 +360,7 @@ class ContentController extends Controller
     public function reactComment(Request $request, Post $post, Comment $comment, InteractionService $interactions): JsonResponse
     {
         abort_unless($comment->post_id === $post->id, 404);
+        $this->guardPostInteraction($post, $request->user());
         $emoji = (string) $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
 
         return response()->json($interactions->toggleReaction($comment, $request->user(), $emoji));
