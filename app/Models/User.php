@@ -179,7 +179,6 @@ class User extends Authenticatable
         return $user->hasBlocked($this);
     }
 
-    /** IDs of users blocked in either direction (for feed filtering). */
     /** Posts this user asked not to see in their feed. */
     public function hiddenPosts(): BelongsToMany
     {
