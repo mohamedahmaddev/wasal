@@ -613,7 +613,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               t('about'),
                               Icons.info_outline_rounded,
                               [
-                                _row(icon: Icons.tag_rounded, title: '${t('version')} 1.0.0'),
+                                _row(icon: Icons.tag_rounded, title: '${t('version')} 1.0.1'),
                                 _row(icon: Icons.timer_outlined, title: t('storyExpiryHint')),
                               ],
                             ),
