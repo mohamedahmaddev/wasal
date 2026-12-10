@@ -834,6 +834,15 @@ class ApiClient {
   }
 
   /// People to follow, for an account that has not followed anyone yet.
+  /// Who liked this post, newest first: the faces the website shows under it.
+  Future<List<Author>> likers(int postId) async {
+    final body = Map<String, dynamic>.from(await _get('/posts/$postId/likes') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .where((e) => e is Map)
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   Future<List<Author>> suggestedUsers() async {
     final body = Map<String, dynamic>.from(await _get('/users/suggested') as Map);
     return ((body['data'] as List?) ?? const [])

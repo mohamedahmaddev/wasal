@@ -7,6 +7,7 @@ import '../screens/post_screen.dart';
 import '../theme.dart';
 import '../strings.dart';
 import 'common.dart';
+import 'likers_sheet.dart';
 import 'share_sheet.dart';
 import 'post_menu.dart';
 import '../screens/image_viewer_screen.dart';
@@ -426,6 +427,9 @@ class _PostCardState extends State<PostCard> {
                   active: post.reactions.mine != null || post.likedByMe,
                   activeColor: WasalColors.rose,
                   onTap: () => _react('❤️'),
+                  onCountTap: post.likes > 0
+                      ? () => showLikersSheet(context, postId: post.id, count: post.likes)
+                      : null,
                 ),
                 _Action(
                   label: t('comment'),
@@ -482,6 +486,7 @@ class _Action extends StatelessWidget {
     this.active = false,
     this.activeColor,
     this.label,
+    this.onCountTap,
   });
 
   final IconData icon;
@@ -492,6 +497,10 @@ class _Action extends StatelessWidget {
 
   /// What the button does, for a screen reader. An icon on its own says nothing.
   final String? label;
+
+  /// Tapping the number does something of its own: the like count opens the
+  /// list of who liked the post.
+  final VoidCallback? onCountTap;
 
   @override
   Widget build(BuildContext context) {
@@ -518,14 +527,18 @@ class _Action extends StatelessWidget {
               Icon(icon, size: 19, color: color),
               if (count != null && count! > 0) ...[
                 const SizedBox(width: 6),
-                Text(
-                  count! > 999
-                      ? '${(count! / 1000).toStringAsFixed(1)}k'
-                      : '$count',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: color,
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onCountTap,
+                  child: Text(
+                    count! > 999
+                        ? '${(count! / 1000).toStringAsFixed(1)}k'
+                        : '$count',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
                   ),
                 ),
               ],
