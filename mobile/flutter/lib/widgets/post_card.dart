@@ -47,10 +47,12 @@ class _PostCardState extends State<PostCard> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(saved ? t('saved') : t('bookmark'))),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() => _saved = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      // The same words a failed repost uses: the person does not need to read
+      // the exception, only that it did not go through.
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('actionFailed'))));
     }
   }
 
