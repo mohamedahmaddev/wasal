@@ -74,6 +74,7 @@ class PostRepository implements PostRepositoryInterface
         $tagIds = $user->followedHashtags()->pluck('hashtags.id')->all();
 
         return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
+            ->visibleTo($user)
             ->where(function ($query) use ($authorIds, $tagIds) {
                 $query->whereIn('user_id', $authorIds);
 
@@ -94,6 +95,7 @@ class PostRepository implements PostRepositoryInterface
     public function exploreFor(User $user, int $perPage = 10): LengthAwarePaginator
     {
         return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
+            ->visibleTo($user)
             ->whereNotIn('user_id', $user->blockedUserIds())
             ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->latest()->paginate($perPage);
@@ -166,6 +168,7 @@ class PostRepository implements PostRepositoryInterface
     private function rankCandidates(User $user, Collection $blocked, ?\DateTimeInterface $since, int $limit): Collection
     {
         return $this->muted->hideFrom(Post::query()
+            ->visibleTo($user)
             ->select('id', 'user_id', 'body', 'image', 'repost_of_id', 'created_at')
             ->withCount(['likes', 'comments', 'reposts'])
             ->whereNotIn('user_id', $blocked)

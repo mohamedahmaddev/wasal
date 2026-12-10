@@ -88,10 +88,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (profile == null || profile.isMe) return;
     final api = AppScope.of(context).api;
     try {
-      final following = await api.follow(profile.author.username);
+      final state = await api.follow(profile.author.username);
       if (!mounted) return;
       setState(() {
-        profile.followedByMe = following;
+        profile.followedByMe = state == 'following';
+        profile.requestedByMe = state == 'requested';
       });
       await _load();
     } catch (e) {
@@ -254,14 +255,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // A fresh list per tab: the media tab is a different question, not a
         // filter over the posts already on screen.
         key: ValueKey('profile-$_tab-$_top'),
-        load: (page) => state.api.profilePosts(
-          profile.author.username,
-          page: page,
-          media: _tab == 'media',
-          top: _top,
-        ),
-        emptyIcon: _tab == 'media' ? Icons.photo_library_outlined : Icons.dynamic_feed_rounded,
-        emptyExtra: _tab == 'media' ? Text(t('noPictures')) : null,
+        load: (page) => !profile.canViewPosts
+            ? Future.value(const PostPage(posts: []))
+            : state.api.profilePosts(
+                profile.author.username,
+                page: page,
+                media: _tab == 'media',
+                top: _top,
+              ),
+        emptyIcon: !profile.canViewPosts
+            ? Icons.lock_outline_rounded
+            : (_tab == 'media' ? Icons.photo_library_outlined : Icons.dynamic_feed_rounded),
+        emptyExtra: !profile.canViewPosts
+            ? Text(t('postsArePrivate'))
+            : (_tab == 'media' ? Text(t('noPictures')) : null),
         grid: _tab == 'media',
         header: header,
       ),
@@ -398,7 +405,19 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Text(profile.author.name, style: Theme.of(context).textTheme.titleLarge),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(child: Text(profile.author.name, style: Theme.of(context).textTheme.titleLarge)),
+                          if (profile.isPrivate) ...[
+                            const SizedBox(width: 6),
+                            Tooltip(
+                              message: t('privateAccount'),
+                              child: Icon(Icons.lock_outline_rounded, size: 16, color: scheme.onSurface.withValues(alpha: 0.55)),
+                            ),
+                          ],
+                        ],
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         ltr('@${profile.author.username}'),
@@ -557,11 +576,17 @@ class _ProfileHeader extends StatelessWidget {
                                     icon: const Icon(Icons.check_rounded, size: 18),
                                     label: Text(t('following')),
                                   )
-                                : FilledButton.icon(
-                                    onPressed: onToggleFollow,
-                                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                                    label: Text(t('follow')),
-                                  ),
+                                : profile.requestedByMe
+                                    ? OutlinedButton.icon(
+                                        onPressed: onToggleFollow,
+                                        icon: const Icon(Icons.schedule_rounded, size: 18),
+                                        label: Text(t('requestSent')),
+                                      )
+                                    : FilledButton.icon(
+                                        onPressed: onToggleFollow,
+                                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                                        label: Text(t('follow')),
+                                      ),
                           ),
                         ),
                       const SizedBox(height: 6),

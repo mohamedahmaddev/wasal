@@ -976,5 +976,10 @@
     "• صفحة الإشارات، والإشارة بقت نوع إشعار في الجرس.": "• Mentions page, and mentions are their own bell filter.",
     "• تقويم الشهر للمناسبات، وتاب مناسبات في البروفايل.": "• Month calendar for events, and an events tab on profiles.",
     "• أقرب مناسبة جاية بتبان فوق الفيد.": "• The nearest upcoming event shows above the feed.",
-    "الترند دلوقتي": "Trending now"
+    "الترند دلوقتي": "Trending now",
+    "حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.": "Private account: these posts are for the followers they approved.",
+    "البوستات دي للمتابعين اللي وافق عليهم بس.": "These posts are for the followers they approved.",
+    ":name طلب يتابعك 🔒": ":name asked to follow you 🔒",
+    ":name قبل طلب المتابعة بتاعك ✅": ":name accepted your follow request ✅",
+    "حساب خاص: قايمة المتابعين للمتابعين اللي وافق عليهم بس.": "Private account: the followers list is for the followers they approved."
 }

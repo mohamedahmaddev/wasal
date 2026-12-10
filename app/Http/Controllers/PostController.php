@@ -31,6 +31,11 @@ class PostController extends Controller
         MessageRepositoryInterface $messages,
         UserRepositoryInterface $users,
     ): \Illuminate\View\View {
+        // A private account's post is not a public link: a guest or a stranger who
+        // has the URL gets the same answer as the profile page gives them.
+        $post->load('user');
+        abort_unless($post->visibleToViewer(auth()->user()), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+
         // The thread can be read oldest first, newest first, or by how much
         // people reacted; a pinned comment always leads, whatever the sort.
         $sort = (string) request()->query('sort', 'oldest');

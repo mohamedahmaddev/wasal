@@ -11,6 +11,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'blocked_screen.dart';
+import 'close_friends_screen.dart';
 import 'follow_requests_screen.dart';
 import 'muted_words_screen.dart';
 import 'post_archive_screen.dart';
@@ -122,26 +123,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<void> _savePrivacy({String? story, String? message, String? presence}) async {
+  Future<void> _savePrivacy({String? story, String? message, String? presence, bool? isPrivate}) async {
     final state = AppScope.of(context);
     final data = _data;
     if (data == null) return;
 
-    final before = (data.storyPrivacy, data.messagePrivacy, data.presencePrivacy);
+    final before = (data.storyPrivacy, data.messagePrivacy, data.presencePrivacy, data.isPrivate);
     setState(() {
       if (story != null) data.storyPrivacy = story;
       if (message != null) data.messagePrivacy = message;
       if (presence != null) data.presencePrivacy = presence;
+      if (isPrivate != null) data.isPrivate = isPrivate;
       _busy = 'privacy';
     });
 
     try {
-      await state.api.updateSettings(storyPrivacy: story, messagePrivacy: message, presencePrivacy: presence);
+      await state.api.updateSettings(
+        storyPrivacy: story,
+        messagePrivacy: message,
+        presencePrivacy: presence,
+        isPrivate: isPrivate,
+      );
     } catch (e) {
       if (!mounted) return;
       data.storyPrivacy = before.$1;
       data.messagePrivacy = before.$2;
       data.presencePrivacy = before.$3;
+      data.isPrivate = before.$4;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     } finally {
       if (mounted) setState(() => _busy = null);
@@ -451,6 +459,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                 ),
                                 _row(
+                                  icon: Icons.star_rounded,
+                                  title: t('closeFriends'),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const CloseFriendsScreen()),
+                                  ),
+                                ),
+                                _row(
                                   icon: Icons.block_rounded,
                                   title: t('blockedAccounts'),
                                   onTap: () => Navigator.of(context).push(
@@ -568,6 +583,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               t('privacy'),
                               Icons.lock_outline_rounded,
                               [
+                                _switchRow(
+                                  icon: Icons.lock_rounded,
+                                  title: t('privateAccount'),
+                                  subtitle: t('privateAccountHint'),
+                                  value: _data?.isPrivate ?? false,
+                                  onChanged: (v) => _savePrivacy(isPrivate: v),
+                                ),
                                 _choices(
                                   label: t('storyPrivacy'),
                                   icon: Icons.auto_awesome_outlined,

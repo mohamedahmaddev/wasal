@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../api/api_client.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
@@ -31,6 +32,9 @@ class _PostScreenState extends State<PostScreen> {
   bool _commentsLoading = true;
   bool _sending = false;
   String? _error;
+  // The post itself is a private account's: the server answers 403 and the
+  // screen says why instead of showing a network error.
+  bool _locked = false;
   Comment? _replyTo;
 
   bool _started = false;
@@ -66,13 +70,22 @@ class _PostScreenState extends State<PostScreen> {
       _loading = _post == null;
       _commentsLoading = true;
       _error = null;
+      _locked = false;
     });
 
-    final postFuture = _post == null ? api.post(widget.postId) : Future.value(_post!);
-    final commentsFuture = api.comments(widget.postId, sort: _sort);
+    // Both requests go out together. The post keeps its own error, read the
+    // moment the future exists, so a 403 on it does not surface as an unhandled
+    // exception while the comments are still loading.
+    var postLocked = false;
+    final postFuture = (_post == null ? api.post(widget.postId) : Future.value(_post!))
+        .then<Post?>((post) => post)
+        .catchError((Object e) {
+      if (e is ApiException && e.status == 403) postLocked = true;
+      return null;
+    });
 
     try {
-      final comments = await commentsFuture;
+      final comments = await api.comments(widget.postId, sort: _sort);
       if (!mounted) return;
       setState(() {
         _comments = comments;
@@ -83,22 +96,25 @@ class _PostScreenState extends State<PostScreen> {
       setState(() {
         _commentsLoading = false;
         _loading = false;
-        _error = '$e';
+        if (e is ApiException && e.status == 403) {
+          _locked = true;
+        } else {
+          _error = '$e';
+        }
       });
       return;
     }
 
-    try {
-      final post = await postFuture;
-      if (!mounted) return;
-      setState(() {
+    final post = await postFuture;
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (post != null) {
         _post = post;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-    }
+      } else if (postLocked) {
+        _locked = true;
+      }
+    });
   }
 
   Future<void> _like() async {
@@ -375,7 +391,9 @@ class _PostScreenState extends State<PostScreen> {
             Expanded(
               child: (_loading && post == null)
                   ? const Center(child: CircularProgressIndicator())
-                  : _error != null
+                  : _locked
+                      ? EmptyState(icon: Icons.lock_outline_rounded, text: t('postsArePrivate'))
+                      : _error != null
                       ? ErrorState(message: _error!, onRetry: _load)
                       : ListView(
                           padding: const EdgeInsets.only(bottom: 16),

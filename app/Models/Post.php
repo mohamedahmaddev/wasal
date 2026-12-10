@@ -33,6 +33,40 @@ class Post extends Model
     }
 
     /** Archived posts too: for the archive itself, the data copy and deletion. */
+    /**
+     * A private account's posts reach only the people it approved: its
+     * followers, and the author themselves.
+     */
+    public function scopeVisibleTo(Builder $query, ?User $viewer): Builder
+    {
+        $mine = $viewer === null
+            ? []
+            : array_merge($viewer->following()->pluck('users.id')->all(), [$viewer->id]);
+
+        return $query->where(function (Builder $q) use ($mine) {
+            $q->whereHas('user', fn (Builder $u) => $u->where('is_private', false));
+
+            if ($mine !== []) {
+                $q->orWhereIn('user_id', $mine);
+            }
+        });
+    }
+
+    /**
+     * One post, not a query: a private author's post opens for the people they
+     * approved and for them, and for nobody else. A guest counts as nobody.
+     */
+    public function visibleToViewer(?User $viewer): bool
+    {
+        $author = $this->user;
+
+        if ($author === null) {
+            return true;
+        }
+
+        return $viewer === null ? ! $author->is_private : $author->visibleTo($viewer);
+    }
+
     public function scopeWithArchived(Builder $query): Builder
     {
         return $query->withoutGlobalScope('archived');

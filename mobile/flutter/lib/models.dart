@@ -376,6 +376,9 @@ class Profile {
     this.following = 0,
     this.isMe = false,
     this.followedByMe = false,
+    this.requestedByMe = false,
+    this.isPrivate = false,
+    this.canViewPosts = true,
     this.mutual = 0,
   });
 
@@ -385,6 +388,9 @@ class Profile {
   final int following;
   final bool isMe;
   bool followedByMe;
+  bool requestedByMe;
+  final bool isPrivate;
+  final bool canViewPosts;
   final int mutual;
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -395,6 +401,9 @@ class Profile {
     isMe: j['is_me'] == true,
     mutual: (j['mutual'] as num?)?.toInt() ?? 0,
     followedByMe: j['followed_by_me'] == true,
+    requestedByMe: j['requested_by_me'] == true,
+    isPrivate: j['is_private'] == true,
+    canViewPosts: j['can_view_posts'] != false,
   );
 }
 
@@ -699,6 +708,7 @@ class SettingsData {
     this.storyPrivacy = 'everyone',
     this.messagePrivacy = 'everyone',
     this.presencePrivacy = 'everyone',
+    this.isPrivate = false,
     List<Author>? blocked,
     List<FollowerRow>? followers,
   }) : blocked = blocked ?? [],
@@ -707,6 +717,7 @@ class SettingsData {
   String storyPrivacy;
   String messagePrivacy;
   String presencePrivacy;
+  bool isPrivate;
   List<Author> blocked;
   List<FollowerRow> followers;
 
@@ -714,6 +725,7 @@ class SettingsData {
     storyPrivacy: _str(j['story_privacy']) ?? 'everyone',
     messagePrivacy: _str(j['message_privacy']) ?? 'everyone',
     presencePrivacy: _str(j['presence_privacy']) ?? 'everyone',
+    isPrivate: j['is_private'] == true,
     blocked: ((j['blocked'] as List?) ?? const [])
         .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),

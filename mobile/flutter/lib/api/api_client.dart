@@ -858,18 +858,24 @@ class ApiClient {
     await _put('/me/first-steps/hidden', body: {'hidden': hidden});
   }
 
-  Future<bool> follow(String username) async {
+  /// 'following', 'requested' when the account is private and the ask is
+  /// pending, or 'none' when a follow or a pending request was cancelled.
+  Future<String> follow(String username) async {
     final body = Map<String, dynamic>.from(await _post('/users/$username/follow') as Map);
-    return body['following'] == true;
+    return (body['state'] as String?) ?? (body['following'] == true ? 'following' : 'none');
   }
 
-  /// People waiting for me to let them follow a private account.
+  /// The asks waiting on my private account.
   Future<List<Author>> followRequests() async {
     final body = Map<String, dynamic>.from(await _get('/follow-requests') as Map);
     return ((body['users'] as List?) ?? const [])
-        .whereType<Map>()
-        .map((e) => Author.fromJson(Map<String, dynamic>.from(e)))
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
+  }
+
+  /// Answer a request: yes lets them follow, no removes the ask.
+  Future<void> answerFollowRequest(String username, {required bool accept}) async {
+    await _post('/follow-requests/$username/${accept ? 'accept' : 'reject'}');
   }
 
   /// Let them in: they become a follower straight away.
@@ -1249,11 +1255,17 @@ class ApiClient {
   Future<SettingsData> settings() async =>
       SettingsData.fromJson(Map<String, dynamic>.from((await _get('/settings') as Map)['data'] as Map));
 
-  Future<void> updateSettings({String? storyPrivacy, String? messagePrivacy, String? presencePrivacy}) async {
+  Future<void> updateSettings({
+    String? storyPrivacy,
+    String? messagePrivacy,
+    String? presencePrivacy,
+    bool? isPrivate,
+  }) async {
     await _post('/settings', body: {
       if (storyPrivacy != null) 'story_privacy': storyPrivacy,
       if (messagePrivacy != null) 'message_privacy': messagePrivacy,
       if (presencePrivacy != null) 'presence_privacy': presencePrivacy,
+      if (isPrivate != null) 'is_private': isPrivate,
     });
   }
 

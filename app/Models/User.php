@@ -86,6 +86,15 @@ class User extends Authenticatable
         return $this->belongsToMany(User::class, 'follows', 'followed_id', 'follower_id')->withTimestamps();
     }
 
+    /**
+     * A private account shows its posts and its connections only to the people
+     * it approved, and to itself.
+     */
+    public function visibleTo(User $viewer): bool
+    {
+        return $this->id === $viewer->id || ! $this->is_private || $viewer->isFollowing($this);
+    }
+
     public function isFollowing(User $user): bool
     {
         return $this->following()->where('followed_id', $user->id)->exists();
@@ -179,6 +188,12 @@ class User extends Authenticatable
             return false;
         }
 
+        // A private account's story follows the account, not the story's own
+        // audience: the people it approved see it, and nobody else does.
+        if ($author->is_private && ! $author->visibleTo($this)) {
+            return false;
+        }
+
         // The hide-from list wins over every audience level.
         if ($author->storyHidden()->where('hidden_id', $this->id)->exists()) {
             return false;
@@ -202,6 +217,12 @@ class User extends Authenticatable
 
         if ($this->hasBlocked($user) || $user->hasBlocked($this)) {
             return false;
+        }
+
+        // Same rule as one story: a private account's stories are for the
+        // followers it approved.
+        if ($user->is_private) {
+            return $user->visibleTo($this);
         }
 
         if ($user->story_privacy === 'followers') {

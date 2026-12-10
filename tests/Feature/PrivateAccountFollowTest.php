@@ -142,4 +142,18 @@ class PrivateAccountFollowTest extends TestCase
         $this->actingAs($owner)->get('/follow-requests')->assertOk()
             ->assertSee(__('مفيش طلبات متابعة دلوقتي.'));
     }
+
+    public function test_the_owner_hears_about_a_request_and_the_asker_hears_back(): void
+    {
+        $me = User::factory()->create();
+        $owner = User::factory()->create(['is_private' => true]);
+        $interactions = app(InteractionService::class);
+
+        $interactions->toggleFollow($me, $owner);
+        $this->assertSame(1, $owner->fresh()->notifications()->count());
+        $this->assertSame(0, $me->fresh()->notifications()->count());
+
+        $interactions->acceptFollowRequest($owner, $me);
+        $this->assertSame(1, $me->fresh()->notifications()->count());
+    }
 }
