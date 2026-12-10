@@ -6,6 +6,7 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Notifications\SocialActivity;
 use App\Services\MediaService;
+use App\Services\PageFollowService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,24 +86,18 @@ class PageController extends Controller
     }
 
     /** One button, two states: press to follow, press again to stop. */
-    public function follow(Request $request, Page $page): RedirectResponse|JsonResponse
+    public function follow(Request $request, Page $page, PageFollowService $follow): RedirectResponse|JsonResponse
     {
-        $me = $request->user();
+        $result = $follow->toggle($page, $request->user());
 
-        if ($page->isFollowedBy($me)) {
-            $page->followers()->detach($me->id);
-            $following = false;
-            $message = __('لغيت متابعة :name', ['name' => $page->name]);
-        } else {
-            $page->followers()->syncWithoutDetaching([$me->id]);
-            $following = true;
-            $message = __('بقيت متابع :name', ['name' => $page->name]);
-        }
+        $message = $result['following']
+            ? __('بقيت متابع :name', ['name' => $page->name])
+            : __('لغيت متابعة :name', ['name' => $page->name]);
 
         if ($request->wantsJson()) {
             return response()->json([
-                'following' => $following,
-                'count' => $page->followers()->count(),
+                'following' => $result['following'],
+                'count' => $result['count'],
                 'message' => $message,
             ]);
         }

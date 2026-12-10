@@ -19,10 +19,12 @@ class ApiTest extends TestCase
         $this->actingAs($user)
             ->getJson('/api/posts')
             ->assertOk()
-            ->assertJsonStructure(['data' => [['id', 'body', 'author' => ['id', 'username'], 'counts']]]);
+            // The old /api/* names answer with the same payload as /api/v1 now,
+            // so there is one shape to keep and one set of rules behind it.
+            ->assertJsonStructure(['data' => [['id', 'body', 'author' => ['id', 'username'], 'likes', 'comments', 'liked_by_me']]]);
     }
 
-    public function test_a_single_post_exposes_hashtags_and_comments(): void
+    public function test_a_single_post_answers_with_the_same_payload_as_v1(): void
     {
         $user = User::factory()->create();
         $post = Post::create(['user_id' => $user->id, 'body' => 'بوست #وصال']);
@@ -31,7 +33,7 @@ class ApiTest extends TestCase
             ->getJson("/api/posts/{$post->id}")
             ->assertOk()
             ->assertJsonPath('data.body', 'بوست #وصال')
-            ->assertJsonStructure(['data' => ['hashtags', 'comments', 'liked_by_me']]);
+            ->assertJsonStructure(['data' => ['id', 'body', 'author' => ['id', 'username'], 'likes', 'comments', 'liked_by_me']]);
     }
 
     public function test_the_user_endpoint_returns_counts(): void
@@ -43,7 +45,7 @@ class ApiTest extends TestCase
             ->getJson("/api/users/{$user->username}")
             ->assertOk()
             ->assertJsonPath('data.username', $user->username)
-            ->assertJsonStructure(['data' => ['counts' => ['posts', 'followers']]]);
+            ->assertJsonStructure(['data' => ['posts', 'followers', 'following']]);
     }
 
     public function test_guests_cannot_use_the_api(): void

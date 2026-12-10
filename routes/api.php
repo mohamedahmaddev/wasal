@@ -1,7 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\PostController;
-use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CallController;
 use App\Http\Controllers\Api\V1\ContentController;
@@ -20,10 +18,11 @@ use Illuminate\Support\Facades\Route;
  * is only reachable from a signed-in browser session on the same origin.
  */
 Route::middleware(['web', 'auth'])->group(function () {
-    Route::get('posts', [PostController::class, 'index'])->name('api.posts.index');
-    Route::get('posts/{post}', [PostController::class, 'show'])->name('api.posts.show');
-    Route::get('users/{user:username}', [UserController::class, 'show'])->name('api.users.show');
-    Route::get('users/{user:username}/posts', [UserController::class, 'posts'])->name('api.users.posts');
+    // Same action as the /api/v1 twin, so a rule lives in one place only.
+    Route::get('posts', [ContentController::class, 'feed'])->name('api.posts.index');
+    Route::get('posts/{post}', [ContentController::class, 'show'])->whereNumber('post')->name('api.posts.show');
+    Route::get('users/{user:username}', [ContentController::class, 'profile'])->name('api.users.show');
+    Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts'])->name('api.users.posts');
 });
 
 /*

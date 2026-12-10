@@ -164,17 +164,14 @@ class PageController extends Controller
     }
 
     /** Follow and unfollow in one call: the app has a single button. */
-    public function follow(Request $request, string $slug): JsonResponse
+    public function follow(Request $request, string $slug, \App\Services\PageFollowService $follow): JsonResponse
     {
-        $me = $request->user();
         $page = Page::where('slug', $slug)->firstOrFail();
-
-        $on = $page->followers()->whereKey($me->id)->exists();
-        $on ? $page->followers()->detach($me->id) : $page->followers()->attach($me->id);
+        $result = $follow->toggle($page, $request->user());
 
         return response()->json([
-            'following' => ! $on,
-            'followers_count' => $page->followers()->count(),
+            'following' => $result['following'],
+            'followers_count' => $result['count'],
         ]);
     }
 
