@@ -10,6 +10,7 @@ use App\Data\SendMessageData;
 use App\Repositories\Contracts\MessageRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Models\Post;
+use App\Http\Controllers\Concerns\GuardsPostInteraction;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Gate;
 
 class PostController extends Controller
 {
+    use GuardsPostInteraction;
+
     public function store(StorePostRequest $request, PostService $posts): RedirectResponse
     {
         $posts->create($request->user(), CreatePostData::fromRequest($request));
@@ -120,6 +123,8 @@ class PostController extends Controller
 
     public function repost(Request $request, Post $post, PostService $posts): RedirectResponse|JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $validated = $request->validate(['body' => ['nullable', 'string', 'max:500']]);
 
         $result = $posts->toggleRepost($request->user(), $post, $validated['body'] ?? null);
@@ -140,6 +145,8 @@ class PostController extends Controller
     /** Save or unsave a post for the person asking. */
     public function save(Request $request, Post $post): JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $me = $request->user();
         $target = $post->repost_of_id ? $post->repostOf : $post;
 

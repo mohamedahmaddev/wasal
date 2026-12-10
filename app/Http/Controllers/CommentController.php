@@ -7,6 +7,7 @@ use App\Events\CommentPosted;
 use App\Events\PostEngagement;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Http\Controllers\Concerns\GuardsPostInteraction;
 use App\Services\InteractionService;
 use App\Services\MediaService;
 use Illuminate\Http\JsonResponse;
@@ -16,8 +17,12 @@ use Illuminate\Support\Facades\Gate;
 
 class CommentController extends Controller
 {
+    use GuardsPostInteraction;
+
     public function store(StoreCommentRequest $request, Post $post): RedirectResponse|JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $validated = $request->validated();
 
         $audio = $request->file('audio');

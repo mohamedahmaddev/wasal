@@ -7,6 +7,7 @@ use App\Data\UpdateProfileData;
 use App\Events\CommentPosted;
 use App\Events\PostEngagement;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\GuardsPostInteraction;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Support\ArabicSearch;
@@ -26,6 +27,8 @@ use Illuminate\Support\Facades\Gate;
 /** Feed, posts, likes, comments and profiles for the mobile app. The website's own services do the work. */
 class ContentController extends Controller
 {
+    use GuardsPostInteraction;
+
     public function __construct(private PostRepositoryInterface $posts) {}
 
     public static function user(User $u): array
@@ -88,6 +91,8 @@ class ContentController extends Controller
     /** Pick an answer, or move my vote to another one while the poll is open. */
     public function votePoll(Request $request, Post $post): JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $poll = $post->original()->poll()->with('options')->first();
         abort_if($poll === null, 404);
         abort_if($poll->isClosed(), 403, __('الاستطلاع قفل.'));
@@ -207,6 +212,8 @@ class ContentController extends Controller
     /** Repost a post, or take my repost back. A caption turns it into a quote. */
     public function repost(Request $request, Post $post, PostService $posts): JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $data = $request->validate(['body' => ['nullable', 'string', 'max:500']]);
 
         $result = $posts->toggleRepost($request->user(), $post, $data['body'] ?? null);
@@ -279,6 +286,8 @@ class ContentController extends Controller
 
     public function like(Request $request, Post $post, InteractionService $interactions): JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $liked = $interactions->toggleLike($post, $request->user());
 
         return response()->json(['liked' => $liked, 'count' => $post->likes()->count()]);
@@ -314,6 +323,8 @@ class ContentController extends Controller
 
     public function react(Request $request, Post $post, InteractionService $interactions): JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $emoji = (string) $request->validate(['emoji' => ['required', 'string', 'max:8']])['emoji'];
 
         return response()->json($interactions->toggleReaction($post, $request->user(), $emoji));
@@ -535,6 +546,8 @@ class ContentController extends Controller
 
     public function storeComment(Request $request, Post $post): JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $data = $request->validate([
             'body' => ['nullable', 'string', 'max:1000'],
             'parent_id' => ['nullable', 'integer', 'exists:comments,id'],
@@ -928,6 +941,8 @@ class ContentController extends Controller
 
     public function toggleSave(Request $request, Post $post): JsonResponse
     {
+        $this->guardPostInteraction($post, $request->user());
+
         $me = $request->user();
         $on = $me->savedPosts()->where('post_id', $post->id)->exists();
 
