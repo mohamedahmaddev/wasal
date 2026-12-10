@@ -110,8 +110,11 @@ class ChatForwardWebTest extends TestCase
         // The list is fetched while the page is idle, so tapping forward never
         // waits on a request that sits behind the page's own polling.
         // The URL is JSON-escaped in the page, so match the path without slashes.
+        // The address ships in the page's boot data; the wiring that uses it
+        // lives in the chat module the page loads.
+        $js = (string) file_get_contents(public_path('js/chat.js'));
         $this->assertStringContainsString('forward-targets', $html);
-        $this->assertStringContainsString('loadForwardTargets', $html);
-        $this->assertStringContainsString('setTimeout(loadForwardTargets', $html);
+        $this->assertStringContainsString('loadForwardTargets', $js);
+        $this->assertStringContainsString('setTimeout(loadForwardTargets', $js);
     }
 }

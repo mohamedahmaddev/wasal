@@ -155,6 +155,10 @@ class ChatInteractionsTest extends TestCase
     {
         [$me, $you] = $this->pair();
         $html = $this->actingAs($me)->get('/chat/@'.$you->username)->assertOk()->getContent();
-        $this->assertStringContainsString("e.target.closest('.msg-edit')", $html);
+        $js = (string) file_get_contents(public_path('js/chat.js'));
+
+        // The page loads the module, and the module carries the wiring.
+        $this->assertStringContainsString('js/chat.js', $html);
+        $this->assertStringContainsString("e.target.closest('.msg-edit')", $js);
     }
 }
