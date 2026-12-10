@@ -69,4 +69,21 @@ class InviteBlockedTest extends TestCase
         $this->assertSame(['كلام-عادي'], collect($res->json('data'))->pluck('body')->all());
         $this->actingAs($me)->get('/saved')->assertOk()->assertSee('كلام-عادي')->assertDontSee('كلام-محظور')->assertDontSee('كلام-خاص');
     }
+
+    public function test_group_wall_hides_posts_of_blocked_people(): void
+    {
+        $me = User::factory()->create();
+        $pest = User::factory()->create();
+        $group = Group::create(['name' => 'W', 'slug' => 'wall-g', 'privacy' => 'public', 'owner_id' => $me->id]);
+        $group->members()->attach($me->id, ['role' => 'owner']);
+        $group->members()->attach($pest->id, ['role' => 'member']);
+        \App\Models\Post::create(['user_id' => $me->id, 'group_id' => $group->id, 'body' => 'بوست-صاحبي']);
+        \App\Models\Post::create(['user_id' => $pest->id, 'group_id' => $group->id, 'body' => 'بوست-المحظور']);
+        $me->blockedUsers()->attach($pest->id);
+
+        $this->actingAs($me)->get('/groups/wall-g')->assertOk()->assertSee('بوست-صاحبي')->assertDontSee('بوست-المحظور');
+        $res = $this->withHeaders($this->headers($me))->getJson('/api/v1/groups/wall-g')->assertOk();
+        $this->assertStringNotContainsString('بوست-المحظور', $res->getContent());
+        $this->assertStringContainsString('بوست-صاحبي', json_encode($res->json(), JSON_UNESCAPED_UNICODE));
+    }
 }

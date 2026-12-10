@@ -85,6 +85,7 @@ class GroupController extends Controller
             // A private group still shows its name and who runs it, but not the wall.
             'posts' => $canSee
                 ? $group->posts()
+                    ->whereNotIn('posts.user_id', $me->blockedUserIds())
                     ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf'])
                     ->when($q !== '', fn ($query) => $query->whereRaw('lower(body) like ?', ['%'.mb_strtolower($q).'%']))
                     ->paginate(15)

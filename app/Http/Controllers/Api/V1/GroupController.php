@@ -78,6 +78,7 @@ class GroupController extends Controller
 
         $posts = $canSee
             ? $group->posts()
+                ->whereNotIn('posts.user_id', $me->blockedUserIds())
                 ->with('user')
                 ->withCount(['likes', 'comments'])
                 ->when($q !== '', fn ($query) => $query->whereRaw('lower(body) like ?', ['%'.mb_strtolower($q).'%']))
