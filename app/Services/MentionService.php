@@ -60,7 +60,7 @@ class MentionService
                 continue;
             }
 
-            $person->notify(new SocialActivity(message: $message, url: $url));
+            $person->notify(new SocialActivity(message: $message, url: $url, kind: 'mention', actorId: $author->id));
 
             NotificationCreated::dispatch($person->id, $message, $url, $person->unreadNotifications()->count());
         }
