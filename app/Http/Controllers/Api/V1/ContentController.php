@@ -704,22 +704,26 @@ class ContentController extends Controller
     {
         $me = $request->user();
 
+        $visible = fn () => $me->followRequests()->whereNotIn('users.id', $me->blockedUserIds());
+
         return response()->json([
-            'users' => $me->followRequests()->orderByDesc('follow_requests.created_at')->get()
+            'users' => $visible()->orderByDesc('follow_requests.created_at')->get()
                 ->map(fn (User $u) => self::user($u))->values(),
-            'total' => $me->followRequests()->count(),
+            'total' => $visible()->count(),
         ]);
     }
 
     public function acceptFollowRequest(Request $request, User $user, InteractionService $interactions): JsonResponse
     {
         abort_if($request->user()->id === $user->id, 422);
+        abort_if($request->user()->hasBlocked($user) || $user->hasBlocked($request->user()), 404);
 
         $accepted = $interactions->acceptFollowRequest($request->user(), $user);
 
         return response()->json([
             'accepted' => $accepted,
-            'total' => $request->user()->followRequests()->count(),
+            'total' => $request->user()->followRequests()
+                ->whereNotIn('users.id', $request->user()->blockedUserIds())->count(),
         ]);
     }
 

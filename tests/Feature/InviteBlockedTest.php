@@ -197,4 +197,25 @@ class InviteBlockedTest extends TestCase
         $this->actingAs($me)->get('/@card_author')->assertOk()
             ->assertDontSee('تعليق-محظور-في-الكارت');
     }
+    public function test_follow_requests_from_blocked_people_disappear_and_cannot_be_accepted(): void
+    {
+        $owner = User::factory()->create(['is_private' => true]);
+        $asker = User::factory()->create(['username' => 'req_asker']);
+        $friend = User::factory()->create(['username' => 'req_friend']);
+        $owner->followRequests()->attach([$asker->id, $friend->id]);
+        $owner->blockedUsers()->attach($asker->id);
+
+        $this->actingAs($owner)->get('/follow-requests')->assertOk()
+            ->assertSee('req_friend')->assertDontSee('req_asker');
+
+        $res = $this->withHeaders($this->headers($owner))->getJson('/api/v1/follow-requests')->assertOk();
+        $this->assertSame(1, $res->json('total'));
+
+        $this->actingAs($owner)->post('/follow-requests/'.$asker->id.'/accept')->assertStatus(404);
+        $this->withHeaders($this->headers($owner))->postJson('/api/v1/follow-requests/req_asker/accept')->assertStatus(404);
+        $this->assertFalse($asker->isFollowing($owner));
+
+        $this->actingAs($owner)->post('/follow-requests/'.$friend->id.'/accept')->assertRedirect();
+        $this->assertTrue($friend->isFollowing($owner));
+    }
 }

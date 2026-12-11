@@ -84,7 +84,7 @@ class SettingsController extends Controller
         $closeIds = $me->closeFriends()->pluck('users.id')->all();
         $hiddenIds = $me->storyHidden()->pluck('users.id')->all();
         $mutedWords = $me->mutedWords()->orderBy('word')->get();
-        $pendingCount = $me->followRequests()->count();
+        $pendingCount = $me->followRequests()->whereNotIn('users.id', $me->blockedUserIds())->count();
 
         return view('settings.index', compact('blocked', 'mutedPeople', 'followers', 'closeIds', 'hiddenIds', 'mutedWords', 'pendingCount'));
     }
