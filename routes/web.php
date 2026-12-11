@@ -80,6 +80,7 @@ Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show
 // readable for guests; everything that changes something still needs an account.
 Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
 Route::get('posts/{post}/likes', [PostController::class, 'likers'])->name('posts.likes')->whereNumber('post');
+Route::get('posts/{post}/reposts', [PostController::class, 'reposters'])->name('posts.reposts')->whereNumber('post');
 Route::get('events', [EventController::class, 'index'])->name('events.index');
 Route::get('events/calendar', [EventController::class, 'month'])->name('events.month');
 Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');

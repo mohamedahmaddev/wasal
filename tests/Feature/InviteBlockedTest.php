@@ -298,4 +298,26 @@ class InviteBlockedTest extends TestCase
         $author->update(['is_private' => true]);
         $this->actingAs($me)->get('/posts/'.$post->id.'/likes')->assertStatus(403);
     }
+
+    public function test_the_full_reposters_page_follows_the_same_rules(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+        $pest = User::factory()->create(['username' => 'rep_page_pest']);
+        $fan = User::factory()->create(['username' => 'rep_page_fan']);
+        $post = \App\Models\Post::create(['user_id' => $author->id, 'body' => 'بوست-ريبوست-صفحة']);
+        foreach ([$pest, $fan] as $person) {
+            \App\Models\Post::create(['user_id' => $person->id, 'repost_of_id' => $post->id, 'body' => '']);
+        }
+        $me->blockedUsers()->attach($pest->id);
+
+        $this->actingAs($me)->get('/posts/'.$post->id.'/reposts')->assertOk()
+            ->assertSee('rep_page_fan')->assertDontSee('rep_page_pest');
+
+        $this->actingAs($me)->get('/posts/'.$post->id)->assertOk()
+            ->assertSee(route('posts.reposts', $post, false), false);
+
+        $author->update(['is_private' => true]);
+        $this->actingAs($me)->get('/posts/'.$post->id.'/reposts')->assertStatus(403);
+    }
 }

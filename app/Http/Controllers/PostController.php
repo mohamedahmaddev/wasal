@@ -96,6 +96,26 @@ class PostController extends Controller
         ]);
     }
 
+    /** Everyone who passed the post on: the full list behind the row. */
+    public function reposters(Request $request, Post $post): \Illuminate\View\View
+    {
+        $post->load('user');
+        $viewer = $request->user();
+        abort_if($viewer && $post->user && ($viewer->hasBlocked($post->user) || $post->user->hasBlocked($viewer)), 404);
+        abort_unless($post->visibleToViewer($viewer), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+
+        $hidden = $viewer ? $viewer->blockedUserIds() : collect();
+
+        return view('posts.reposts', [
+            'post' => $post,
+            'shares' => $post->original()->reposts()
+                ->whereNotIn('user_id', $hidden)
+                ->with('user')
+                ->latest()
+                ->paginate(40),
+        ]);
+    }
+
     /** Send this post into one of my conversations as a link. */
     public function share(Request $request, Post $post, ChatService $chat): RedirectResponse
     {

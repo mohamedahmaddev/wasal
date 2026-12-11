@@ -74,7 +74,7 @@
             <div class="flex items-center gap-2 mb-3">
                 <x-icon name="repeat" :size="18"/>
                 <span class="font-bold">{{ __('عملوا ريبوست') }}</span>
-                <span class="muted text-sm">{{ $post->original()->reposts->count() }}</span>
+                <a href="{{ route('posts.reposts', $post->original()) }}" class="muted text-sm">{{ $post->original()->reposts->count() }}</a>
             </div>
             <div class="flex flex-wrap gap-2">
                 @foreach($reposters as $share)
@@ -85,6 +85,11 @@
                     </a>
                 @endforeach
             </div>
+            @if($post->original()->reposts->count() > $reposters->count())
+                <a href="{{ route('posts.reposts', $post->original()) }}" class="muted text-xs mt-2 inline-block">
+                    {{ __('و :n كمان', ['n' => $post->original()->reposts->count() - $reposters->count()]) }}
+                </a>
+            @endif
         </div>
     @endif
 </div>
