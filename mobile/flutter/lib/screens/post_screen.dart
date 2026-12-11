@@ -459,6 +459,12 @@ class _PostScreenState extends State<PostScreen> {
                                           Icon(Icons.mode_comment_outlined, size: 18, color: scheme.onSurface),
                                           const SizedBox(width: 6),
                                           Text('${post.comments}'),
+                                          if (post.views > 0) ...[
+                                            const SizedBox(width: 12),
+                                            Icon(Icons.visibility_outlined, size: 18, color: scheme.onSurface),
+                                            const SizedBox(width: 6),
+                                            Text('${post.views}'),
+                                          ],
                                         ],
                                       ),
                                     ],

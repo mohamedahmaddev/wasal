@@ -38,6 +38,7 @@ class PostController extends Controller
         // has the URL gets the same answer as the profile page gives them.
         $post->load('user');
         $viewer = auth()->user();
+        \App\Services\PostViews::record($post, $viewer);
         abort_if($viewer && $post->user && ($viewer->hasBlocked($post->user) || $post->user->hasBlocked($viewer)), 404);
         abort_unless($post->visibleToViewer($viewer), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
         $hidden = $viewer ? $viewer->blockedUserIds() : collect();

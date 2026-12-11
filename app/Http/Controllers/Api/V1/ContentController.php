@@ -58,6 +58,7 @@ class ContentController extends Controller
             'edited' => (bool) $p->edited_at,
             'reactions' => \App\Support\ReactionSummary::for($p, $me),
             'poll' => self::pollFor($p, $me),
+            'views' => (int) ($p->views ?? 0),
             'created_at' => $p->created_at?->toIso8601String(),
         ];
     }
@@ -203,6 +204,7 @@ class ContentController extends Controller
         abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
         $post->load('user');
         abort_unless($post->visibleToViewer($request->user()), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+        \App\Services\PostViews::record($post, $request->user());
         $post->load('repostOf.user')->loadCount(['likes', 'comments', 'reposts']);
         $this->markReposted(collect([$post]), $request->user());
 

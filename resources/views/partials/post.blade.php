@@ -69,6 +69,9 @@
         <a href="{{ route('login') }}" class="ab" title="{{ __('سجّل دخولك عشان تعمل لايك') }}" aria-label="{{ __('إعجاب') }}"><x-icon name="heart" :size="18"/><span class="count">{{ $post->original()->likes->count() }}</span></a>
         @endauth
         <a href="{{ route('posts.show', $post->original()) }}" class="ab" aria-label="{{ __('تعليق') }}"><x-icon name="comment" :size="18"/><span class="ccount">{{ $post->original()->comments->count() }}</span></a>
+        @if(($showAll ?? false) && $post->original()->views > 0)
+            <span class="ab" style="opacity:.7;cursor:default" title="{{ __('مشاهدة') }}" aria-label="{{ __('مشاهدة') }}"><x-icon name="eye" :size="18"/><span class="count">{{ $post->original()->views }}</span></span>
+        @endif
         <button type="button" class="ab" title="{{ __('شارك البوست') }}" aria-label="{{ __('شارك البوست') }}"
                 data-share-url="{{ route('posts.show', $post->original()) }}"
                 data-share-title="{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', strip_tags((string) $post->original()->body)), 80) ?: __('بوست على وصال') }}"

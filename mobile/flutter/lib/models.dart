@@ -270,6 +270,7 @@ class Post {
     this.poll,
     this.reposts = 0,
     this.repostedByMe = false,
+    this.views = 0,
     this.repostOf,
     this.repostOfId,
   });
@@ -291,6 +292,9 @@ class Post {
   /// How many people reposted this post, and whether I am one of them.
   int reposts;
   bool repostedByMe;
+
+  /// How many people opened the post, counted once per person per day.
+  int views;
 
   /// The post this one carries, when this row is a repost.
   Post? repostOf;
@@ -317,6 +321,7 @@ class Post {
     reposts: _int(j['reposts']) ?? 0,
     repostedByMe: j['reposted_by_me'] == true,
     repostOfId: _int(j['repost_of_id']),
+    views: _int(j['views']) ?? 0,
     repostOf: j['repost_of'] is Map
         ? Post.fromJson(Map<String, dynamic>.from(j['repost_of'] as Map))
         : null,
