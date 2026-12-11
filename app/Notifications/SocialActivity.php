@@ -107,15 +107,41 @@ class SocialActivity extends Notification
      * bell. The check lives here so every notification path is covered, not
      * only the ones that go through the listener.
      */
+    /**
+     * One place decides whether a bell entry is written at all, so a path that
+     * builds the notification by hand cannot skip the reader's settings: the
+     * kind they turned off, a person they muted, and a block either way.
+     */
     public function shouldSend(object $notifiable, string $channel): bool
     {
+        if (! $notifiable instanceof \App\Models\User) {
+            return true;
+        }
+
+        if ($this->kind !== null && \App\Services\NotificationPrefs::isMuted($notifiable, $this->kind)) {
+            return false;
+        }
+
         if ($this->actorId === null) {
             return true;
         }
 
         $actor = \App\Models\User::find($this->actorId);
 
-        return $actor === null || ! $actor->isTestAccount();
+        if ($actor === null) {
+            return true;
+        }
+
+        if ($actor->isTestAccount()) {
+            return false;
+        }
+
+        if ($actor->id !== $notifiable->id
+            && ($notifiable->hasMuted($actor) || $notifiable->hasBlocked($actor) || $actor->hasBlocked($notifiable))) {
+            return false;
+        }
+
+        return true;
     }
 
     public function via(object $notifiable): array
