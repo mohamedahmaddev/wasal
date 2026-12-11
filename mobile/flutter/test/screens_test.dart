@@ -59,6 +59,10 @@ final _sara = const Author(id: 2, name: 'سارة أحمد', username: 'sara_ahm
 final _ali = const Author(id: 3, name: 'أحمد علي', username: 'ahmed_ali');
 
 class _DemoApi extends ApiClient {
+  /// Goldens that include the feed hide the next-event card: its
+  /// countdown is relative to today, so it would go stale overnight.
+  bool hideEvents = false;
+
   _DemoApi() : super(baseUrl: 'http://localhost/api/v1') {
     token = 'demo-token';
   }
@@ -408,6 +412,7 @@ class _DemoApi extends ApiClient {
   /// Two events in this month, for the events screen and its month grid.
   @override
   Future<List<EventItem>> events({bool past = false}) async {
+    if (hideEvents) return const [];
     final now = DateTime.now();
     return [
       EventItem(
@@ -723,7 +728,7 @@ void main() {
   });
 
   testWidgets('feed snapshot', (tester) async {
-    final state = AppState(api: _DemoApi());
+    final state = AppState(api: _DemoApi()..hideEvents = true);
     await state.load();
     state.me = _me;
     await _pumpApp(tester, state);
@@ -1168,7 +1173,7 @@ void main() {
   });
 
   testWidgets('story rings snapshot', (tester) async {
-    final state = AppState(api: _DemoApi());
+    final state = AppState(api: _DemoApi()..hideEvents = true);
     await state.load();
     state.me = _me;
     await _pumpApp(tester, state);
@@ -1206,7 +1211,7 @@ void main() {
   });
 
   testWidgets('light theme feed snapshot', (tester) async {
-    final state = AppState(api: _DemoApi());
+    final state = AppState(api: _DemoApi()..hideEvents = true);
     await state.load();
     state.me = _me;
     await state.setThemeMode('light');
@@ -1264,7 +1269,7 @@ void main() {
   });
 
   testWidgets('share sheet snapshot', (tester) async {
-    final state = AppState(api: _DemoApi());
+    final state = AppState(api: _DemoApi()..hideEvents = true);
     await state.load();
     state.me = _me;
     await _pumpApp(tester, state);

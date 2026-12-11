@@ -843,6 +843,15 @@ class ApiClient {
         .toList();
   }
 
+  /// The older versions of a post the author edited, newest first.
+  Future<List<PostRevision>> revisions(int postId) async {
+    final body = Map<String, dynamic>.from(await _get('/posts/$postId/revisions') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .where((e) => e is Map)
+        .map((e) => PostRevision.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   Future<List<Author>> suggestedUsers() async {
     final body = Map<String, dynamic>.from(await _get('/users/suggested') as Map);
     return ((body['data'] as List?) ?? const [])
