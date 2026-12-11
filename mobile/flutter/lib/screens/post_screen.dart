@@ -9,7 +9,6 @@ import '../widgets/common.dart';
 import '../widgets/mentions.dart';
 import '../widgets/post_menu.dart';
 import '../widgets/reactions.dart';
-import '../widgets/revisions_sheet.dart';
 import 'image_viewer_screen.dart';
 import 'profile_screen.dart';
 
@@ -460,14 +459,6 @@ class _PostScreenState extends State<PostScreen> {
                                           Icon(Icons.mode_comment_outlined, size: 18, color: scheme.onSurface),
                                           const SizedBox(width: 6),
                                           Text('${post.comments}'),
-                                          const Spacer(),
-                                          // An edited post keeps its earlier wordings,
-                                          // the same list the website shows under it.
-                                          if (post.edited)
-                                            TextButton(
-                                              onPressed: () => showRevisionsSheet(context, postId: post.id),
-                                              child: Text(t('oldVersions')),
-                                            ),
                                         ],
                                       ),
                                     ],
