@@ -15,7 +15,7 @@ class NotificationController extends Controller
         $kind = is_string($kind) && in_array($kind, SocialActivity::KINDS, true) ? $kind : null;
         $unread = $request->boolean('unread');
 
-        $query = $request->user()->notifications();
+        $query = SocialActivity::exceptActors($request->user()->notifications(), $request->user()->blockedUserIds());
 
         if ($kind !== null) {
             SocialActivity::whereKind($query, $kind);

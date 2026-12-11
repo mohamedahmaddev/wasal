@@ -151,4 +151,31 @@ class InviteBlockedTest extends TestCase
         $me->blockedUsers()->attach($author->id);
         $this->actingAs($me)->get('/posts/'.$post->id)->assertStatus(404);
     }
+
+    public function test_bell_hides_notices_from_people_blocked_later_and_pages_hide_their_posts(): void
+    {
+        $me = User::factory()->create();
+        $pest = User::factory()->create();
+        $friend = User::factory()->create();
+        $me->notify(new \App\Notifications\SocialActivity(message: 'اشعار-المحظور', url: '/a', kind: 'follow', actorId: $pest->id));
+        $me->notify(new \App\Notifications\SocialActivity(message: 'اشعار-الصاحب', url: '/b', kind: 'follow', actorId: $friend->id));
+        $me->notify(new \App\Notifications\SocialActivity(message: 'اشعار-النظام', url: '/c'));
+        $me->blockedUsers()->attach($pest->id);
+
+        $res = $this->withHeaders($this->headers($me))->getJson('/api/v1/notifications')->assertOk();
+        $json = json_encode($res->json(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('اشعار-المحظور', $json);
+        $this->assertStringContainsString('اشعار-الصاحب', $json);
+        $this->assertStringContainsString('اشعار-النظام', $json);
+        $this->actingAs($me)->get('/notifications')->assertOk()->assertDontSee('اشعار-المحظور')->assertSee('اشعار-الصاحب');
+
+        $page = \App\Models\Page::create(['name' => 'ص', 'slug' => 'pg-blk', 'category' => 'general', 'owner_id' => $pest->id]);
+        \App\Models\Post::create(['user_id' => $pest->id, 'page_id' => $page->id, 'body' => 'بوست-صفحة-محظور']);
+        \App\Models\Post::create(['user_id' => $friend->id, 'page_id' => $page->id, 'body' => 'بوست-صفحة-عادي']);
+        $res = $this->withHeaders($this->headers($me))->getJson('/api/v1/pages/pg-blk')->assertOk();
+        $json = json_encode($res->json(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('بوست-صفحة-محظور', $json);
+        $this->assertStringContainsString('بوست-صفحة-عادي', $json);
+        $this->actingAs($me)->get('/pages/pg-blk')->assertOk()->assertDontSee('بوست-صفحة-محظور');
+    }
 }

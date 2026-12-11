@@ -34,7 +34,7 @@ class LayoutComposer
 
         $cur = request()->route()?->getName() ?? '';
         $unreadMessages = $this->messages->unreadCountFor($user);
-        $unreadNotes = $user->unreadNotifications()->count();
+        $unreadNotes = \App\Notifications\SocialActivity::exceptActors($user->unreadNotifications(), $user->blockedUserIds())->count();
         $missedCalls = $this->calls->unseenMissedFor($user);
 
         $view->with([

@@ -61,7 +61,7 @@ class InboxController extends Controller
 
         return response()->json([
             'messages' => $this->messages->unreadCountFor($me),
-            'notifications' => $me->unreadNotifications()->count(),
+            'notifications' => \App\Notifications\SocialActivity::exceptActors($me->unreadNotifications(), $me->blockedUserIds())->count(),
             'missed_calls' => $this->calls->unseenMissedFor($me),
         ]);
     }
@@ -71,7 +71,7 @@ class InboxController extends Controller
         $kind = $request->query('type');
         $kind = is_string($kind) && in_array($kind, \App\Notifications\SocialActivity::KINDS, true) ? $kind : null;
 
-        $query = $request->user()->notifications();
+        $query = \App\Notifications\SocialActivity::exceptActors($request->user()->notifications(), $request->user()->blockedUserIds());
 
         if ($kind !== null) {
             \App\Notifications\SocialActivity::whereKind($query, $kind);

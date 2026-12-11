@@ -207,7 +207,7 @@ Route::middleware('auth')->group(function () {
     Route::post('groups/{group:slug}/posts', [GroupController::class, 'post'])->middleware('throttle:20,1')->name('groups.posts.store');
 
     Route::get('chat', [ChatController::class, 'index'])->name('chat.index');
-    Route::get('chat/unread', fn (\Illuminate\Http\Request $r) => response()->json(['count' => app(\App\Repositories\Contracts\MessageRepositoryInterface::class)->unreadCountFor($r->user()), 'notifications' => $r->user()->unreadNotifications()->count()]))->name('chat.unread')->middleware(['throttle:60,1', 'json.poll']);
+    Route::get('chat/unread', fn (\Illuminate\Http\Request $r) => response()->json(['count' => app(\App\Repositories\Contracts\MessageRepositoryInterface::class)->unreadCountFor($r->user()), 'notifications' => \App\Notifications\SocialActivity::exceptActors($r->user()->unreadNotifications(), $r->user()->blockedUserIds())->count()]))->name('chat.unread')->middleware(['throttle:60,1', 'json.poll']);
     Route::get('chat/@{user:username}', [ChatController::class, 'show'])->name('chat.show');
     Route::put('chat/@{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'mute'])->name('chat.mute');
     Route::delete('chat/@{user:username}/mute', [\App\Http\Controllers\ChatMuteController::class, 'unmute'])->name('chat.unmute');

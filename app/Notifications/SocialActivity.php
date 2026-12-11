@@ -74,6 +74,21 @@ class SocialActivity extends Notification
         return $query->whereRaw(static::jsonPath('actor_id', $query).' = ?', [$actorId]);
     }
 
+    /** Leave out what people on the list did; notices with no actor stay. */
+    public static function exceptActors($query, $ids)
+    {
+        $ids = collect($ids)->map(fn ($i) => (int) $i)->values()->all();
+
+        if ($ids === []) {
+            return $query;
+        }
+
+        $path = static::jsonPath('actor_id', $query);
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+
+        return $query->whereRaw("($path IS NULL OR $path NOT IN ($marks))", $ids);
+    }
+
     private static function jsonPath(string $key, $query): string
     {
         return match ($query->getConnection()->getDriverName()) {

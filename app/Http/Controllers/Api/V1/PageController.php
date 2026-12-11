@@ -43,7 +43,7 @@ class PageController extends Controller
     public function show(Request $request, string $slug): JsonResponse
     {
         $page = Page::where('slug', $slug)->with('owner')->withCount('followers')->firstOrFail();
-        $posts = $page->posts()->with('user')->withCount(['likes', 'comments'])->paginate(12);
+        $posts = $page->posts()->whereNotIn('posts.user_id', $request->user()->blockedUserIds())->with('user')->withCount(['likes', 'comments'])->paginate(12);
 
         return response()->json([
             'page' => self::page($page, $request->user()),
