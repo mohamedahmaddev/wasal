@@ -218,4 +218,22 @@ class InviteBlockedTest extends TestCase
         $this->actingAs($owner)->post('/follow-requests/'.$friend->id.'/accept')->assertRedirect();
         $this->assertTrue($friend->isFollowing($owner));
     }
+    public function test_a_private_posts_old_versions_stay_private(): void
+    {
+        $author = User::factory()->create(['is_private' => true]);
+        $stranger = User::factory()->create();
+        $fan = User::factory()->create();
+        $post = \App\Models\Post::create(['user_id' => $author->id, 'body' => 'الجديد']);
+        $post->revisions()->create(['body' => 'الكلام-القديم-الخاص']);
+        $fan->following()->attach($author->id);
+
+        $this->withHeaders($this->headers($stranger))
+            ->getJson('/api/v1/posts/'.$post->id.'/revisions')
+            ->assertStatus(403);
+
+        $res = $this->withHeaders($this->headers($fan))
+            ->getJson('/api/v1/posts/'.$post->id.'/revisions')
+            ->assertOk();
+        $this->assertSame('الكلام-القديم-الخاص', $res->json('data.0.body'));
+    }
 }

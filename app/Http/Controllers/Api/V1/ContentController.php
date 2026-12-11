@@ -391,6 +391,8 @@ class ContentController extends Controller
     public function revisions(Request $request, Post $post): JsonResponse
     {
         abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
+        $post->load('user');
+        abort_unless($post->visibleToViewer($request->user()), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
 
         return response()->json([
             'data' => $post->revisions()->limit(20)->get()->map(fn (\App\Models\PostRevision $r) => [
