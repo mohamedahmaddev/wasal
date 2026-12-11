@@ -83,7 +83,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // A handle that no longer exists is a missing person, not a broken app.
       final t = T(AppScope.of(context).lang);
       final gone = e is ApiException && e.status == 404;
-      setState(() => _error = gone ? t('accountGoneHint') : '$e');
+      setState(() => _error = gone ? t('accountGoneHint') : errorText(e));
     }
   }
 
@@ -101,7 +101,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -149,7 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('reportSent'))));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 

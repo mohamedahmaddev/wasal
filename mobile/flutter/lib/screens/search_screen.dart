@@ -14,6 +14,7 @@ import 'hashtag_screen.dart';
 import 'page_screen.dart';
 import '../widgets/post_card.dart';
 import 'profile_screen.dart';
+import '../api/api_client.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -152,7 +153,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = '$e';
+        _error = errorText(e);
       });
     }
   }

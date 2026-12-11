@@ -6,6 +6,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'story_viewer_screen.dart';
+import '../api/api_client.dart';
 
 /// The row of pins on a profile. Each one opens its stories; the owner also
 /// gets a "new" button that goes to the archive to build another.
@@ -114,7 +115,7 @@ Future<void> _ownerMenu(BuildContext context, Highlight highlight, VoidCallback?
     onChanged?.call();
     messenger.showSnackBar(SnackBar(content: Text(t('highlightDeleted'))));
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('$e')));
+    messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
   }
 }
 
@@ -127,7 +128,7 @@ Future<void> _pickCover(BuildContext context, Highlight highlight) async {
   try {
     group = await app.api.highlight(highlight.id);
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('$e')));
+    messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     return;
   }
   if (!context.mounted) return;
@@ -176,7 +177,7 @@ Future<void> _pickCover(BuildContext context, Highlight highlight) async {
     await app.api.setHighlightCover(highlight.id, picked);
     messenger.showSnackBar(SnackBar(content: Text(t('coverChanged'))));
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('$e')));
+    messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
   }
 }
 
@@ -255,7 +256,7 @@ class _HighlightViewerScreenState extends State<HighlightViewerScreen> {
       setState(() => _group = group);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -314,7 +315,7 @@ class _HighlightsArchiveScreenState extends State<HighlightsArchiveScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -333,7 +334,7 @@ class _HighlightsArchiveScreenState extends State<HighlightsArchiveScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 

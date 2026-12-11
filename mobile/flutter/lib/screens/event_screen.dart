@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import 'create_event_screen.dart';
 import 'events_screen.dart';
 import 'profile_screen.dart';
+import '../api/api_client.dart';
 
 /// One event: when, where, and the two answers I can give.
 class EventScreen extends StatefulWidget {
@@ -158,7 +159,7 @@ class _EventScreenState extends State<EventScreen> {
       messenger.showSnackBar(SnackBar(content: Text(t('eventDeleted'))));
       navigator.pop(true);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -173,7 +174,7 @@ class _EventScreenState extends State<EventScreen> {
       if (updated != null) setState(() => _event = updated);
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -190,7 +191,7 @@ class _EventScreenState extends State<EventScreen> {
       if (updated != null) setState(() => _event = updated);
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -208,7 +209,7 @@ class _EventScreenState extends State<EventScreen> {
     try {
       friends = await state.api.connections(username, 'followers');
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
       return;
     }
     if (!mounted) return;
@@ -258,7 +259,7 @@ class _EventScreenState extends State<EventScreen> {
                               );
                             } catch (e) {
                               messenger.showSnackBar(
-                                SnackBar(content: Text('$e')),
+                                SnackBar(content: Text(errorText(e))),
                               );
                             }
                           },

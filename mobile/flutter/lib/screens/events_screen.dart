@@ -7,6 +7,7 @@ import '../widgets/common.dart';
 import '../widgets/month_grid.dart';
 import 'create_event_screen.dart';
 import 'event_screen.dart';
+import '../api/api_client.dart';
 
 String _two(int value) => value.toString().padLeft(2, '0');
 
@@ -65,7 +66,7 @@ class _EventsScreenState extends State<EventsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 

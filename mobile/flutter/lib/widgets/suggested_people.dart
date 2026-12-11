@@ -5,6 +5,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import 'common.dart';
+import '../api/api_client.dart';
 
 /// People to follow, offered under an empty feed so a new account has somewhere
 /// to go instead of a dead end.
@@ -52,7 +53,7 @@ class _SuggestedPeopleState extends State<SuggestedPeople> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _followed.remove(person.id));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 

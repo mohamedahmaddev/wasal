@@ -5,6 +5,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import 'profile_screen.dart';
+import '../api/api_client.dart';
 
 /// The people behind the follower and following counts. On the web those two
 /// numbers have always opened a list; in the app they were dead text.
@@ -44,7 +45,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -57,7 +58,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       setState(() => _followedBack.add(u.username));
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 

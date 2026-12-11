@@ -24,6 +24,21 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// The line shown when a failure is technical (a socket error, a bad payload)
+/// rather than something the server explained. The app sets it in the reader's
+/// language, so an English screen never answers in Arabic.
+String _plainError = 'حصلت مشكلة، جرّب تاني.';
+
+void setPlainError(String text) {
+  if (text.trim().isNotEmpty) _plainError = text;
+}
+
+/// What to show a person when something fails: the server's own words when it
+/// answered with a message, and one plain line when the failure is technical,
+/// never a Dart exception printed at them.
+String errorText(Object e, {String? fallback}) =>
+    e is ApiException ? e.message : (fallback ?? _plainError);
+
 /// Thin client for the wasal mobile API (`/api/v1`).
 class ApiClient {
   ApiClient({String? baseUrl, this.token}) : baseUrl = baseUrl ?? defaultBaseUrl;

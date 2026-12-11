@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
+import '../api/api_client.dart';
 
 /// Who sees a story I send to «المقربين». The website keeps the same list,
 /// so a star tapped here shows up there too, and the other way round.
@@ -45,7 +46,7 @@ class _CloseFriendsScreenState extends State<CloseFriendsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 

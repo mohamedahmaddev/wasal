@@ -8,6 +8,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
+import '../api/api_client.dart';
 
 /// Search every conversation at once. The chats list only knows the last line
 /// of each conversation, so the words are looked for on the server, which
@@ -68,7 +69,7 @@ class _ChatSearchAllScreenState extends State<ChatSearchAllScreen> {
       if (!mounted || mine != _seq) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = errorText(e);
       });
     }
   }

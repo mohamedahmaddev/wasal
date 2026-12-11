@@ -151,7 +151,7 @@ Future<void> showPostMenu(
         toast(pinned ? t('postPinned') : t('postUnpinned'));
         onChanged?.call();
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
       }
       break;
 
@@ -161,7 +161,7 @@ Future<void> showPostMenu(
         toast(t('savePost'));
         onChanged?.call();
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
       }
       break;
 
@@ -171,7 +171,7 @@ Future<void> showPostMenu(
         toast(t('postHidden'));
         onDeleted?.call();
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
       }
       break;
 
@@ -181,7 +181,7 @@ Future<void> showPostMenu(
       try {
         rows = await api.postRevisions(post.id);
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
         return;
       }
       if (!context.mounted) return;
@@ -232,7 +232,7 @@ Future<void> showPostMenu(
       try {
         chats = await api.conversations();
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
         return;
       }
       if (!context.mounted) return;
@@ -285,7 +285,7 @@ Future<void> showPostMenu(
         await api.send(picked.username, link, clientId: 'share-${post.id}-${DateTime.now().microsecondsSinceEpoch}');
         toast(t('postShared'));
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
       }
       break;
 
@@ -327,7 +327,7 @@ Future<void> showPostMenu(
         await state.api.reportPost(post.id, category: category);
         toast(t('reportSent'));
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
       }
       break;
 
@@ -351,7 +351,7 @@ Future<void> showPostMenu(
         toast(t('saved'));
         onChanged?.call();
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
       }
       break;
 
@@ -417,7 +417,7 @@ Future<void> showPostMenu(
         onDeleted?.call();
         toast(t('deleted'));
       } catch (e) {
-        toast('$e');
+        toast(errorText(e));
       }
       break;
   }

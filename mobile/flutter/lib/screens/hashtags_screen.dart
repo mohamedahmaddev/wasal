@@ -7,6 +7,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'hashtag_screen.dart';
+import '../api/api_client.dart';
 
 /// Every tag anyone has posted with, busiest first, with the topics I follow
 /// on top. The strip on the explore feed only had room for a handful, so a tag
@@ -52,7 +53,7 @@ class _HashtagsScreenState extends State<HashtagsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
       return;
     }
 

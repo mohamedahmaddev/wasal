@@ -5,6 +5,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import 'profile_screen.dart';
+import '../api/api_client.dart';
 
 /// Who opened my profile, newest visit first. Only I can open this.
 class VisitorsScreen extends StatefulWidget {
@@ -37,7 +38,7 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 

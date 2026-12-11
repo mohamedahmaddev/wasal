@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
+import '../api/api_client.dart';
 
 /// People asking to follow a private account. The website has had this page
 /// since privacy was added; without it the app could only show the request and
@@ -39,7 +40,7 @@ class _FollowRequestsScreenState extends State<FollowRequestsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 

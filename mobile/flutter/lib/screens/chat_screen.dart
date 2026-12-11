@@ -21,6 +21,7 @@ import 'image_viewer_screen.dart';
 import '../widgets/common.dart';
 import '../widgets/mentions.dart';
 import '../widgets/upload_banner.dart';
+import '../api/api_client.dart';
 
 const _reactionEmojis = ['❤️', '👍', '😂', '😮', '😢'];
 
@@ -112,7 +113,7 @@ class _ChatScreenState extends State<ChatScreen> {
       messenger.showSnackBar(SnackBar(content: Text(next ? t('chatPinned') : t('chatUnpinned'))));
     } catch (e) {
       if (mounted) setState(() => _pinned = !next);
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -126,7 +127,7 @@ class _ChatScreenState extends State<ChatScreen> {
       messenger.showSnackBar(SnackBar(content: Text(t('chatArchived'))));
       nav.pop(true);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -141,7 +142,7 @@ class _ChatScreenState extends State<ChatScreen> {
       messenger.showSnackBar(SnackBar(content: Text(next ? t('chatMuted') : t('chatUnmuted'))));
     } catch (e) {
       if (mounted) setState(() => _muted = !next);
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -217,7 +218,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = '$e';
+        _error = errorText(e);
       });
     }
   }
@@ -330,7 +331,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _sending = false;
         _input.text = body;
       });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -345,7 +346,7 @@ class _ChatScreenState extends State<ChatScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -447,7 +448,7 @@ class _ChatScreenState extends State<ChatScreen> {
       await recorder.start(_recConfig, path: '${dir.path}/note.m4a');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       return;
     }
     _recTimer?.cancel();
@@ -614,7 +615,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _playingUrl = null;
         _audioLoading = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -768,7 +769,7 @@ class _ChatScreenState extends State<ChatScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 

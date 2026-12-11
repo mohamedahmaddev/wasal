@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import 'feed_screen.dart';
+import '../api/api_client.dart';
 
 /// One page: its cover, who runs it, a follow button, and its posts.
 class PageScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _PageScreenState extends State<PageScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -69,7 +70,7 @@ class _PageScreenState extends State<PageScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النشر ✅')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _posting = false);
     }
@@ -113,7 +114,7 @@ class _PageScreenState extends State<PageScreen> {
                         } catch (e) {
                           if (!ctx.mounted) return;
                           setSheet(() => busy = false);
-                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(errorText(e))));
                         }
                       },
                 child: Container(
@@ -173,7 +174,7 @@ class _PageScreenState extends State<PageScreen> {
                           } catch (e) {
                             if (!ctx.mounted) return;
                             setSheet(() => busy = false);
-                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(errorText(e))));
                           }
                         },
                   child: Text(t('save')),
@@ -208,7 +209,7 @@ class _PageScreenState extends State<PageScreen> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -227,7 +228,7 @@ class _PageScreenState extends State<PageScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

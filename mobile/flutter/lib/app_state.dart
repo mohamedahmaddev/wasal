@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api/api_client.dart';
 import 'push/push_service.dart';
 import 'models.dart';
+import 'strings.dart';
 
 /// Holds the session, the language and the unread badges for the whole app.
 class AppState extends ChangeNotifier {
@@ -37,6 +38,7 @@ class AppState extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     lang = _prefs?.getString(_kLang) ?? 'ar';
     ApiClient.lang = lang;
+    setPlainError(T(lang)('actionFailed'));
     themeMode = _prefs?.getString(_kTheme) ?? ((_prefs?.getBool(_kDark) ?? true) ? 'dark' : 'light');
     soundOn = _prefs?.getBool(_kSound) ?? true;
     final saved = _prefs?.getString(_kToken);
@@ -59,6 +61,7 @@ class AppState extends ChangeNotifier {
   Future<void> setLang(String code) async {
     lang = code;
     ApiClient.lang = code;
+    setPlainError(T(code)('actionFailed'));
     await _prefs?.setString(_kLang, code);
     notifyListeners();
   }

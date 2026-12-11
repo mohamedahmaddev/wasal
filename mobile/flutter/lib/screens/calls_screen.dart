@@ -5,6 +5,7 @@ import '../calls/call_manager.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../api/api_client.dart';
 
 /// Call history on the phone: the same list the website shows, with a redial
 /// button on every row. A tap on the phone or camera icon rings that person
@@ -47,7 +48,7 @@ class _CallsScreenState extends State<CallsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 

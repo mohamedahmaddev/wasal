@@ -6,6 +6,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'story_viewer_screen.dart';
+import '../api/api_client.dart';
 
 /// The stories I posted, after they left the ring at the top of the feed.
 /// They are still mine: I can watch one again, see how many people saw it,
@@ -40,7 +41,7 @@ class _StoryArchiveScreenState extends State<StoryArchiveScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 

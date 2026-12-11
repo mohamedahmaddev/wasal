@@ -45,7 +45,7 @@ class _MutedWordsScreenState extends State<MutedWordsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 

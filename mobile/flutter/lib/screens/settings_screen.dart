@@ -18,6 +18,7 @@ import 'post_archive_screen.dart';
 import 'story_archive_screen.dart';
 import 'edit_profile_screen.dart';
 import 'saved_screen.dart';
+import '../api/api_client.dart';
 
 /// The website's settings page, plus the phone-only preferences (theme, sounds,
 /// permissions) that a browser keeps in localStorage.
@@ -74,7 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = '$e';
+        _error = errorText(e);
       });
     }
   }
@@ -89,7 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(T(state.lang)('firstStepsRestored'))));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -108,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _mutedNotifs = before);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -150,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       data.messagePrivacy = before.$2;
       data.presencePrivacy = before.$3;
       data.isPrivate = before.$4;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -165,7 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => row.close = on);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -192,7 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       messenger.showSnackBar(SnackBar(content: Text(t(on ? 'mutedDone' : 'unmutedDone'))));
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -207,7 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => row.hidden = on);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -224,7 +225,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -272,7 +273,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await AppScope.of(context).api.changePassword(current: current.text, next: next.text);
       messenger.showSnackBar(SnackBar(content: Text(t('passwordChanged'))));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -315,7 +316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         text: t('myData'),
       ));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -369,7 +370,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Navigator.of(context).popUntil((route) => route.isFirst);
       messenger.showSnackBar(SnackBar(content: Text(t('accountDeleted'))));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 

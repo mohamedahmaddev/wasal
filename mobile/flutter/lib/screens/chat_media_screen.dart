@@ -7,6 +7,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'image_viewer_screen.dart';
+import '../api/api_client.dart';
 
 /// Every photo and video one conversation carries, newest first. A picture
 /// someone sent weeks ago should not have to be found by scrolling the thread.
@@ -67,7 +68,7 @@ class _ChatMediaScreenState extends State<ChatMediaScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = errorText(e);
         _loading = false;
       });
     }

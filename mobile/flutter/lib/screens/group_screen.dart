@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'group_members_screen.dart';
 import '../widgets/post_card.dart';
+import '../api/api_client.dart';
 
 /// One group: who runs it, who is in it, and its wall. A public group's wall
 /// is open; a private one shows nothing until you are a member.
@@ -64,7 +65,7 @@ class _GroupScreenState extends State<GroupScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -106,7 +107,7 @@ class _GroupScreenState extends State<GroupScreen> {
                         } catch (e) {
                           if (!ctx.mounted) return;
                           setSheet(() => busy = false);
-                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(errorText(e))));
                         }
                       },
                 child: Container(
@@ -168,7 +169,7 @@ class _GroupScreenState extends State<GroupScreen> {
                           } catch (e) {
                             if (!ctx.mounted) return;
                             setSheet(() => busy = false);
-                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(errorText(e))));
                           }
                         },
                   child: Text(t('save')),
@@ -203,7 +204,7 @@ class _GroupScreenState extends State<GroupScreen> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -220,7 +221,7 @@ class _GroupScreenState extends State<GroupScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -240,7 +241,7 @@ class _GroupScreenState extends State<GroupScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -258,7 +259,7 @@ class _GroupScreenState extends State<GroupScreen> {
       setState(() => _posts = [post, ..._posts]);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

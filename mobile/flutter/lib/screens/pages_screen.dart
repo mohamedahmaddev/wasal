@@ -5,6 +5,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'page_screen.dart';
+import '../api/api_client.dart';
 
 /// The website's pages tab, on the phone: the pages you follow and own, then
 /// every page to discover, with a search box and a sheet to start one.
@@ -56,7 +57,7 @@ class _PagesScreenState extends State<PagesScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -125,7 +126,7 @@ class _PagesScreenState extends State<PagesScreen> {
                           } catch (e) {
                             if (!ctx.mounted) return;
                             setSheet(() => busy = false);
-                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(errorText(e))));
                           }
                         },
                   child: Text(t('create')),

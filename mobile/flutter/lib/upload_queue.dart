@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'api/api_client.dart';
 
 enum UploadState { pending, sending, sent, failed }
 
@@ -84,7 +85,7 @@ class UploadQueue extends ChangeNotifier {
           next.state = UploadState.sent;
         } catch (e) {
           next.state = UploadState.failed;
-          next.error = '$e';
+          next.error = errorText(e);
         }
         notifyListeners();
         // Finished rows are dropped shortly after, so the banner clears itself.

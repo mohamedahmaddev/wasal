@@ -6,6 +6,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import '../widgets/story_bar.dart';
+import '../api/api_client.dart';
 
 /// Full-screen story player: tap right to move on, left to go back, swipe the
 /// whole page for the next person. Photos hold for five seconds, videos play
@@ -224,7 +225,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
     } catch (e) {
       if (!mounted) return;
       setState(() => _sendingReply = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -343,7 +344,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
     } catch (e) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 

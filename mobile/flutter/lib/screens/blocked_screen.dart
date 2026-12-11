@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
+import '../api/api_client.dart';
 
 /// The people I blocked, each with a way back.
 class BlockedScreen extends StatefulWidget {
@@ -36,7 +37,7 @@ class _BlockedScreenState extends State<BlockedScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 

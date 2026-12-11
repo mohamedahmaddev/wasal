@@ -5,6 +5,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'group_screen.dart';
+import '../api/api_client.dart';
 
 /// The groups tab of the website, on the phone: the groups you are in, then
 /// open groups to discover, with a search box over both.
@@ -49,7 +50,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -124,7 +125,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                             await _open(group);
                           } catch (e) {
                             if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
                           } finally {
                             if (ctx.mounted) setSheet(() => busy = false);
                           }

@@ -54,7 +54,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -73,7 +73,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
       setState(() => _followed.add(u.username));
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 

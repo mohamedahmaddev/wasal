@@ -7,6 +7,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../api/api_client.dart';
 
 /// Search inside one conversation. Typing asks the server for the messages that
 /// contain the words, so it finds messages that are older than what the thread
@@ -69,7 +70,7 @@ class _ChatSearchScreenState extends State<ChatSearchScreen> {
       if (!mounted || mine != _seq) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = errorText(e);
       });
     }
   }

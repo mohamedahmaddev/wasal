@@ -25,6 +25,7 @@ import 'pages_screen.dart';
 import 'people_screen.dart';
 import 'settings_screen.dart';
 import 'search_screen.dart';
+import '../api/api_client.dart';
 
 /// Scrollable, paginated list of posts. Owns loading, error and refresh state.
 class PostListView extends StatefulWidget {
@@ -138,7 +139,7 @@ class PostListViewState extends State<PostListView> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = '$e';
+        _error = errorText(e);
       });
     }
   }

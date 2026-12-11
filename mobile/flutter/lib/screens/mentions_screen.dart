@@ -6,6 +6,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'post_screen.dart';
+import '../api/api_client.dart';
 
 /// Everywhere someone wrote @my_name, in one list.
 ///
@@ -48,7 +49,7 @@ class _MentionsScreenState extends State<MentionsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -66,7 +67,7 @@ class _MentionsScreenState extends State<MentionsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }

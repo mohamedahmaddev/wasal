@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../api/api_client.dart';
 
 /// Everyone in a group, with the role each one holds. The owner promotes and
 /// demotes; an admin can only hand their own badge back. Any member invites.
@@ -46,7 +47,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
@@ -94,7 +95,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                           } catch (e) {
                             if (!ctx.mounted) return;
                             setSheet(() => busy = false);
-                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('$e')));
+                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(errorText(e))));
                           }
                         },
                   child: Text(t('invite')),
@@ -120,7 +121,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = '');
     }
@@ -152,7 +153,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _busy = '');
     }

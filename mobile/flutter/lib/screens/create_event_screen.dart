@@ -5,6 +5,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../widgets/common.dart';
 import 'events_screen.dart';
+import '../api/api_client.dart';
 
 /// Make an event: a name, the details, where and when, and who can see it.
 class CreateEventScreen extends StatefulWidget {
@@ -118,7 +119,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       navigator.pop<EventItem>(made);
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
       setState(() => _busy = false);
     }
   }

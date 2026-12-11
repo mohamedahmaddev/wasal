@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import 'chat_screen.dart';
 import 'chat_search_all_screen.dart';
 import 'people_screen.dart';
+import '../api/api_client.dart';
 
 class ChatsScreen extends StatefulWidget {
   const ChatsScreen({super.key});
@@ -49,7 +50,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      setState(() => _error = errorText(e));
     }
   }
 
