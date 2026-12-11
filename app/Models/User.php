@@ -310,25 +310,35 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether this person lets $viewer read anything about their presence: the
+     * green dot, the typing hint, the "last seen" line. One rule, so a new
+     * surface cannot quietly forget the setting or a block.
+     */
+    public function sharesPresenceWith(User $viewer): bool
+    {
+        if ($viewer->id === $this->id) {
+            return false;
+        }
+
+        if ($viewer->hasBlocked($this) || $this->hasBlocked($viewer)) {
+            return false;
+        }
+
+        if ($this->presence_privacy === 'nobody') {
+            return false;
+        }
+
+        return $this->presence_privacy !== 'followers'
+            || $this->followers()->where('follower_id', $viewer->id)->exists();
+    }
+
+    /**
      * What $viewer is allowed to read about this person's presence, or null
      * when the setting, a block or the audience keeps it private.
      */
     public function presenceLabel(User $viewer): ?string
     {
-        if ($viewer->id === $this->id) {
-            return null;
-        }
-
-        if ($viewer->hasBlocked($this) || $this->hasBlocked($viewer)) {
-            return null;
-        }
-
-        if ($this->presence_privacy === 'nobody') {
-            return null;
-        }
-
-        if ($this->presence_privacy === 'followers'
-            && ! $this->followers()->where('follower_id', $viewer->id)->exists()) {
+        if (! $this->sharesPresenceWith($viewer)) {
             return null;
         }
 

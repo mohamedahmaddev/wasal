@@ -11,7 +11,12 @@
             @if($presence)
                 <span class="text-xs" id="presence" style="color:{{ $partner->isOnline() ? '#34d399' : 'var(--muted)' }}">{{ $presence }}</span>
             @endif
-            <span class="text-xs hidden" id="typing" style="color:var(--acc)">{{ __('بيكتب...') }}</span>
+            {{-- Typing and recording are presence too: each side's own setting
+                 decides whether the hint is sent and whether it is shown. --}}
+            <span class="text-xs hidden" id="typing"
+                  data-allow-in="{{ $partner->sharesPresenceWith(auth()->user()) ? '1' : '0' }}"
+                  data-allow-out="{{ auth()->user()->sharesPresenceWith($partner) ? '1' : '0' }}"
+                  style="color:var(--acc)">{{ __('بيكتب...') }}</span>
             <span class="text-xs hidden" id="recording" style="color:var(--acc)">{{ __('بيسجل ريكورد الآن...') }}</span>
         </a>
         {{-- Calls and search stay on the bar; the rest of the chat's actions

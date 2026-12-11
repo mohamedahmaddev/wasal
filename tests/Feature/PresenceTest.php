@@ -150,4 +150,49 @@ class PresenceTest extends TestCase
             'presence_privacy' => 'sometimes',
         ])->assertSessionHasErrors('presence_privacy');
     }
+
+    public function test_the_app_list_and_the_typing_hint_obey_presence_privacy(): void
+    {
+        $me = User::factory()->create();
+        $shy = User::factory()->create(['presence_privacy' => 'nobody', 'last_seen_at' => now()]);
+        $fan = User::factory()->create(['presence_privacy' => 'followers', 'last_seen_at' => now()]);
+
+        [, $token] = \App\Models\ApiToken::issue($me);
+        $h = ['Authorization' => 'Bearer '.$token];
+
+        // A conversation has to exist for the list to carry them.
+        \App\Models\Message::create(['sender_id' => $shy->id, 'receiver_id' => $me->id, 'body' => 'أهلاً']);
+        \App\Models\Message::create(['sender_id' => $fan->id, 'receiver_id' => $me->id, 'body' => 'هاي']);
+
+        $rows = collect($this->withHeaders($h)->getJson('/api/v1/chats')->assertOk()->json('data'))
+            ->keyBy(fn ($r) => $r['partner']['username']);
+
+        $this->assertFalse($rows[$shy->username]['partner']['online']);
+        $this->assertNull($rows[$shy->username]['partner']['presence']);
+        $this->assertFalse($rows[$fan->username]['partner']['online']);
+
+        // Typing is presence: it stays hidden from the same audience.
+        \Illuminate\Support\Facades\Cache::put('api-typing:'.$shy->id.':'.$me->id, 1, 12);
+        $this->withHeaders($h)->getJson('/api/v1/chats/'.$shy->username.'/typing')
+            ->assertOk()->assertJsonPath('typing', false);
+
+        $me->following()->attach($fan->id);
+        \Illuminate\Support\Facades\Cache::put('api-typing:'.$fan->id.':'.$me->id, 1, 12);
+        $this->withHeaders($h)->getJson('/api/v1/chats/'.$fan->username.'/typing')
+            ->assertOk()->assertJsonPath('typing', true);
+    }
+
+    public function test_the_chat_page_stops_the_typing_hint_when_presence_is_private(): void
+    {
+        $me = User::factory()->create(['presence_privacy' => 'nobody']);
+        $partner = User::factory()->create(['last_seen_at' => now()]);
+
+        $this->actingAs($me)->get('/chat/@'.$partner->username)->assertOk()
+            ->assertSee('data-allow-out="0"', false)
+            ->assertSee('data-allow-in="1"', false);
+
+        $open = User::factory()->create(['presence_privacy' => 'everyone']);
+        $this->actingAs($open)->get('/chat/@'.$partner->username)->assertOk()
+            ->assertSee('data-allow-out="1"', false);
+    }
 }

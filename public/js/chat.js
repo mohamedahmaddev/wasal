@@ -1052,8 +1052,13 @@ function startTyping() {
     const chan = api.channel('conversation.' + Math.min(ME, THEM) + '.' + Math.max(ME, THEM));
     if (! chan) return;
 
+    // Presence privacy decides both directions: whether this page shows the
+    // other person's hint, and whether it whispers our own.
+    const allowIn = box.dataset.allowIn !== '0';
+    const allowOut = box.dataset.allowOut !== '0';
+
     let hideTimer = null;
-    chan.bind('client-typing', function () {
+    if (allowIn) chan.bind('client-typing', function () {
         if (box.classList.contains('hidden') && window.wasalTypingTick) window.wasalTypingTick();
         box.classList.remove('hidden');
         if (presence) presence.classList.add('hidden');
@@ -1066,7 +1071,7 @@ function startTyping() {
 
     const recBox = document.getElementById('recording');
     let recTimer = null;
-    chan.bind('client-recording', function (payload) {
+    if (allowIn) chan.bind('client-recording', function (payload) {
         if (! recBox) return;
         const on = ! payload || payload.on !== false;
         recBox.classList.toggle('hidden', ! on);
@@ -1077,6 +1082,7 @@ function startTyping() {
 
     // The recorder announces itself on the same channel.
     window.wasalRecording = function (on) {
+        if (! allowOut) return;
         try { chan.trigger('client-recording', {on: !! on}); } catch (e) {}
     };
 
@@ -1089,6 +1095,7 @@ function startTyping() {
         const now = Date.now();
         if (now - last < 2500) return;      // one whisper every 2.5s is enough
         last = now;
+        if (! allowOut) return;
         try { chan.trigger('client-typing', {id: ME}); } catch (e) {}
     });
 }

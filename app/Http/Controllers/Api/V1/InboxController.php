@@ -153,7 +153,7 @@ class InboxController extends Controller
 
         return response()->json(['data' => $rows->map(fn ($c) => [
             'partner' => ContentController::user($c['partner']) + [
-                'online' => $c['partner']->isOnline(),
+                'online' => $c['partner']->sharesPresenceWith($me) && $c['partner']->isOnline(),
                 'presence' => $c['partner']->presenceLabel($me),
             ],
             'last' => $c['last'] ? ['snippet' => $c['last']->snippet(), 'mine' => $c['last']->sender_id === $me->id, 'at' => $c['last']->created_at?->toIso8601String()] : null,
@@ -438,6 +438,12 @@ class InboxController extends Controller
 
     public function typingState(Request $request, User $user): JsonResponse
     {
-        return response()->json(['typing' => (bool) Cache::get('api-typing:'.$user->id.':'.$request->user()->id)]);
+        // Typing is presence too: someone who keeps presence to themselves does
+        // not leak "يكتب..." to a stranger or a blocked person.
+        $allowed = $user->sharesPresenceWith($request->user());
+
+        return response()->json([
+            'typing' => $allowed && (bool) Cache::get('api-typing:'.$user->id.':'.$request->user()->id),
+        ]);
     }
 }
