@@ -151,7 +151,14 @@ class InboxController extends Controller
             ->sortBy(fn ($c) => in_array($c['partner']->id, $pinned, true) ? 0 : 1)
             ->values();
 
+        // An archived conversation stays out of the way until the person brings
+        // it back or the other one writes something new, exactly like the website.
+        $archivedAt = \App\Models\ChatArchive::mapFor($me);
+        $isArchived = fn (array $c) => isset($archivedAt[$c['partner']->id])
+            && ($c['last'] === null || $c['last']->created_at->lte($archivedAt[$c['partner']->id]));
+
         return response()->json(['data' => $rows->map(fn ($c) => [
+            'archived' => $isArchived($c),
             'partner' => ContentController::user($c['partner']) + [
                 'online' => $c['partner']->sharesPresenceWith($me) && $c['partner']->isOnline(),
                 'presence' => $c['partner']->presenceLabel($me),

@@ -493,6 +493,7 @@ class Conversation {
     this.presence,
     this.muted = false,
     this.pinned = false,
+    this.archived = false,
   });
 
   final Author partner;
@@ -504,6 +505,7 @@ class Conversation {
   final int unread;
   final bool muted;
   final bool pinned;
+  final bool archived;
 
   factory Conversation.fromJson(Map<String, dynamic> j) {
     final last = j['last'] is Map
@@ -519,6 +521,7 @@ class Conversation {
       unread: _int(j['unread']) ?? 0,
       muted: j['muted'] == true,
       pinned: j['pinned'] == true,
+      archived: j['archived'] == true,
     );
   }
 }
