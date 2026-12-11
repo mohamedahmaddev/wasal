@@ -74,7 +74,8 @@ class GroupController extends Controller
         $me = $request->user();
         $group->load('owner');
         $isMember = $group->isMember($me);
-        $canSee = $group->privacy === 'public' || $isMember;
+        // One rule for the door, shared with the website and the post link.
+        $canSee = $group->canSee($me);
 
         $q = trim((string) $request->query('q', ''));
 
