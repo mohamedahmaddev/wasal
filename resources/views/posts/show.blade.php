@@ -50,7 +50,7 @@
             <div class="flex items-center gap-2 mb-3">
                 <x-icon name="heart" :size="18"/>
                 <span class="font-bold">{{ __('أعجب بالبوست') }}</span>
-                <span class="muted text-sm">{{ $post->original()->likes->count() }}</span>
+                <a href="{{ route('posts.likes', $post->original()) }}" class="muted text-sm">{{ $post->original()->likes->count() }}</a>
             </div>
             <div class="flex flex-wrap gap-2">
                 @foreach($likers as $like)
@@ -62,7 +62,9 @@
                 @endforeach
             </div>
             @if($post->original()->likes->count() > $likers->count())
-                <p class="muted text-xs mt-2">{{ __('و :n كمان', ['n' => $post->original()->likes->count() - $likers->count()]) }}</p>
+                <a href="{{ route('posts.likes', $post->original()) }}" class="muted text-xs mt-2 inline-block">
+                    {{ __('و :n كمان', ['n' => $post->original()->likes->count() - $likers->count()]) }}
+                </a>
             @endif
         </div>
     @endif

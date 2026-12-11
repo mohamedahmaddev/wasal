@@ -275,4 +275,27 @@ class InviteBlockedTest extends TestCase
         // A blocked pair never gets there: the profile itself is a 404.
         $this->withHeaders($this->headers($me))->getJson('/api/v1/users/msg_blocked')->assertStatus(404);
     }
+
+    public function test_the_full_likers_page_follows_the_same_rules_as_the_row(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+        $pest = User::factory()->create(['username' => 'page_pest']);
+        $fan = User::factory()->create(['username' => 'page_fan']);
+        $post = \App\Models\Post::create(['user_id' => $author->id, 'body' => 'بوست-اللايكات']);
+        foreach ([$pest, $fan] as $person) {
+            $post->likes()->create(['user_id' => $person->id]);
+        }
+        $me->blockedUsers()->attach($pest->id);
+
+        $this->actingAs($me)->get('/posts/'.$post->id.'/likes')->assertOk()
+            ->assertSee('page_fan')->assertDontSee('page_pest');
+
+        // The post page points at that list from its likes row.
+        $this->actingAs($me)->get('/posts/'.$post->id)->assertOk()
+            ->assertSee(route('posts.likes', $post, false), false);
+
+        $author->update(['is_private' => true]);
+        $this->actingAs($me)->get('/posts/'.$post->id.'/likes')->assertStatus(403);
+    }
 }

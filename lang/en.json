@@ -994,5 +994,7 @@
     "الحساب مش موجود": "This account does not exist",
     "مفيش حساب بالاسم :handle. يمكن صاحبه غيّر الاسم أو قفل الحساب، واللينك القديم فضل في مكانه.": "No account goes by :handle. The person may have changed their name or closed the account, and the old link stayed behind.",
     "استكشف": "Explore",
-    "عملوا ريبوست": "Reposted by"
+    "عملوا ريبوست": "Reposted by",
+    "ارجع للبوست": "Back to the post",
+    "محدش عمل لايك لسه.": "No likes yet."
 }

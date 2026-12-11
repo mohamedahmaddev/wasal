@@ -76,6 +76,26 @@ class PostController extends Controller
         return view('posts.show', ['post' => $post, 'likers' => $likers, 'reposters' => $reposters, 'chats' => $chats, 'commentSort' => $sort]);
     }
 
+    /** Everyone who liked the post: the full list, for the row that says "و n كمان". */
+    public function likers(Request $request, Post $post): \Illuminate\View\View
+    {
+        $post->load('user');
+        $viewer = $request->user();
+        abort_if($viewer && $post->user && ($viewer->hasBlocked($post->user) || $post->user->hasBlocked($viewer)), 404);
+        abort_unless($post->visibleToViewer($viewer), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+
+        $hidden = $viewer ? $viewer->blockedUserIds() : collect();
+
+        return view('posts.likes', [
+            'post' => $post,
+            'likes' => $post->original()->likes()
+                ->whereNotIn('user_id', $hidden)
+                ->with('user')
+                ->latest()
+                ->paginate(40),
+        ]);
+    }
+
     /** Send this post into one of my conversations as a link. */
     public function share(Request $request, Post $post, ChatService $chat): RedirectResponse
     {
