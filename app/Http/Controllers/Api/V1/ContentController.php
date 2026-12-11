@@ -259,6 +259,22 @@ class ContentController extends Controller
         ]);
     }
 
+    /** Everyone who reposted this post, newest first. The app shows them in a sheet. */
+    public function reposters(Request $request, Post $post): JsonResponse
+    {
+        abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
+
+        abort_unless($post->visibleToViewer($request->user()), 403);
+
+        $blocked = $request->user()->blockedUserIds();
+        $rows = $post->reposts()->whereNotIn('user_id', $blocked)->with('user')->latest()->limit(100)->get();
+
+        return response()->json([
+            'count' => $post->reposts()->whereNotIn('user_id', $blocked)->count(),
+            'data' => $rows->map(fn (Post $r) => $r->user ? self::user($r->user) : null)->filter()->values(),
+        ]);
+    }
+
     public function store(Request $request, PostService $service): JsonResponse
     {
         $data = $request->validate([

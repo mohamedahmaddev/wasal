@@ -11,27 +11,74 @@ import 'common.dart';
 /// website shows the same list under the post itself.
 Future<void> showLikersSheet(BuildContext context, {required int postId, required int count}) {
   final t = T(AppScope.of(context).lang);
+  return _showPeople(
+    context,
+    title: t('likers'),
+    count: count,
+    empty: t('noLikers'),
+    icon: Icons.favorite_rounded,
+    color: WasalColors.rose,
+    load: (api) => api.likers(postId),
+  );
+}
+
+/// Who passed the post on, newest first. Same sheet, same rule as the likes.
+Future<void> showRepostersSheet(BuildContext context, {required int postId, required int count}) {
+  final t = T(AppScope.of(context).lang);
+  return _showPeople(
+    context,
+    title: t('reposters'),
+    count: count,
+    empty: t('noReposters'),
+    icon: Icons.repeat_rounded,
+    color: Theme.of(context).colorScheme.primary,
+    load: (api) => api.reposters(postId),
+  );
+}
+
+Future<void> _showPeople(
+  BuildContext context, {
+  required String title,
+  required int count,
+  required String empty,
+  required IconData icon,
+  required Color color,
+  required Future<List<Author>> Function(dynamic api) load,
+}) {
+  final t = T(AppScope.of(context).lang);
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    builder: (_) => _LikersSheet(postId: postId, count: count, t: t),
+    builder: (_) => _PeopleSheet(title: title, count: count, empty: empty, icon: icon, color: color, load: load, t: t),
   );
 }
 
-class _LikersSheet extends StatefulWidget {
-  const _LikersSheet({required this.postId, required this.count, required this.t});
+class _PeopleSheet extends StatefulWidget {
+  const _PeopleSheet({
+    required this.title,
+    required this.count,
+    required this.empty,
+    required this.icon,
+    required this.color,
+    required this.load,
+    required this.t,
+  });
 
-  final int postId;
+  final String title;
   final int count;
+  final String empty;
+  final IconData icon;
+  final Color color;
+  final Future<List<Author>> Function(dynamic api) load;
   final T t;
 
   @override
-  State<_LikersSheet> createState() => _LikersSheetState();
+  State<_PeopleSheet> createState() => _PeopleSheetState();
 }
 
-class _LikersSheetState extends State<_LikersSheet> {
+class _PeopleSheetState extends State<_PeopleSheet> {
   List<Author>? _people;
   bool _failed = false;
   bool _started = false;
@@ -48,7 +95,7 @@ class _LikersSheetState extends State<_LikersSheet> {
 
   Future<void> _load() async {
     try {
-      final rows = await AppScope.of(context).api.likers(widget.postId);
+      final rows = await widget.load(AppScope.of(context).api);
       if (!mounted) return;
       setState(() {
         _people = rows;
@@ -75,10 +122,10 @@ class _LikersSheetState extends State<_LikersSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
               child: Row(
                 children: [
-                  Icon(Icons.favorite_rounded, size: 18, color: WasalColors.rose),
+                  Icon(widget.icon, size: 18, color: widget.color),
                   const SizedBox(width: 8),
                   Text(
-                    '${widget.t('likers')} · ${widget.count}',
+                    '${widget.title} · ${widget.count}',
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ],
@@ -103,7 +150,7 @@ class _LikersSheetState extends State<_LikersSheet> {
             else if (people.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-                child: Text(widget.t('noLikers'), style: TextStyle(color: scheme.onSurface.withValues(alpha: 0.7))),
+                child: Text(widget.empty, style: TextStyle(color: scheme.onSurface.withValues(alpha: 0.7))),
               )
             else
               Flexible(

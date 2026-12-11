@@ -236,4 +236,27 @@ class InviteBlockedTest extends TestCase
             ->assertOk();
         $this->assertSame('الكلام-القديم-الخاص', $res->json('data.0.body'));
     }
+
+    public function test_reposters_list_hides_blocked_people_and_keeps_private_posts_shut(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create();
+        $pest = User::factory()->create(['username' => 'rep_pest']);
+        $fan = User::factory()->create(['username' => 'rep_fan']);
+        $post = \App\Models\Post::create(['user_id' => $author->id, 'body' => 'بوست-الريبوست']);
+        foreach ([$pest, $fan] as $person) {
+            \App\Models\Post::create(['user_id' => $person->id, 'repost_of_id' => $post->id, 'body' => '']);
+        }
+        $me->blockedUsers()->attach($pest->id);
+
+        $res = $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/reposters')->assertOk();
+        $this->assertSame(1, $res->json('count'));
+        $this->assertSame(['rep_fan'], collect($res->json('data'))->pluck('username')->all());
+
+        $this->actingAs($me)->get('/posts/'.$post->id)->assertOk()
+            ->assertSee('عملوا ريبوست')->assertSee('rep_fan')->assertDontSee('rep_pest');
+
+        $author->update(['is_private' => true]);
+        $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/reposters')->assertStatus(403);
+    }
 }

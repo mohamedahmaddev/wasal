@@ -66,5 +66,24 @@
             @endif
         </div>
     @endif
+
+    @if(($reposters ?? collect())->isNotEmpty())
+        <div class="glass p-4">
+            <div class="flex items-center gap-2 mb-3">
+                <x-icon name="repeat" :size="18"/>
+                <span class="font-bold">{{ __('عملوا ريبوست') }}</span>
+                <span class="muted text-sm">{{ $post->original()->reposts->count() }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @foreach($reposters as $share)
+                    @continue(! $share->user)
+                    <a href="{{ route('profile.show', $share->user) }}" class="glass glass-hover flex items-center gap-2 px-2 py-1" style="border-radius:999px">
+                        <img src="{{ $share->user->avatarUrl() }}" class="w-6 h-6 rounded-full object-cover" alt="">
+                        <span class="text-sm">{{ $share->user->name }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
 </div>
 @endsection

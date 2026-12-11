@@ -444,6 +444,9 @@ class _PostCardState extends State<PostCard> {
                   active: post.repostedByMe,
                   activeColor: scheme.primary,
                   onTap: _toggleRepost,
+                  onCountTap: post.reposts > 0
+                      ? () => showRepostersSheet(context, postId: post.id, count: post.reposts)
+                      : null,
                 ),
                 _Action(
                   label: t('share'),

@@ -993,5 +993,6 @@
     "المكتوم مش بيعرف إنك كتمته، وبروفايله بتفضل تفتحها. بس بوستاته مش بتظهر لك في الفيد ولا في البحث ولا في الهاشتاجات.": "A muted account is not told, and their profile still opens. Their posts just stop showing in your feed, search and hashtags.",
     "الحساب مش موجود": "This account does not exist",
     "مفيش حساب بالاسم :handle. يمكن صاحبه غيّر الاسم أو قفل الحساب، واللينك القديم فضل في مكانه.": "No account goes by :handle. The person may have changed their name or closed the account, and the old link stayed behind.",
-    "استكشف": "Explore"
+    "استكشف": "Explore",
+    "عملوا ريبوست": "Reposted by"
 }

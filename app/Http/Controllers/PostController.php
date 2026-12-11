@@ -61,6 +61,9 @@ class PostController extends Controller
         // A few faces under the post, newest first, so the page shows who liked it.
         $likers = $post->original()->likes()->whereNotIn('user_id', $hidden)->with('user')->latest()->limit(24)->get();
 
+        // Who passed it on: the same line as the likes, one row below.
+        $reposters = $post->original()->reposts()->whereNotIn('user_id', $hidden)->with('user')->latest()->limit(24)->get();
+
         // "Send this post to a chat": the people I already talk to, newest first.
         $me = auth()->user();
         $chats = $me
@@ -70,7 +73,7 @@ class PostController extends Controller
                 ->values()
             : collect();
 
-        return view('posts.show', ['post' => $post, 'likers' => $likers, 'chats' => $chats, 'commentSort' => $sort]);
+        return view('posts.show', ['post' => $post, 'likers' => $likers, 'reposters' => $reposters, 'chats' => $chats, 'commentSort' => $sort]);
     }
 
     /** Send this post into one of my conversations as a link. */

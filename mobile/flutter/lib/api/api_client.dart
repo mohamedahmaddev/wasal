@@ -852,6 +852,14 @@ class ApiClient {
         .toList();
   }
 
+  Future<List<Author>> reposters(int postId) async {
+    final body = Map<String, dynamic>.from(await _get('/posts/$postId/reposters') as Map);
+    return ((body['data'] as List?) ?? const [])
+        .where((e) => e is Map)
+        .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   Future<List<Author>> suggestedUsers() async {
     final body = Map<String, dynamic>.from(await _get('/users/suggested') as Map);
     return ((body['data'] as List?) ?? const [])
