@@ -1,5 +1,14 @@
 @extends('layouts.app', ['title' => $event->title])
 
+@section('og')
+    @include('partials.og', [
+        'ogType' => 'article',
+        'ogTitle' => $event->title,
+        'ogDescription' => $event->description ?: __('مناسبة على وصال: :title', ['title' => $event->title]),
+        'ogImage' => $event->cover ? $event->coverUrl() : null,
+        'ogUrl' => route('events.show', $event),
+    ])
+@endsection
 @section('content')
 <div class="space-y-4">
     <div class="glass overflow-hidden">
