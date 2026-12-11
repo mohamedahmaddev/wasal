@@ -48,7 +48,7 @@
                 <input type="checkbox" name="guest_view" value="1" @checked(old('guest_view', $group->guest_view))>
                 {{ __('مفتوح لأي حد، حتى اللي مش مسجل') }}
             </label>
-            <div class="text-xs muted mt-1">{{ __('لما يقفل، اللينك بيفتح على صفحة الدخول.') }}</div>
+            <div class="text-xs muted mt-1">{{ __('لما يقفل، اللينك بيفتح على صفحة الدخول. وبيشتغل مع جروب «عام» بس: الجروب المقفول بيفضل للأعضاء.') }}</div>
         </div>
         @endif
 

@@ -204,4 +204,15 @@ class GuestVisibilityTest extends TestCase
         $openPost = Post::create(['user_id' => $owner->id, 'page_id' => $open->id, 'body' => 'كلام على صفحة مفتوحة']);
         $this->get('/posts/'.$openPost->id)->assertOk();
     }
+
+    public function test_a_closed_group_stays_closed_even_with_the_guest_switch_on(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner, ['privacy' => 'private', 'guest_view' => true]);
+        $post = Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'للأعضاء بس']);
+
+        // "مقفول" wins: closed means members, whatever the other switch says.
+        $this->get('/groups/'.$group->slug)->assertRedirect('/login');
+        $this->get('/posts/'.$post->id)->assertForbidden();
+    }
 }

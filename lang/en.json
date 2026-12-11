@@ -1013,5 +1013,6 @@
     "سجّل دخول عشان تتابع": "Sign in to follow",
     "صفحة :name على وصال": "The page :name on Wasal",
     "جروب :name على وصال": "The group :name on Wasal",
-    "البوست ده جوه جروب أو صفحة مش مفتوحة.": "This post sits in a group or a page that is not open."
+    "البوست ده جوه جروب أو صفحة مش مفتوحة.": "This post sits in a group or a page that is not open.",
+    "لما يقفل، اللينك بيفتح على صفحة الدخول. وبيشتغل مع جروب «عام» بس: الجروب المقفول بيفضل للأعضاء.": "When this is off, the link opens the sign-in page. It only applies to a public group: a closed group stays for its members."
 }

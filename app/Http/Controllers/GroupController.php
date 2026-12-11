@@ -75,8 +75,9 @@ class GroupController extends Controller
         $me = $request->user();
         $group->load('owner');
 
-        // A group the owner has not opened is for people with an account.
-        if ($me === null && ! $group->isOpenToGuests()) {
+        // A group the owner has not opened to anyone is for people with an
+        // account, and a closed group shows nothing at all to a stranger.
+        if ($me === null && ! $group->canSee($me)) {
             return redirect()->guest(route('login'));
         }
 
