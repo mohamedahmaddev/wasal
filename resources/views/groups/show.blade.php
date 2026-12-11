@@ -33,6 +33,9 @@
             @if($group->isAdmin(auth()->user()) || auth()->user()?->is_admin)
                 <a href="{{ route('groups.edit', $group) }}" class="ib" style="width:36px;height:36px" title="{{ __('تعديل الجروب') }}"><x-icon name="edit" :size="18"/></a>
             @endif
+            <button type="button" class="ib" style="width:36px;height:36px" title="{{ __('شارك الجروب') }}" aria-label="{{ __('شارك الجروب') }}"
+                    data-share-url="{{ route('groups.show', $group) }}" data-share-title="{{ $group->name }}"
+                    onclick="var u=this.dataset.shareUrl,t=this.dataset.shareTitle,me=this;if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else{navigator.clipboard.writeText(u);me.title='{{ __('اتنسخ اللينك') }}'}"><x-icon name="send" :size="18"/></button>
 
             @if($isMember)
                 @unless($group->isOwner(auth()->user()))

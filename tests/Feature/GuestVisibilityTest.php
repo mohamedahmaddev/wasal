@@ -54,6 +54,7 @@ class GuestVisibilityTest extends TestCase
             ->assertOk()
             ->assertSee('كلام في الجروب')
             ->assertSee('سجّل دخول عشان تنضم')
+            ->assertSee('data-share-url', false)
             ->assertSee('og:image', false);
     }
 

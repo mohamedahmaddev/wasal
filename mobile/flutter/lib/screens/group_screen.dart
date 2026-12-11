@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
@@ -287,6 +288,14 @@ class _GroupScreenState extends State<GroupScreen> {
       appBar: AppBar(
         title: Text(name.isEmpty ? t('groups') : name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share_rounded),
+            tooltip: t('shareGroup'),
+            onPressed: () {
+              final link = '${AppScope.of(context).api.webBase}/groups/${widget.slug}';
+              Share.share(link, subject: name);
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.people_alt_rounded),
             tooltip: t('members'),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
@@ -254,6 +255,11 @@ class _PageScreenState extends State<PageScreen> {
       appBar: AppBar(
         title: Text(name.isEmpty ? t('pages') : name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share_rounded),
+            tooltip: t('sharePage'),
+            onPressed: () => Share.share('${AppScope.of(context).api.webBase}/pages/${widget.slug}', subject: name),
+          ),
           if (_page?['mine'] == true)
             PopupMenuButton<String>(
               onSelected: (v) => v == 'edit' ? _editPage() : _deletePage(),

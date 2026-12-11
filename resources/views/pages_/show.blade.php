@@ -29,6 +29,9 @@
 
             @if($page->isOwner(auth()->user()) || auth()->user()?->is_admin)
                 <a href="{{ route('pages.edit', $page) }}" class="ib" style="width:36px;height:36px" title="{{ __('تعديل الصفحة') }}"><x-icon name="edit" :size="18"/></a>
+            <button type="button" class="ib" style="width:36px;height:36px" title="{{ __('شارك الصفحة') }}" aria-label="{{ __('شارك الصفحة') }}"
+                    data-share-url="{{ route('pages.show', $page) }}" data-share-title="{{ $page->name }}"
+                    onclick="var u=this.dataset.shareUrl,t=this.dataset.shareTitle,me=this;if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else{navigator.clipboard.writeText(u);me.title='{{ __('اتنسخ اللينك') }}'}"><x-icon name="send" :size="18"/></button>
             @elseif(auth()->user() === null)
                 <a href="{{ route('login') }}" class="btn" style="padding:.5rem 1.1rem">{{ __('سجّل دخول عشان تتابع') }}</a>
             @else
