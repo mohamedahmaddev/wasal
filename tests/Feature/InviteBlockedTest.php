@@ -178,4 +178,23 @@ class InviteBlockedTest extends TestCase
         $this->assertStringContainsString('بوست-صفحة-عادي', $json);
         $this->actingAs($me)->get('/pages/pg-blk')->assertOk()->assertDontSee('بوست-صفحة-محظور');
     }
+
+    public function test_feed_and_profile_cards_do_not_show_a_blocked_persons_comment(): void
+    {
+        $me = User::factory()->create();
+        $author = User::factory()->create(['username' => 'card_author']);
+        $pest = User::factory()->create();
+        $post = \App\Models\Post::create(['user_id' => $author->id, 'body' => 'بوست-الكارت']);
+        $post->comments()->create(['user_id' => $pest->id, 'body' => 'تعليق-محظور-في-الكارت']);
+        $post->comments()->create(['user_id' => $author->id, 'body' => 'تعليق-عادي-في-الكارت']);
+        $me->blockedUsers()->attach($pest->id);
+
+        $this->actingAs($me)->get('/explore')->assertOk()
+            ->assertSee('بوست-الكارت')
+            ->assertSee('تعليق-عادي-في-الكارت')
+            ->assertDontSee('تعليق-محظور-في-الكارت');
+
+        $this->actingAs($me)->get('/@card_author')->assertOk()
+            ->assertDontSee('تعليق-محظور-في-الكارت');
+    }
 }

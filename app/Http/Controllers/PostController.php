@@ -54,7 +54,7 @@ class PostController extends Controller
         };
 
         $post->load([
-            'user', 'likes', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts',
+            'user', 'likes', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts',
             'comments' => fn ($q) => $order($q->whereNotIn('comments.user_id', $hidden)->with('user')->withCount('reactions')->orderByRaw('case when pinned_at is null then 1 else 0 end')),
         ]);
 
@@ -175,7 +175,7 @@ class PostController extends Controller
         $posts = $request->user()->savedPosts()
             ->visibleTo($request->user())
             ->whereNotIn('posts.user_id', $request->user()->blockedUserIds())
-            ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+            ->with(['user', 'likes', 'comments' => fn ($q) => $q->notBlockedBy($request->user())->with('user'), 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy($request->user())->with('user'), 'repostOf.reposts'])
             // lower() on both sides so the search behaves the same on Postgres and SQLite.
             ->when($q !== '', fn ($query) => $query->whereRaw('lower(posts.body) like ?', ['%'.mb_strtolower($q).'%']))
             ->orderByDesc('saved_posts.created_at')

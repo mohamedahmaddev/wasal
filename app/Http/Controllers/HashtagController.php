@@ -53,7 +53,7 @@ class HashtagController extends Controller
         $sort = $request->query('sort') === 'top' ? 'top' : 'latest';
 
         $query = app(\App\Services\MutedWords::class)->hideFrom($hashtag->posts()
-            ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+            ->with(['user', 'likes', 'comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts'])
             ->whereNotIn('user_id', $blockedIds)
             // "Not interested" holds here too, not only in the feed.
             ->whereNotIn('posts.id', $request->user()->hiddenPostIds())

@@ -81,7 +81,7 @@ class PageController extends Controller
             'page' => $page,
             'isFollowing' => $page->isFollowedBy($me),
             'followersCount' => $page->followers()->count(),
-            'posts' => $page->posts()->whereNotIn('posts.user_id', $me ? $me->blockedUserIds() : [])->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf'])->paginate(15),
+            'posts' => $page->posts()->whereNotIn('posts.user_id', $me ? $me->blockedUserIds() : [])->with(['user', 'likes', 'comments' => fn ($q) => $q->notBlockedBy($me)->with('user'), 'reposts', 'repostOf'])->paginate(15),
         ]);
     }
 

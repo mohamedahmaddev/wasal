@@ -86,7 +86,7 @@ class GroupController extends Controller
             'posts' => $canSee
                 ? $group->posts()
                     ->whereNotIn('posts.user_id', $me->blockedUserIds())
-                    ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf'])
+                    ->with(['user', 'likes', 'comments' => fn ($q) => $q->notBlockedBy($me)->with('user'), 'reposts', 'repostOf'])
                     ->when($q !== '', fn ($query) => $query->whereRaw('lower(body) like ?', ['%'.mb_strtolower($q).'%']))
                     ->paginate(15)
                 : null,

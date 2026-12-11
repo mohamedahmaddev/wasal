@@ -14,7 +14,7 @@ class ArchiveController extends Controller
         $posts = Post::withArchived()
             ->where('user_id', $request->user()->id)
             ->whereNotNull('archived_at')
-            ->with(['user', 'likes', 'comments'])
+            ->with(['user', 'likes', 'comments' => fn ($q) => $q->notBlockedBy($request->user())->with('user')])
             ->latest('archived_at')
             ->paginate(12);
 

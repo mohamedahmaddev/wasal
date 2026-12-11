@@ -55,7 +55,7 @@ class SearchController extends Controller
                 // A private account's posts are not searchable: the text of a
                 // post is exactly what the account asked to keep to its followers.
                 ->visibleTo($request->user()), $request->user())
-                ->with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+                ->with(['user', 'likes', 'comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts'])
                 ->latest()
                 ->limit(10)
                 ->get();

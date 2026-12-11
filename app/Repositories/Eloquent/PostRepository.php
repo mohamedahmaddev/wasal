@@ -18,7 +18,21 @@ class PostRepository implements PostRepositoryInterface
     private const POOL = 300;
 
     /** @var array<int, string> */
-    private const FEED_RELATIONS = ['user', 'likes', 'comments.user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'];
+    /**
+     * What a feed card draws, with one rule: the words of people the reader
+     * blocked never come along, on the post or on the post it reposts.
+     */
+    private function feedRelations(User $viewer): array
+    {
+        $blocked = $viewer->blockedUserIds();
+        $comments = fn ($q) => $q->whereNotIn('user_id', $blocked)->with('user');
+
+        return [
+            'user', 'likes', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.reposts',
+            'comments' => $comments,
+            'repostOf.comments' => $comments,
+        ];
+    }
 
     public function __construct(private MutedWords $muted) {}
 
@@ -73,7 +87,7 @@ class PostRepository implements PostRepositoryInterface
         $authorIds = $user->following()->pluck('users.id')->push($user->id)->diff($user->hiddenAuthorIds());
         $tagIds = $user->followedHashtags()->pluck('hashtags.id')->all();
 
-        return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
+        return $this->muted->hideFrom(Post::with($this->feedRelations($user))
             ->visibleTo($user)
             ->where(function ($query) use ($authorIds, $tagIds) {
                 $query->whereIn('user_id', $authorIds);
@@ -94,7 +108,7 @@ class PostRepository implements PostRepositoryInterface
 
     public function exploreFor(User $user, int $perPage = 10): LengthAwarePaginator
     {
-        return $this->muted->hideFrom(Post::with(self::FEED_RELATIONS)
+        return $this->muted->hideFrom(Post::with($this->feedRelations($user))
             ->visibleTo($user)
             ->whereNotIn('user_id', $user->hiddenAuthorIds())
             ->whereNotIn('id', $user->hiddenPostIds()), $user)
@@ -153,7 +167,7 @@ class PostRepository implements PostRepositoryInterface
         // the pool was scored from counts alone.
         $pageItems = (new \Illuminate\Database\Eloquent\Collection(array_slice($ordered, ($page - 1) * $perPage, $perPage)));
         if ($pageItems->isNotEmpty()) {
-            $pageItems->load(self::FEED_RELATIONS);
+            $pageItems->load($this->feedRelations($user));
         }
 
         $paginator = new Paginator($pageItems, count($ordered), $perPage, $page, [
@@ -181,7 +195,7 @@ class PostRepository implements PostRepositoryInterface
 
     public function forFeed(int $limit = 20): Collection
     {
-        return Post::with(['user', 'likes', 'comments.user', 'reposts', 'repostOf.user'])
+        return Post::with(['user', 'likes', 'comments' => fn ($q) => $q->with('user'), 'reposts', 'repostOf.user'])
             ->latest()->limit($limit)->get();
     }
 }

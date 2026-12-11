@@ -75,7 +75,7 @@ class UserController extends Controller
 
         // The pinned post leads the profile, exactly like the website. The
         // profile's media tab asks for the pictures only.
-        $posts = $user->posts()->with(['user', 'comments.user'])->withCount(['likes', 'comments'])
+        $posts = $user->posts()->with(['user', 'comments' => fn ($q) => $q->notBlockedBy($request->user())->with('user')])->withCount(['likes', 'comments'])
             ->when($request->boolean('media'), fn ($q) => $q->whereNotNull('image'))
             ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')
             ->when(

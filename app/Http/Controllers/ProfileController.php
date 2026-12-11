@@ -37,7 +37,7 @@ class ProfileController extends Controller
         // A private account keeps its posts for the people it approved.
         $canSeePosts = $me === null ? ! $user->is_private : $user->visibleTo($me);
 
-        $posts = $user->posts()->with(['likes', 'comments.user', 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments.user', 'repostOf.reposts'])
+        $posts = $user->posts()->with(['likes', 'comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts'])
             ->when(! $canSeePosts, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($tab === 'media', fn ($q) => $q->whereNotNull('image'))
             ->withCount(['likes', 'comments'])

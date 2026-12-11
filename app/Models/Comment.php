@@ -27,6 +27,16 @@ class Comment extends Model
         return \App\Services\MediaService::urlFor($this->audio);
     }
 
+    /** Comments left out: what people the reader blocked wrote. */
+    public function scopeNotBlockedBy($query, ?User $viewer)
+    {
+        if ($viewer === null) {
+            return $query;
+        }
+
+        return $query->whereNotIn('user_id', $viewer->blockedUserIds());
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
