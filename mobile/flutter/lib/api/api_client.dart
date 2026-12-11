@@ -1422,8 +1422,9 @@ class ApiClient {
   }
 
   /// Follow and unfollow are one button in the app, like the website's toggle.
-  Future<Map<String, dynamic>> updatePage(String slug, {required String name, required String category, String about = ''}) async {
+  Future<Map<String, dynamic>> updatePage(String slug, {required String name, required String category, String about = '', bool? guestView}) async {
     final payload = <String, dynamic>{'name': name, 'category': category};
+    if (guestView != null) payload['guest_view'] = guestView;
     final trimmed = about.trim();
     if (trimmed.isNotEmpty) payload['about'] = trimmed;
     final res = Map<String, dynamic>.from(await _put('/pages/$slug', body: payload) as Map);
@@ -1499,8 +1500,9 @@ class ApiClient {
 
   /// Joining returns the group as it now stands, plus what to tell the person.
   /// The owner renames or re-scopes the group from the phone. The slug stays put.
-  Future<Map<String, dynamic>> updateGroup(String slug, {required String name, required String privacy, String description = ''}) async {
+  Future<Map<String, dynamic>> updateGroup(String slug, {required String name, required String privacy, String description = '', bool? guestView}) async {
     final payload = <String, dynamic>{'name': name, 'privacy': privacy};
+    if (guestView != null) payload['guest_view'] = guestView;
     final trimmed = description.trim();
     if (trimmed.isNotEmpty) payload['description'] = trimmed;
     final res = Map<String, dynamic>.from(await _put('/groups/$slug', body: payload) as Map);

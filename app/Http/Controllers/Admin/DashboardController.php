@@ -50,6 +50,20 @@ class DashboardController extends Controller
             ->with('temp_user', $user->username);
     }
 
+    /**
+     * The switch Mohamed asked for: do members decide whether their group or
+     * page opens to anyone, or is that the admin's call alone?
+     */
+    public function saveSettings(Request $request): RedirectResponse
+    {
+        \App\Support\SiteSettings::put(
+            \App\Support\SiteSettings::MEMBERS_CAN_OPEN_GROUPS,
+            $request->boolean('members_can_open_groups'),
+        );
+
+        return back()->with('status', __('الإعداد اتحفظ.'));
+    }
+
     public function toggleAdmin(Request $request, User $user): RedirectResponse
     {
         abort_if($user->id === $request->user()->id, 422, __('مينفعش تشيل أدمن نفسك.'));

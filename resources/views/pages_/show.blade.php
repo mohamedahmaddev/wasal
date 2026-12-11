@@ -1,5 +1,17 @@
 @extends('layouts.app', ['title' => $page->name.' - '.__('الصفحات')])
 
+@if($page->isOpenToGuests())
+    @section('og')
+        @include('partials.og', [
+            'ogType' => 'profile',
+            'ogTitle' => $page->name.' - '.__('وصال'),
+            'ogDescription' => $page->about ?: __('صفحة :name على وصال', ['name' => $page->name]),
+            'ogImage' => $page->coverUrl(),
+            'ogUrl' => route('pages.show', $page),
+        ])
+    @endsection
+@endif
+
 @section('content')
 <div class="space-y-5">
     <div class="glass p-5">
@@ -15,8 +27,10 @@
                 <div class="text-xs muted">{{ __($page->category) }} · <span id="page-followers">{{ $followersCount }}</span> {{ __('متابع') }} · {{ $page->owner?->name }}</div>
             </div>
 
-            @if($page->isOwner(auth()->user()))
+            @if($page->isOwner(auth()->user()) || auth()->user()?->is_admin)
                 <a href="{{ route('pages.edit', $page) }}" class="ib" style="width:36px;height:36px" title="{{ __('تعديل الصفحة') }}"><x-icon name="edit" :size="18"/></a>
+            @elseif(auth()->user() === null)
+                <a href="{{ route('login') }}" class="btn" style="padding:.5rem 1.1rem">{{ __('سجّل دخول عشان تتابع') }}</a>
             @else
                 <form method="POST" action="{{ route('pages.follow', $page) }}" data-page-follow>
                     @csrf

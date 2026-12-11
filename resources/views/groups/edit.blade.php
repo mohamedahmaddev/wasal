@@ -41,6 +41,17 @@
             @error('privacy')<div class="text-xs mt-1" style="color:#fb7185">{{ $message }}</div>@enderror
         </div>
 
+        @if($canChooseVisibility)
+        <div>
+            <span class="text-sm muted block mb-1">{{ __('مين يقدر يفتح الجروب؟') }}</span>
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="guest_view" value="1" @checked(old('guest_view', $group->guest_view))>
+                {{ __('مفتوح لأي حد، حتى اللي مش مسجل') }}
+            </label>
+            <div class="text-xs muted mt-1">{{ __('لما يقفل، اللينك بيفتح على صفحة الدخول.') }}</div>
+        </div>
+        @endif
+
         <div class="flex gap-2">
             <button class="btn" style="padding:.6rem 1.4rem"><x-icon name="check" :size="18"/>{{ __('احفظ') }}</button>
             <a href="{{ route('groups.show', $group) }}" class="ab">{{ __('إلغاء') }}</a>

@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Group;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\User;
+use App\Support\SiteSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * A group or a page can be opened to anyone, and the admin decides whether the
+ * people who run them may make that choice themselves.
+ */
+class GuestVisibilityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        SiteSettings::flush();
+    }
+
+    private function group(User $owner, array $extra = []): Group
+    {
+        $group = Group::create(array_merge(['name' => 'جروب تجربة', 'slug' => 'test-group', 'privacy' => 'public', 'owner_id' => $owner->id], $extra));
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        return $group;
+    }
+
+    private function page(User $owner, array $extra = []): Page
+    {
+        return Page::create(array_merge(['name' => 'صفحة تجربة', 'slug' => 'test-page', 'category' => 'business', 'owner_id' => $owner->id], $extra));
+    }
+
+    public function test_a_closed_group_sends_a_guest_to_the_sign_in_page(): void
+    {
+        $group = $this->group(User::factory()->create());
+
+        $this->get('/groups/'.$group->slug)->assertRedirect('/login');
+    }
+
+    public function test_an_open_group_shows_its_wall_to_a_guest(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner, ['guest_view' => true]);
+        Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'كلام في الجروب']);
+
+        $this->get('/groups/'.$group->slug)
+            ->assertOk()
+            ->assertSee('كلام في الجروب')
+            ->assertSee('سجّل دخول عشان تنضم')
+            ->assertSee('og:image', false);
+    }
+
+    public function test_a_closed_page_sends_a_guest_to_the_sign_in_page_and_an_open_one_does_not(): void
+    {
+        $owner = User::factory()->create();
+        $closed = $this->page($owner);
+        $open = $this->page($owner, ['guest_view' => true, 'slug' => 'open-page']);
+
+        $this->get('/pages/'.$closed->slug)->assertRedirect('/login');
+        $this->get('/pages/'.$open->slug)->assertOk()->assertSee('صفحة تجربة');
+    }
+
+    public function test_the_owner_may_open_it_while_the_admin_allows_it(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner);
+
+        $this->actingAs($owner)->put('/groups/'.$group->slug, [
+            'name' => 'جروب تجربة',
+            'privacy' => 'public',
+            'guest_view' => '1',
+        ])->assertRedirect();
+
+        $this->assertTrue($group->fresh()->isOpenToGuests());
+    }
+
+    public function test_a_member_who_does_not_run_the_group_may_not_change_it(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->group($owner);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $this->actingAs($member)->put('/groups/'.$group->slug, [
+            'name' => 'اسم جديد',
+            'privacy' => 'public',
+            'guest_view' => '1',
+        ])->assertForbidden();
+
+        $this->assertFalse($group->fresh()->isOpenToGuests());
+    }
+
+    public function test_an_admin_of_the_group_can_edit_it_like_the_owner(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $group = $this->group($owner);
+        $group->members()->attach($admin->id, ['role' => 'admin']);
+
+        $this->actingAs($admin)->get('/groups/'.$group->slug.'/edit')->assertOk();
+        $this->actingAs($admin)->put('/groups/'.$group->slug, [
+            'name' => 'جروب بعد التعديل',
+            'privacy' => 'public',
+            'guest_view' => '1',
+        ])->assertRedirect();
+
+        $this->assertSame('جروب بعد التعديل', $group->fresh()->name);
+        $this->assertTrue($group->fresh()->isOpenToGuests());
+    }
+
+    public function test_when_the_admin_turns_the_choice_off_only_he_can_open_one(): void
+    {
+        SiteSettings::put(SiteSettings::MEMBERS_CAN_OPEN_GROUPS, false);
+        SiteSettings::flush();
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $owner = User::factory()->create();
+        $group = $this->group($owner);
+
+        // The owner's form no longer offers it, and the value is ignored.
+        $this->actingAs($owner)->get('/groups/'.$group->slug.'/edit')->assertOk()->assertDontSee('name="guest_view"', false);
+        $this->actingAs($owner)->put('/groups/'.$group->slug, [
+            'name' => 'جروب تجربة',
+            'privacy' => 'public',
+            'guest_view' => '1',
+        ])->assertRedirect();
+        $this->assertFalse($group->fresh()->isOpenToGuests());
+
+        // The admin can still do it himself.
+        $this->actingAs($admin)->put('/groups/'.$group->slug, [
+            'name' => 'جروب تجربة',
+            'privacy' => 'public',
+            'guest_view' => '1',
+        ])->assertRedirect();
+        $this->assertTrue($group->fresh()->isOpenToGuests());
+    }
+
+    public function test_the_admin_dashboard_switch_saves(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('members_can_open_groups', false);
+        $this->actingAs($admin)->post('/admin/settings', ['members_can_open_groups' => '1'])->assertRedirect();
+        SiteSettings::flush();
+        $this->assertTrue(SiteSettings::membersCanOpenGroups());
+
+        $this->actingAs($admin)->post('/admin/settings', [])->assertRedirect();
+        SiteSettings::flush();
+        $this->assertFalse(SiteSettings::membersCanOpenGroups());
+    }
+
+    public function test_the_api_tells_the_phone_who_decides(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner);
+        [, $token] = \App\Models\ApiToken::issue($owner);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/groups/'.$group->slug)
+            ->assertOk()
+            ->assertJsonPath('group.can_set_visibility', true)
+            ->assertJsonPath('group.guest_view', false);
+    }
+}

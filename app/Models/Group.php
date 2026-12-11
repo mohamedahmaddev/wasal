@@ -9,10 +9,33 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'description', 'cover', 'privacy', 'owner_id'])]
+#[Fillable(['name', 'slug', 'description', 'cover', 'privacy', 'owner_id', 'guest_view'])]
 class Group extends Model
 {
     use HasFactory;
+
+    /** Open to anyone, or only to people with an account. */
+    public function isOpenToGuests(): bool
+    {
+        return (bool) $this->guest_view;
+    }
+
+    /**
+     * Who decides whether this group opens to anyone: the site admin always,
+     * and the people who run the group while he leaves that choice to them.
+     */
+    public function maySetVisibility(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ($user->is_admin) {
+            return true;
+        }
+
+        return $this->isAdmin($user) && \App\Support\SiteSettings::membersCanOpenGroups();
+    }
 
     public function owner(): BelongsTo
     {

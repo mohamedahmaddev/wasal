@@ -9,13 +9,33 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'category', 'about', 'cover', 'owner_id'])]
+#[Fillable(['name', 'slug', 'category', 'about', 'cover', 'owner_id', 'guest_view'])]
 class Page extends Model
 {
     use HasFactory;
 
     /** What a page can say it is. Kept short on purpose. */
     public const CATEGORIES = ['general', 'business', 'brand', 'public_figure', 'community', 'education'];
+
+    /** Open to anyone, or only to people with an account. */
+    public function isOpenToGuests(): bool
+    {
+        return (bool) $this->guest_view;
+    }
+
+    /** The site admin always decides; the owner while he leaves it to them. */
+    public function maySetVisibility(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ($user->is_admin) {
+            return true;
+        }
+
+        return $this->isOwner($user) && \App\Support\SiteSettings::membersCanOpenGroups();
+    }
 
     public function owner(): BelongsTo
     {

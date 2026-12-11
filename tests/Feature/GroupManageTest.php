@@ -36,12 +36,12 @@ class GroupManageTest extends TestCase
         $this->assertSame('private', $group->privacy);
     }
 
-    public function test_a_member_who_is_not_the_owner_cannot_change_the_group(): void
+    public function test_a_plain_member_cannot_change_the_group(): void
     {
         $owner = User::factory()->create();
         $other = User::factory()->create();
         $group = $this->group($owner);
-        $group->members()->attach($other->id, ['role' => 'admin']);
+        $group->members()->attach($other->id, ['role' => 'member']);
 
         $this->actingAs($other)->put('/groups/crew', ['name' => 'Hijacked', 'privacy' => 'public'])->assertForbidden();
 

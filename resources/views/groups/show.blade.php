@@ -1,5 +1,17 @@
 @extends('layouts.app', ['title' => $group->name.' - '.__('الجروبات')])
 
+@if($group->isOpenToGuests())
+    @section('og')
+        @include('partials.og', [
+            'ogType' => 'profile',
+            'ogTitle' => $group->name.' - '.__('وصال'),
+            'ogDescription' => $group->description ?: __('جروب :name على وصال', ['name' => $group->name]),
+            'ogImage' => $group->coverUrl(),
+            'ogUrl' => route('groups.show', $group),
+        ])
+    @endsection
+@endif
+
 @section('content')
 <div class="space-y-5">
     <div class="glass p-5">
@@ -18,7 +30,7 @@
                 </div>
             </div>
 
-            @if($group->isOwner(auth()->user()))
+            @if($group->isAdmin(auth()->user()) || auth()->user()?->is_admin)
                 <a href="{{ route('groups.edit', $group) }}" class="ib" style="width:36px;height:36px" title="{{ __('تعديل الجروب') }}"><x-icon name="edit" :size="18"/></a>
             @endif
 
@@ -35,6 +47,8 @@
                     @method('DELETE')
                     <button class="ab" title="{{ __('إلغاء الطلب') }}">{{ __('الطلب مرسل — إلغاء') }}</button>
                 </form>
+            @elseif(auth()->user() === null)
+                <a href="{{ route('login') }}" class="btn" style="padding:.5rem 1.1rem">{{ __('سجّل دخول عشان تنضم') }}</a>
             @else
                 <form method="POST" action="{{ route('groups.join', $group) }}">
                     @csrf

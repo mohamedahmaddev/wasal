@@ -84,6 +84,8 @@ class _PageScreenState extends State<PageScreen> {
     final name = TextEditingController(text: '${page['name'] ?? ''}');
     final about = TextEditingController(text: '${page['about'] ?? ''}');
     var category = '${page['category'] ?? 'business'}';
+    final canSetVisibility = page['can_set_visibility'] == true;
+    var openToAnyone = page['guest_view'] == true;
     var busy = false;
 
     await showModalBottomSheet<void>(
@@ -156,6 +158,15 @@ class _PageScreenState extends State<PageScreen> {
                 maxLines: 3,
                 decoration: InputDecoration(labelText: t('pageAbout'), border: const OutlineInputBorder()),
               ),
+              if (canSetVisibility)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: openToAnyone,
+                  onChanged: (v) => setSheet(() => openToAnyone = v),
+                  title: Text(t('openToAnyone')),
+                  subtitle: Text(t('openToAnyoneHint'), style: const TextStyle(fontSize: 12)),
+                  secondary: Icon(openToAnyone ? Icons.public_rounded : Icons.group_rounded),
+                ),
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
@@ -167,7 +178,7 @@ class _PageScreenState extends State<PageScreen> {
                           if (newName.length < 3) return;
                           setSheet(() => busy = true);
                           try {
-                            final updated = await api.updatePage(widget.slug, name: newName, category: category, about: about.text);
+                            final updated = await api.updatePage(widget.slug, name: newName, category: category, about: about.text, guestView: canSetVisibility ? openToAnyone : null);
                             if (!ctx.mounted) return;
                             Navigator.of(ctx).pop();
                             setState(() => _page = updated);

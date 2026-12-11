@@ -270,12 +270,12 @@ class ApiGroupsTest extends TestCase
         $this->assertDatabaseHas('groups', ['id' => $group->id, 'slug' => 'shut', 'name' => 'جروب الكتاب الجديد', 'privacy' => 'private']);
     }
 
-    public function test_a_member_who_is_not_the_owner_cannot_edit_or_delete(): void
+    public function test_a_plain_member_cannot_edit_or_delete(): void
     {
         $owner = User::factory()->create();
         $member = User::factory()->create();
         $group = $this->group($owner, 'shut', 'public', 'جروب');
-        $group->members()->attach($member->id, ['role' => 'admin']);
+        $group->members()->attach($member->id, ['role' => 'member']);
 
         $h = $this->bearer($member);
         $this->withHeaders($h)->putJson('/api/v1/groups/shut', ['name' => 'اسم جديد', 'privacy' => 'public'])->assertForbidden();

@@ -63,6 +63,19 @@
     @endif
 
     <div class="glass p-4">
+        <h2 class="font-bold mb-1 flex items-center gap-2"><x-icon name="settings" :size="18"/>{{ __('إعدادات الموقع') }}</h2>
+        <form method="POST" action="{{ route('admin.settings') }}" class="mt-2">
+            @csrf
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="members_can_open_groups" value="1" @checked(\App\Support\SiteSettings::membersCanOpenGroups())>
+                {{ __('الأعضاء يقدروا يفتحوا جروباتهم وصفحاتهم لأي حد') }}
+            </label>
+            <p class="text-xs muted mt-1">{{ __('لما يقفل، الفتح والقفل يبقى بإيدك انت بس، وأي جروب أو صفحة بتفضل للأعضاء زي ما هي.') }}</p>
+            <button class="btn mt-3" style="padding:.5rem 1.1rem"><x-icon name="check" :size="16"/>{{ __('احفظ') }}</button>
+        </form>
+    </div>
+
+    <div class="glass p-4">
         <h2 class="font-bold mb-3">{{ __('أحدث المستخدمين') }}</h2>
         <div class="space-y-2">
             @foreach($latestUsers as $user)

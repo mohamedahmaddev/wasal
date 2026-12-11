@@ -26,6 +26,8 @@ class GroupController extends Controller
             'slug' => $g->slug,
             'description' => $g->description,
             'privacy' => $g->privacy,
+            'guest_view' => (bool) $g->guest_view,
+            'can_set_visibility' => $g->maySetVisibility($me),
             'cover' => $g->coverUrl(),
             'owner' => $g->owner ? ContentController::user($g->owner) : null,
             'members' => $g->members_count ?? $g->members()->count(),
@@ -133,13 +135,20 @@ class GroupController extends Controller
     /** The owner renames or re-scopes the group. The slug stays put so old links keep working. */
     public function update(Request $request, Group $group): JsonResponse
     {
-        abort_unless($group->isOwner($request->user()), 403, __('الجروب ده مش بتاعك.'));
+        abort_unless($group->isAdmin($request->user()), 403, __('الجروب ده مش بتاعك.'));
 
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:60'],
             'description' => ['nullable', 'string', 'max:300'],
             'privacy' => ['required', 'in:public,private'],
+            'guest_view' => ['nullable', 'boolean'],
         ], [], ['name' => __('اسم الجروب')]);
+
+        unset($data['guest_view']);
+
+        if ($group->maySetVisibility($request->user())) {
+            $data['guest_view'] = $request->boolean('guest_view');
+        }
 
         $group->update($data);
 

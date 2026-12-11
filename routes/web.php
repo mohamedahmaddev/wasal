@@ -81,6 +81,13 @@ Route::get('media/{media}', [\App\Http\Controllers\MediaController::class, 'show
 Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
 Route::get('posts/{post}/likes', [PostController::class, 'likers'])->name('posts.likes')->whereNumber('post');
 Route::get('posts/{post}/reposts', [PostController::class, 'reposters'])->name('posts.reposts')->whereNumber('post');
+// A group or a page the owner opened to anyone opens for a guest too. The two
+// words that are pages of their own, create, are left to the signed-in routes
+// further down.
+Route::get('groups/{group:slug}', [GroupController::class, 'show'])
+    ->where('group', '(?!create$)[^/]+')->name('groups.show');
+Route::get('pages/{page:slug}', [PageController::class, 'show'])
+    ->where('page', '(?!create$)[^/]+')->name('pages.show');
 Route::get('events', [EventController::class, 'index'])->name('events.index');
 Route::get('events/calendar', [EventController::class, 'month'])->name('events.month');
 Route::get('events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
@@ -182,7 +189,6 @@ Route::middleware('auth')->group(function () {
     Route::get('pages', [PageController::class, 'index'])->name('pages.index');
     Route::get('pages/create', [PageController::class, 'create'])->name('pages.create');
     Route::post('pages', [PageController::class, 'store'])->name('pages.store');
-    Route::get('pages/{page:slug}', [PageController::class, 'show'])->name('pages.show');
     Route::get('pages/{page:slug}/edit', [PageController::class, 'edit'])->name('pages.edit');
     Route::put('pages/{page:slug}', [PageController::class, 'update'])->name('pages.update');
     Route::delete('pages/{page:slug}', [PageController::class, 'destroy'])->name('pages.destroy');
@@ -193,7 +199,6 @@ Route::middleware('auth')->group(function () {
     Route::get('groups', [GroupController::class, 'index'])->name('groups.index');
     Route::get('groups/create', [GroupController::class, 'create'])->name('groups.create');
     Route::post('groups', [GroupController::class, 'store'])->name('groups.store');
-    Route::get('groups/{group:slug}', [GroupController::class, 'show'])->name('groups.show');
     Route::get('groups/{group:slug}/edit', [GroupController::class, 'edit'])->name('groups.edit');
     Route::put('groups/{group:slug}', [GroupController::class, 'update'])->name('groups.update');
     Route::delete('groups/{group:slug}', [GroupController::class, 'destroy'])->name('groups.destroy');
@@ -310,6 +315,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('users', [DashboardController::class, 'users'])->name('users');
     Route::post('users/{user}/password', [DashboardController::class, 'issuePassword'])->name('users.password');
     Route::post('users/{user}/toggle-admin', [DashboardController::class, 'toggleAdmin'])->name('users.toggle-admin');
+    Route::post('settings', [DashboardController::class, 'saveSettings'])->name('settings')->middleware('throttle:20,1');
     Route::delete('users/{user}', [DashboardController::class, 'destroyUser'])->name('users.destroy');
     Route::get('push', [\App\Http\Controllers\Admin\PushSettingsController::class, 'index'])->name('push');
     Route::get('push/connect', \App\Http\Controllers\OAuthStartController::class)->name('push.connect');

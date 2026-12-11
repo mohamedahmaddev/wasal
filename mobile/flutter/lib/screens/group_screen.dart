@@ -77,6 +77,9 @@ class _GroupScreenState extends State<GroupScreen> {
     final name = TextEditingController(text: '${group['name'] ?? ''}');
     final description = TextEditingController(text: '${group['description'] ?? ''}');
     var isPrivate = group['privacy'] == 'private';
+    // Only offered when the server says this person decides it.
+    final canSetVisibility = group['can_set_visibility'] == true;
+    var openToAnyone = group['guest_view'] == true;
     var busy = false;
 
     await showModalBottomSheet<void>(
@@ -148,6 +151,15 @@ class _GroupScreenState extends State<GroupScreen> {
                 title: Text(isPrivate ? t('privacyPrivate') : t('privacyPublic')),
                 secondary: Icon(isPrivate ? Icons.lock_rounded : Icons.public_rounded),
               ),
+              if (canSetVisibility)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: openToAnyone,
+                  onChanged: (v) => setSheet(() => openToAnyone = v),
+                  title: Text(t('openToAnyone')),
+                  subtitle: Text(t('openToAnyoneHint'), style: const TextStyle(fontSize: 12)),
+                  secondary: Icon(openToAnyone ? Icons.public_rounded : Icons.group_rounded),
+                ),
               const SizedBox(height: 6),
               SizedBox(
                 width: double.infinity,
@@ -162,7 +174,8 @@ class _GroupScreenState extends State<GroupScreen> {
                             final updated = await api.updateGroup(widget.slug,
                                 name: newName,
                                 privacy: isPrivate ? 'private' : 'public',
-                                description: description.text);
+                                description: description.text,
+                                guestView: canSetVisibility ? openToAnyone : null);
                             if (!ctx.mounted) return;
                             Navigator.of(ctx).pop();
                             setState(() => _group = updated);

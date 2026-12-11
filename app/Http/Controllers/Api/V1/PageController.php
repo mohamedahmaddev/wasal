@@ -85,7 +85,14 @@ class PageController extends Controller
             'name' => ['required', 'string', 'min:3', 'max:60'],
             'category' => ['required', 'in:'.implode(',', Page::CATEGORIES)],
             'about' => ['nullable', 'string', 'max:300'],
+            'guest_view' => ['nullable', 'boolean'],
         ]);
+
+        unset($data['guest_view']);
+
+        if ($page->maySetVisibility($me)) {
+            $data['guest_view'] = $request->boolean('guest_view');
+        }
 
         $page->update($data);
 
@@ -194,6 +201,8 @@ class PageController extends Controller
             'followers_count' => (int) ($page->followers_count ?? $page->followers()->count()),
             'following' => $page->isFollowedBy($me),
             'mine' => $page->isOwner($me),
+            'guest_view' => (bool) $page->guest_view,
+            'can_set_visibility' => $page->maySetVisibility($me),
         ];
     }
 }

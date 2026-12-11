@@ -70,12 +70,21 @@ class GroupController extends Controller
         return redirect()->route('groups.show', $group)->with('status', __('الجروب اتعمل ✅'));
     }
 
-    public function show(Request $request, Group $group): View
+    public function show(Request $request, Group $group): View|RedirectResponse
     {
         $me = $request->user();
         $group->load('owner');
+
+        // A group the owner has not opened is for people with an account.
+        if ($me === null && ! $group->isOpenToGuests()) {
+            return redirect()->guest(route('login'));
+        }
+
         $isMember = $group->isMember($me);
-        $canSee = $group->privacy === 'public' || $isMember;
+        // Open to anyone means anyone, signed in or not; otherwise the wall is
+        // for members, and for everyone signed in while the group is public.
+        $canSee = $group->isOpenToGuests() || $isMember || ($me !== null && $group->privacy === 'public');
+        $hidden = $me !== null ? $me->blockedUserIds() : collect();
         $q = trim((string) $request->query('q', ''));
 
         return view('groups.show', [
@@ -85,7 +94,7 @@ class GroupController extends Controller
             // A private group still shows its name and who runs it, but not the wall.
             'posts' => $canSee
                 ? $group->posts()
-                    ->whereNotIn('posts.user_id', $me->blockedUserIds())
+                    ->whereNotIn('posts.user_id', $hidden)
                     ->with(['user', 'likes', 'comments' => fn ($q) => $q->notBlockedBy($me)->with('user'), 'reposts', 'repostOf'])
                     ->when($q !== '', fn ($query) => $query->whereRaw('lower(body) like ?', ['%'.mb_strtolower($q).'%']))
                     ->paginate(15)
@@ -210,23 +219,36 @@ class GroupController extends Controller
 
     public function edit(Request $request, Group $group): View
     {
-        abort_unless($group->isOwner($request->user()), 403);
+        // An admin of the group runs it as well as the owner does, and the site
+        // admin can step in, because the visibility switch is his call.
+        abort_unless($group->isAdmin($request->user()) || $request->user()?->is_admin, 403);
 
-        return view('groups.edit', ['group' => $group]);
+        return view('groups.edit', [
+            'group' => $group,
+            'canChooseVisibility' => $group->maySetVisibility($request->user()),
+        ]);
     }
 
     public function update(Request $request, Group $group, MediaService $media): RedirectResponse
     {
-        abort_unless($group->isOwner($request->user()), 403);
+        abort_unless($group->isAdmin($request->user()) || $request->user()?->is_admin, 403);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:60'],
             'description' => ['nullable', 'string', 'max:300'],
             'privacy' => ['required', 'in:public,private'],
+            'guest_view' => ['nullable', 'boolean'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:12288'],
         ], [], ['cover' => __('صورة الغلاف')]);
 
-        unset($data['cover']);
+        unset($data['cover'], $data['guest_view']);
+
+        // Who may open the group is the admin's switch, unless he left it to
+        // the people who run their own groups.
+        if ($group->maySetVisibility($request->user())) {
+            $data['guest_view'] = $request->boolean('guest_view');
+        }
+
         $group->update($data);
 
         // The cover is stored as the 16:9 band the group page shows.
