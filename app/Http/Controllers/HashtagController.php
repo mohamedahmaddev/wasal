@@ -55,6 +55,10 @@ class HashtagController extends Controller
         $query = app(\App\Services\MutedWords::class)->hideFrom($hashtag->posts()
             ->with(['user', 'likes', 'comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts'])
             ->whereNotIn('user_id', $blockedIds)
+            // A post written in a group or on a page stays there, so a closed
+            // group's words cannot be read off a hashtag.
+            ->whereNull('group_id')
+            ->whereNull('page_id')
             // "Not interested" holds here too, not only in the feed.
             ->whereNotIn('posts.id', $request->user()->hiddenPostIds())
             ->visibleTo($request->user()), $request->user());

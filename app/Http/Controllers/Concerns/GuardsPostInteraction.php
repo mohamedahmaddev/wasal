@@ -19,5 +19,10 @@ trait GuardsPostInteraction
 
         abort_if($author && $me && ($me->hasBlocked($author) || $author->hasBlocked($me)), 404);
         abort_unless($me && $post->visibleToViewer($me), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+
+        // Liking, saving or passing on a post written in a group or on a page
+        // needs the same door the post itself has, or a member could carry a
+        // closed group's words out with a repost.
+        abort_unless($post->containerAllows($me), 403, __('البوست ده جوه جروب أو صفحة مش مفتوحة.'));
     }
 }

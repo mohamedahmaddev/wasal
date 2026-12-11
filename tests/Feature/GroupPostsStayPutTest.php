@@ -54,4 +54,30 @@ class GroupPostsStayPutTest extends TestCase
         $this->actingAs($follower)->get('/')->assertOk()->assertDontSee('كلام الصفحة');
         $this->get('/@page_owner')->assertOk()->assertDontSee('كلام الصفحة');
     }
+
+    public function test_a_non_member_cannot_pass_a_closed_group_post_on(): void
+    {
+        $author = User::factory()->create();
+        $stranger = User::factory()->create();
+        $group = Group::create(['name' => 'جروب مقفول', 'slug' => 'closed-three', 'privacy' => 'private', 'owner_id' => $author->id]);
+        $group->members()->attach($author->id, ['role' => 'owner']);
+        $post = Post::create(['user_id' => $author->id, 'group_id' => $group->id, 'body' => 'كلام مقفول']);
+
+        $this->actingAs($stranger)->postJson('/posts/'.$post->id.'/repost')->assertForbidden();
+        $this->actingAs($stranger)->postJson('/posts/'.$post->id.'/like')->assertForbidden();
+        $this->actingAs($stranger)->postJson('/posts/'.$post->id.'/save')->assertForbidden();
+    }
+
+    public function test_a_hashtag_does_not_hand_out_a_closed_group_post(): void
+    {
+        $author = User::factory()->create();
+        $stranger = User::factory()->create();
+        $group = Group::create(['name' => 'جروب مقفول', 'slug' => 'closed-four', 'privacy' => 'private', 'owner_id' => $author->id]);
+        $group->members()->attach($author->id, ['role' => 'owner']);
+        Post::create(['user_id' => $author->id, 'group_id' => $group->id, 'body' => 'سر #مقفول']);
+
+        $hashtag = \App\Models\Hashtag::firstOrCreate(['name' => 'مقفول']);
+
+        $this->actingAs($stranger)->get('/hashtags/'.$hashtag->name)->assertOk()->assertDontSee('سر #مقفول');
+    }
 }

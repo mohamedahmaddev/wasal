@@ -253,6 +253,7 @@ class ContentController extends Controller
         abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
 
         abort_unless($post->visibleToViewer($request->user()), 403);
+        abort_unless($post->containerAllows($request->user()), 403);
 
         $blocked = $request->user()->blockedUserIds();
         $rows = $post->likes()->whereNotIn('user_id', $blocked)->with('user')->latest()->limit(100)->get();
@@ -269,6 +270,7 @@ class ContentController extends Controller
         abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
 
         abort_unless($post->visibleToViewer($request->user()), 403);
+        abort_unless($post->containerAllows($request->user()), 403);
 
         $blocked = $request->user()->blockedUserIds();
         $rows = $post->reposts()->whereNotIn('user_id', $blocked)->with('user')->latest()->limit(100)->get();
