@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * How many people opened a post. One count per person per day, so refreshing a
@@ -13,8 +14,17 @@ use Illuminate\Support\Facades\Cache;
  */
 class PostViews
 {
+    /** Whether the column is there; a deploy can land before its migration. */
+    private static ?bool $hasColumn = null;
+
     public static function record(Post $post, ?User $viewer): void
     {
+        self::$hasColumn ??= Schema::hasColumn('posts', 'views');
+
+        if (self::$hasColumn !== true) {
+            return;
+        }
+
         $target = $post->original();
 
         if ($viewer !== null && $viewer->id === $target->user_id) {
