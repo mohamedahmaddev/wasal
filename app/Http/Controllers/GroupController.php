@@ -83,7 +83,7 @@ class GroupController extends Controller
         $isMember = $group->isMember($me);
         // Open to anyone means anyone, signed in or not; otherwise the wall is
         // for members, and for everyone signed in while the group is public.
-        $canSee = $group->isOpenToGuests() || $isMember || ($me !== null && $group->privacy === 'public');
+        $canSee = $group->canSee($me);
         $hidden = $me !== null ? $me->blockedUserIds() : collect();
         $q = trim((string) $request->query('q', ''));
 

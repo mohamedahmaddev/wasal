@@ -120,7 +120,13 @@ class Group extends Model
     /** A private group is only readable by its members. */
     public function canSee(?User $user): bool
     {
-        return $this->privacy === 'public' || $this->isMember($user);
+        if ($this->isOpenToGuests() || $this->isMember($user)) {
+            return true;
+        }
+
+        // A public group is readable by everyone with an account; a guest only
+        // when the owner opened it.
+        return $user !== null && $this->privacy === 'public';
     }
 
     public function isOwner(?User $user): bool

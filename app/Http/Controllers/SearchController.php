@@ -49,6 +49,9 @@ class SearchController extends Controller
             $posts = app(MutedWords::class)->hideFrom(Post::query()
                 ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
                 ->whereNotIn('user_id', $request->user()->hiddenAuthorIds())
+                // Group and page posts stay in their group or page.
+                ->whereNull('group_id')
+                ->whereNull('page_id')
                 // A post the person said they are not interested in stays out of
                 // search as well; a "not interested" that comes back is noise.
                 ->whereNotIn('id', $request->user()->hiddenPostIds())

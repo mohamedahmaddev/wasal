@@ -37,7 +37,11 @@ class ProfileController extends Controller
         // A private account keeps its posts for the people it approved.
         $canSeePosts = $me === null ? ! $user->is_private : $user->visibleTo($me);
 
-        $posts = $user->posts()->with(['likes', 'comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts'])
+        $posts = $user->posts()
+            // What someone wrote inside a group or on a page stays there.
+            ->whereNull('group_id')
+            ->whereNull('page_id')
+            ->with(['likes', 'comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts'])
             ->when(! $canSeePosts, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($tab === 'media', fn ($q) => $q->whereNotNull('image'))
             ->withCount(['likes', 'comments'])

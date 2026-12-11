@@ -41,6 +41,9 @@ class PostController extends Controller
         \App\Services\PostViews::record($post, $viewer);
         abort_if($viewer && $post->user && ($viewer->hasBlocked($post->user) || $post->user->hasBlocked($viewer)), 404);
         abort_unless($post->visibleToViewer($viewer), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+
+        // A post written in a group or on a page is only as open as that place.
+        abort_unless($post->containerAllows($viewer), 403, __('البوست ده جوه جروب أو صفحة مش مفتوحة.'));
         $hidden = $viewer ? $viewer->blockedUserIds() : collect();
 
         // The thread can be read oldest first, newest first, or by how much
@@ -85,6 +88,9 @@ class PostController extends Controller
         abort_if($viewer && $post->user && ($viewer->hasBlocked($post->user) || $post->user->hasBlocked($viewer)), 404);
         abort_unless($post->visibleToViewer($viewer), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
 
+        // A post written in a group or on a page is only as open as that place.
+        abort_unless($post->containerAllows($viewer), 403, __('البوست ده جوه جروب أو صفحة مش مفتوحة.'));
+
         $hidden = $viewer ? $viewer->blockedUserIds() : collect();
 
         return view('posts.likes', [
@@ -104,6 +110,9 @@ class PostController extends Controller
         $viewer = $request->user();
         abort_if($viewer && $post->user && ($viewer->hasBlocked($post->user) || $post->user->hasBlocked($viewer)), 404);
         abort_unless($post->visibleToViewer($viewer), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+
+        // A post written in a group or on a page is only as open as that place.
+        abort_unless($post->containerAllows($viewer), 403, __('البوست ده جوه جروب أو صفحة مش مفتوحة.'));
 
         $hidden = $viewer ? $viewer->blockedUserIds() : collect();
 

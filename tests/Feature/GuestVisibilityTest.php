@@ -168,4 +168,40 @@ class GuestVisibilityTest extends TestCase
             ->assertJsonPath('group.can_set_visibility', true)
             ->assertJsonPath('group.guest_view', false);
     }
+
+    public function test_a_post_in_a_closed_group_does_not_open_through_its_own_link(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner);
+        $post = Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'كلام للأعضاء']);
+
+        $this->get('/posts/'.$post->id)->assertForbidden();
+
+        $group->forceFill(['guest_view' => true])->save();
+        $this->get('/posts/'.$post->id)->assertOk()->assertSee('كلام للأعضاء');
+    }
+
+    public function test_a_member_still_reads_the_post_of_a_closed_group(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->group($owner);
+        $group->members()->attach($member->id, ['role' => 'member']);
+        $post = Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'كلام للأعضاء']);
+
+        $this->actingAs($member)->get('/posts/'.$post->id)->assertOk();
+    }
+
+    public function test_a_post_on_a_closed_page_does_not_open_through_its_own_link(): void
+    {
+        $owner = User::factory()->create();
+        $closed = $this->page($owner);
+        $closedPost = Post::create(['user_id' => $owner->id, 'page_id' => $closed->id, 'body' => 'كلام على صفحة مقفولة']);
+
+        $this->get('/posts/'.$closedPost->id)->assertForbidden();
+
+        $open = $this->page($owner, ['guest_view' => true, 'slug' => 'open-page-two']);
+        $openPost = Post::create(['user_id' => $owner->id, 'page_id' => $open->id, 'body' => 'كلام على صفحة مفتوحة']);
+        $this->get('/posts/'.$openPost->id)->assertOk();
+    }
 }

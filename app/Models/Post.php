@@ -67,6 +67,24 @@ class Post extends Model
         return $viewer === null ? ! $author->is_private : $author->visibleTo($viewer);
     }
 
+    /**
+     * A post written inside a group or on a page is only as open as the place
+     * it was written in: its own link must not hand out what the group keeps
+     * for its members.
+     */
+    public function containerAllows(?User $viewer): bool
+    {
+        if ($this->group_id !== null) {
+            return $this->group !== null && $this->group->canSee($viewer);
+        }
+
+        if ($this->page_id !== null) {
+            return $viewer !== null || ($this->page !== null && $this->page->isOpenToGuests());
+        }
+
+        return true;
+    }
+
     public function scopeWithArchived(Builder $query): Builder
     {
         return $query->withoutGlobalScope('archived');

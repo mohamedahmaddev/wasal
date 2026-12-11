@@ -90,7 +90,13 @@ class PostRepository implements PostRepositoryInterface
         return $this->muted->hideFrom(Post::with($this->feedRelations($user))
             ->visibleTo($user)
             ->where(function ($query) use ($authorIds, $tagIds) {
-                $query->whereIn('user_id', $authorIds);
+                // A post written in a group or on a page stays there: it is not
+                // the author's personal post, and a closed group's words must
+                // not reach the followers' feed.
+                $query->where(fn ($own) => $own
+                    ->whereIn('user_id', $authorIds)
+                    ->whereNull('group_id')
+                    ->whereNull('page_id'));
 
                 if ($tagIds !== []) {
                     // A topic I follow brings its posts here too, but never a
@@ -111,6 +117,8 @@ class PostRepository implements PostRepositoryInterface
         return $this->muted->hideFrom(Post::with($this->feedRelations($user))
             ->visibleTo($user)
             ->whereNotIn('user_id', $user->hiddenAuthorIds())
+            ->whereNull('group_id')
+            ->whereNull('page_id')
             ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->latest()->paginate($perPage);
     }
@@ -186,6 +194,8 @@ class PostRepository implements PostRepositoryInterface
             ->select('id', 'user_id', 'body', 'image', 'repost_of_id', 'created_at')
             ->withCount(['likes', 'comments', 'reposts'])
             ->whereNotIn('user_id', $hidden)
+            ->whereNull('group_id')
+            ->whereNull('page_id')
             ->whereNotIn('id', $user->hiddenPostIds()), $user)
             ->when($since, fn ($q) => $q->where('created_at', '>=', $since))
             ->latest()

@@ -204,6 +204,8 @@ class ContentController extends Controller
         abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
         $post->load('user');
         abort_unless($post->visibleToViewer($request->user()), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+
+        abort_unless($post->containerAllows($request->user()), 403, __('البوست ده جوه جروب أو صفحة مش مفتوحة.'));
         \App\Services\PostViews::record($post, $request->user());
         $post->load('repostOf.user')->loadCount(['likes', 'comments', 'reposts']);
         $this->markReposted(collect([$post]), $request->user());
