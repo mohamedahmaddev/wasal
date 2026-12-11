@@ -1,5 +1,15 @@
 @extends('layouts.app', ['title' => __('تطبيق وصال للأندرويد')])
 
+@section('og')
+    @include('partials.og', [
+        'ogType' => 'website',
+        'ogTitle' => __('تطبيق وصال للأندرويد'),
+        'ogDescription' => __('نفس حسابك ونفس الناس، بس أسرع في إيدك. نزّل تطبيق وصال للأندرويد.'),
+        'ogImage' => url('icons/icon-512.png'),
+        'ogUrl' => route('app.download'),
+    ])
+@endsection
+
 @section('content')
 <div class="space-y-4">
     <div class="glass p-6 text-center fade-up">
