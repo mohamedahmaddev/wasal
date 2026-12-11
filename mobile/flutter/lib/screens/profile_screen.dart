@@ -13,6 +13,7 @@ import 'edit_profile_screen.dart';
 import 'event_screen.dart';
 import 'events_screen.dart' show eventWhen, eventCountdown;
 import 'saved_screen.dart';
+import 'chat_screen.dart';
 import 'connections_screen.dart';
 import 'visitors_screen.dart';
 import 'settings_screen.dart';
@@ -230,6 +231,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
               icon: const Icon(Icons.edit_outlined),
               tooltip: t('editProfile'),
+            ),
+          if (!profile.isMe && profile.canMessage)
+            IconButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => ChatScreen(partner: profile.author)),
+              ),
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              tooltip: t('sendMessage'),
             ),
           if (!profile.isMe)
             IconButton(

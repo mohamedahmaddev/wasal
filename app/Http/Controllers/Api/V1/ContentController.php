@@ -648,6 +648,9 @@ class ContentController extends Controller
             'followed_by_me' => $me->id !== $user->id && $me->following()->where('users.id', $user->id)->exists(),
             'requested_by_me' => $me->id !== $user->id && $me->sentFollowRequests()->where('users.id', $user->id)->exists(),
             'can_view_posts' => $me->id === $user->id || ! $user->is_private || $me->following()->where('users.id', $user->id)->exists(),
+            // The app hides its message button instead of opening a chat the
+            // person has closed to this reader.
+            'can_message' => $me->id !== $user->id && $me->canMessage($user),
             'mutual' => $user->mutualFollowersCount($me),
         ]]);
     }

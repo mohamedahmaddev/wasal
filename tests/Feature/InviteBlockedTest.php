@@ -259,4 +259,20 @@ class InviteBlockedTest extends TestCase
         $author->update(['is_private' => true]);
         $this->withHeaders($this->headers($me))->getJson('/api/v1/posts/'.$post->id.'/reposters')->assertStatus(403);
     }
+
+    public function test_the_profile_says_whether_this_person_takes_a_message(): void
+    {
+        $me = User::factory()->create();
+        $open = User::factory()->create(['username' => 'msg_open']);
+        $shut = User::factory()->create(['username' => 'msg_shut', 'message_privacy' => 'off']);
+        $blocked = User::factory()->create(['username' => 'msg_blocked']);
+        $me->blockedUsers()->attach($blocked->id);
+
+        $this->withHeaders($this->headers($me))->getJson('/api/v1/users/msg_open')->assertOk()
+            ->assertJsonPath('data.can_message', true);
+        $this->withHeaders($this->headers($me))->getJson('/api/v1/users/msg_shut')->assertOk()
+            ->assertJsonPath('data.can_message', false);
+        // A blocked pair never gets there: the profile itself is a 404.
+        $this->withHeaders($this->headers($me))->getJson('/api/v1/users/msg_blocked')->assertStatus(404);
+    }
 }
