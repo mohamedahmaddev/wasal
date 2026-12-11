@@ -187,11 +187,11 @@ class Post extends Model
 
     public function imageThumbUrl(): ?string
     {
-        return \App\Services\MediaService::thumbUrlFor($this->image);
+        return \App\Services\MediaService::signedThumbUrlFor($this->image);
     }
 
     public function imageUrl(): ?string
     {
-        return \App\Services\MediaService::urlFor($this->image);
+        return \App\Services\MediaService::signedUrlFor($this->image);
     }
 }

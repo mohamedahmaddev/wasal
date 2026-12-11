@@ -390,13 +390,13 @@ class User extends Authenticatable
     /** The uploaded cover, or null when the gradient should show instead. */
     public function coverUrl(): ?string
     {
-        return $this->cover ? \App\Services\MediaService::urlFor($this->cover) : null;
+        return $this->cover ? \App\Services\MediaService::signedUrlFor($this->cover) : null;
     }
 
     public function avatarUrl(): string
     {
         return $this->avatar
-            ? \App\Services\MediaService::urlFor($this->avatar)
+            ? \App\Services\MediaService::signedUrlFor($this->avatar)
             : 'https://ui-avatars.com/api/?name='.urlencode($this->name).'&background=0d9488&color=fff';
     }
 }

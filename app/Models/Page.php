@@ -49,7 +49,7 @@ class Page extends Model
 
     public function coverUrl(): ?string
     {
-        return $this->cover ? \App\Services\MediaService::urlFor($this->cover) : null;
+        return $this->cover ? \App\Services\MediaService::signedUrlFor($this->cover) : null;
     }
 
     public function isFollowedBy(?User $user): bool

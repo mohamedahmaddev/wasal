@@ -64,7 +64,7 @@ class Group extends Model
 
     public function coverUrl(): ?string
     {
-        return $this->cover ? \App\Services\MediaService::urlFor($this->cover) : null;
+        return $this->cover ? \App\Services\MediaService::signedUrlFor($this->cover) : null;
     }
 
     /** The owner or one of the admins: the people who run the group. */

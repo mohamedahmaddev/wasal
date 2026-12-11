@@ -143,6 +143,19 @@ class MediaService
     }
 
     /** The small copy of an image upload, falling back to the original. */
+    /** The same thumbnail, signed so a page a guest can open still shows it. */
+    public static function signedThumbUrlFor(?string $path, int $hours = 72): ?string
+    {
+        if (! $id = self::idFrom($path)) {
+            return self::signedUrlFor($path, $hours);
+        }
+
+        $media = Media::find($id);
+        $thumbId = $media && $media->thumb_id ? $media->thumb_id : $id;
+
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute('media.show', now()->addHours($hours), ['media' => $thumbId]);
+    }
+
     public static function thumbUrlFor(?string $path): ?string
     {
         if (! $id = self::idFrom($path)) {
