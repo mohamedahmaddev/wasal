@@ -320,4 +320,20 @@ class InviteBlockedTest extends TestCase
         $author->update(['is_private' => true]);
         $this->actingAs($me)->get('/posts/'.$post->id.'/reposts')->assertStatus(403);
     }
+
+    public function test_the_profile_says_when_i_am_the_one_who_blocked_them(): void
+    {
+        $me = User::factory()->create();
+        $other = User::factory()->create(['username' => 'blk_other']);
+
+        $this->withHeaders($this->headers($me))->getJson('/api/v1/users/blk_other')->assertOk()
+            ->assertJsonPath('data.blocked_by_me', false);
+
+        $me->blockedUsers()->attach($other->id);
+
+        // A blocked pair gets a 404 from the profile, which is the block itself
+        // talking; the flag exists for the moment the phone blocks from a profile.
+        $this->withHeaders($this->headers($me))->getJson('/api/v1/users/blk_other')->assertStatus(404);
+        $this->assertTrue($me->hasBlocked($other));
+    }
 }

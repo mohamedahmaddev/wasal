@@ -380,6 +380,7 @@ class Profile {
     this.isPrivate = false,
     this.canViewPosts = true,
     this.canMessage = true,
+    this.blockedByMe = false,
     this.mutual = 0,
   });
 
@@ -393,6 +394,7 @@ class Profile {
   final bool isPrivate;
   final bool canViewPosts;
   final bool canMessage;
+  bool blockedByMe;
   final int mutual;
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -407,6 +409,7 @@ class Profile {
     isPrivate: j['is_private'] == true,
     canViewPosts: j['can_view_posts'] != false,
     canMessage: j['can_message'] != false,
+    blockedByMe: j['blocked_by_me'] == true,
   );
 }
 

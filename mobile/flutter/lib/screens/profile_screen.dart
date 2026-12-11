@@ -88,6 +88,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// Blocking hides the person from everything here; unblocking gives it back.
+  Future<void> _toggleBlock(Profile profile) async {
+    final state = AppScope.of(context);
+    final t = T(state.lang);
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (!profile.blockedByMe) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t('blockAccount')),
+          content: Text(t('blockAccountHint')),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t('cancel'))),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t('blockAccount'))),
+          ],
+        ),
+      );
+      if (sure != true) return;
+    }
+
+    try {
+      final blocked = await state.api.toggleBlock(profile.author.username);
+      if (!mounted) return;
+      setState(() => profile.blockedByMe = blocked);
+      messenger.showSnackBar(SnackBar(content: Text(blocked ? t('blocked') : t('unblocked'))));
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+    }
+  }
+
   Future<void> _toggleFollow() async {
     final profile = _profile;
     if (profile == null || profile.isMe) return;
@@ -231,6 +263,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
               icon: const Icon(Icons.edit_outlined),
               tooltip: t('editProfile'),
+            ),
+          if (!profile.isMe)
+            IconButton(
+              onPressed: () => _toggleBlock(profile),
+              icon: Icon(profile.blockedByMe ? Icons.lock_open_rounded : Icons.block_rounded),
+              tooltip: profile.blockedByMe ? t('unblock') : t('blockAccount'),
             ),
           if (!profile.isMe && profile.canMessage)
             IconButton(
