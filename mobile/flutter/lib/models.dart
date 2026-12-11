@@ -748,16 +748,3 @@ class SettingsData {
         .toList(),
   );
 }
-
-/// One earlier wording of a post, kept when the author edits it.
-class PostRevision {
-  const PostRevision({required this.body, this.at});
-
-  final String body;
-  final DateTime? at;
-
-  static PostRevision fromJson(Map<String, dynamic> j) => PostRevision(
-        body: (j['body'] ?? '') as String,
-        at: j['at'] == null ? null : DateTime.tryParse('${j['at']}')?.toLocal(),
-      );
-}
