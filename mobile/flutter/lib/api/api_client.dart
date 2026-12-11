@@ -484,6 +484,7 @@ class ApiClient {
     List<({String name, int count})> hashtags,
     List<({String slug, String name, int count, String? subtitle})> groups,
     List<({String slug, String name, int count, String? subtitle})> pages,
+    List<({int id, String title, String when, String? place})> events,
   })> search(String q) async {
     final body = Map<String, dynamic>.from(await _get('/search', query: {'q': q}) as Map);
     return (
@@ -506,6 +507,14 @@ class ApiClient {
                 name: '${e['name']}',
                 count: ((e['followers'] as num?) ?? 0).toInt(),
                 subtitle: e['category'] == null ? null : '${e['category']}',
+              ))
+          .toList(),
+      events: ((body['events'] as List?) ?? const [])
+          .map((e) => (
+                id: ((e as Map)['id'] as num?)?.toInt() ?? 0,
+                title: '${e['title']}',
+                when: '${e['starts_at'] ?? ''}',
+                place: e['place'] == null ? null : '${e['place']}',
               ))
           .toList(),
     );

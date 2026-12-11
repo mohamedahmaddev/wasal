@@ -821,7 +821,7 @@ class ContentController extends Controller
         $me = $request->user();
 
         if (mb_strlen($q) < 2) {
-            return response()->json(['users' => [], 'posts' => [], 'hashtags' => [], 'groups' => [], 'pages' => []]);
+            return response()->json(['users' => [], 'posts' => [], 'hashtags' => [], 'groups' => [], 'pages' => [], 'events' => []]);
         }
 
         $blocked = $me->blockedUserIds();
@@ -887,12 +887,28 @@ class ContentController extends Controller
                 'followers' => (int) $p->followers_count,
             ]);
 
+        // Events too: a public one still ahead is something people look for.
+        $events = \App\Models\Event::query()
+            ->where('privacy', 'public')
+            ->where('starts_at', '>=', now())
+            ->where(fn ($x) => $x->where('title', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
+            ->orderBy('starts_at')
+            ->limit(10)
+            ->get()
+            ->map(fn ($e) => [
+                'id' => $e->id,
+                'title' => $e->title,
+                'starts_at' => $e->starts_at?->toIso8601String(),
+                'place' => $e->place,
+            ]);
+
         return response()->json([
             'users' => $users->values(),
             'posts' => $posts->values(),
             'hashtags' => $hashtags->values(),
             'groups' => $groups->values(),
             'pages' => $pages->values(),
+            'events' => $events->values(),
         ]);
     }
 

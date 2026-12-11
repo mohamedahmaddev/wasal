@@ -151,12 +151,14 @@ class _DemoApi extends ApiClient {
     List<({String name, int count})> hashtags,
     List<({String slug, String name, int count, String? subtitle})> groups,
     List<({String slug, String name, int count, String? subtitle})> pages,
+    List<({int id, String title, String when, String? place})> events,
   })> search(String q) async => (
         users: [_ali],
         posts: [Post(id: 9, body: 'بوست في البحث', author: _ali)],
         hashtags: [(name: 'وصال', count: 3)],
         groups: [(slug: 'g1', name: 'جروب البحث', count: 2, subtitle: null)],
         pages: [(slug: 'p1', name: 'صفحة البحث', count: 5, subtitle: null)],
+        events: [(id: 3, title: 'مناسبة في البحث', when: '2026-12-20T19:00:00+02:00', place: 'الزقازيق')],
       );
 
   String lastHashtagSort = 'latest';

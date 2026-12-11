@@ -9,7 +9,7 @@
 
     @if($q !== '')
         <div class="flex flex-wrap gap-2 pb-1">
-            @foreach(['all' => __('الكل'), 'people' => __('ناس'), 'posts' => __('بوستات'), 'hashtags' => __('هاشتاجات'), 'groups' => __('جروبات'), 'pages' => __('صفحات')] as $key => $label)
+            @foreach(['all' => __('الكل'), 'people' => __('ناس'), 'posts' => __('بوستات'), 'hashtags' => __('هاشتاجات'), 'groups' => __('جروبات'), 'pages' => __('صفحات'), 'events' => __('مناسبات')] as $key => $label)
                 <a href="{{ route('search', $key === 'all' ? ['q' => $q] : ['q' => $q, 'type' => $key]) }}"
                    class="glass px-4 py-2 text-sm whitespace-nowrap {{ ($type ?? 'all') === $key ? 'grad' : '' }}"
                    style="{{ ($type ?? 'all') === $key ? 'color:var(--onacc)' : '' }}">{{ $label }}</a>
@@ -82,6 +82,24 @@
             </section>
         @endif
 
+        @if($events->isNotEmpty())
+            <section data-section="events" class="space-y-2">
+                <h3 class="font-bold px-1">{{ __('مناسبات') }}</h3>
+                @foreach($events as $event)
+                    <a href="{{ route('events.show', $event) }}" class="glass p-4 flex items-center justify-between gap-3">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <span class="ib" style="background:rgba(255,255,255,.08)"><x-icon name="clock" :size="18"/></span>
+                            <span class="min-w-0">
+                                <span class="font-bold block truncate">{{ $event->title }}</span>
+                                <span class="text-xs block truncate" style="color:var(--muted)">{{ $event->starts_at?->translatedFormat('j M · g:i A') }} · {{ $event->going_count + $event->interested_count }} {{ __('مهتم') }}</span>
+                            </span>
+                        </span>
+                        <x-icon name="chev-l" :size="16"/>
+                    </a>
+                @endforeach
+            </section>
+        @endif
+
         @if($users->isNotEmpty())
             <section data-section="people" class="space-y-2">
                 <h3 class="font-bold px-1">{{ __('ناس') }}</h3>
@@ -119,7 +137,7 @@
             </section>
         @endif
 
-        @if($users->isEmpty() && $posts->isEmpty() && $hashtags->isEmpty() && $groups->isEmpty() && $pages->isEmpty())
+        @if($users->isEmpty() && $posts->isEmpty() && $hashtags->isEmpty() && $groups->isEmpty() && $pages->isEmpty() && $events->isEmpty())
             <div class="glass p-8 text-center" style="color:var(--muted)">{{ __('مفيش نتائج لـ').' «'.$q.'»' }}</div>
         @endif
     @endif

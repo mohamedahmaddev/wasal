@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
 use App\Models\Group;
 use App\Models\Hashtag;
 use App\Models\Page;
@@ -21,7 +22,7 @@ class SearchController extends Controller
         // The page used to drop five kinds of result on you at once. The tabs
         // ask for one at a time; an unknown tab falls back to all of them.
         $type = (string) $request->query('type', 'all');
-        $type = in_array($type, ['all', 'people', 'posts', 'hashtags', 'groups', 'pages'], true) ? $type : 'all';
+        $type = in_array($type, ['all', 'people', 'posts', 'hashtags', 'groups', 'pages', 'events'], true) ? $type : 'all';
 
         $blockedIds = $request->user()->blockedUserIds();
 
@@ -30,6 +31,7 @@ class SearchController extends Controller
         $hashtags = collect();
         $groups = collect();
         $pages = collect();
+        $events = collect();
 
         if ($q !== '') {
             // «احمد» و«أحمد»، و«مصطفى» و«مصطفي»: نفس الاسم في البحث.
@@ -87,6 +89,18 @@ class SearchController extends Controller
                 ->limit(10)
                 ->get();
 
+            // Events people can still go to: a past one is history, not a
+            // result someone is looking for.
+            $events = Event::query()
+                ->where('privacy', 'public')
+                ->where('starts_at', '>=', now())
+                ->where(fn ($query) => $query->where('title', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
+                ->with('host')
+                ->withCount(['going', 'interested'])
+                ->orderBy('starts_at')
+                ->limit(10)
+                ->get();
+
             // One tab shows one kind of result, so the others go away.
             if ($type !== 'all') {
                 if ($type !== 'people') {
@@ -104,6 +118,9 @@ class SearchController extends Controller
                 if ($type !== 'pages') {
                     $pages = collect();
                 }
+                if ($type !== 'events') {
+                    $events = collect();
+                }
             }
         }
 
@@ -113,6 +130,7 @@ class SearchController extends Controller
             'hashtags' => $hashtags,
             'groups' => $groups,
             'pages' => $pages,
+            'events' => $events,
             'q' => $q,
             'type' => $type,
         ]);

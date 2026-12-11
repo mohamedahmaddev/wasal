@@ -8,6 +8,8 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'event_screen.dart';
+import 'events_screen.dart';
 import 'group_screen.dart';
 import 'people_screen.dart';
 import 'hashtag_screen.dart';
@@ -33,6 +35,7 @@ class _SearchScreenState extends State<SearchScreen> {
   List<({String name, int count})> _hashtags = const [];
   List<({String slug, String name, int count, String? subtitle})> _groups = const [];
   List<({String slug, String name, int count, String? subtitle})> _pages = const [];
+  List<({int id, String title, String when, String? place})> _events = const [];
   /// Which kind of result is on screen. The box searches everything at once,
   /// the tabs decide what is shown: the same chips as the website.
   String _tab = 'all';
@@ -129,6 +132,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _hashtags = const [];
         _groups = const [];
         _pages = const [];
+        _events = const [];
         _error = null;
       });
       return;
@@ -147,6 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _hashtags = res.hashtags;
         _groups = res.groups;
         _pages = res.pages;
+        _events = res.events;
         _loading = false;
       });
     } catch (e) {
@@ -167,6 +172,7 @@ class _SearchScreenState extends State<SearchScreen> {
       ('hashtags', 'hashtags'),
       ('groups', 'groups'),
       ('pages', 'pages'),
+      ('events', 'eventsTab'),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
@@ -189,7 +195,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final t = T(AppScope.of(context).lang);
-    final empty = _users.isEmpty && _posts.isEmpty && _hashtags.isEmpty && _groups.isEmpty && _pages.isEmpty;
+    final empty = _users.isEmpty && _posts.isEmpty && _hashtags.isEmpty && _groups.isEmpty && _pages.isEmpty && _events.isEmpty;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -306,6 +312,30 @@ class _SearchScreenState extends State<SearchScreen> {
                             trailing: const Icon(Icons.chevron_left_rounded),
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(builder: (_) => PageScreen(slug: p.slug, name: p.name)),
+                            ),
+                          ),
+                        ),
+                        if (_events.isNotEmpty && (_tab == 'all' || _tab == 'events')) SectionTitle(t('eventsTab')),
+                        if (_tab == 'all' || _tab == 'events')
+                          ..._events.map(
+                          (e) => ListTile(
+                            leading: const Icon(Icons.event_rounded),
+                            title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: Text(
+                              [eventWhen(DateTime.tryParse(e.when)), if (e.place != null) e.place!].where((x) => x.isNotEmpty).join(' · '),
+                            ),
+                            trailing: const Icon(Icons.chevron_left_rounded),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => EventScreen(
+                                  event: EventItem(
+                                    id: e.id,
+                                    title: e.title,
+                                    place: e.place,
+                                    startsAt: DateTime.tryParse(e.when),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
