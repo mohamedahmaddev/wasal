@@ -23,7 +23,9 @@ class CallService
             abort(422, __('مش ممكن تكلم نفسك.'));
         }
 
-        if ($callee->blockedUserIds()->contains($caller->id)) {
+        // A ring is louder than a message, so it follows the same door: whoever
+        // set "who can message me" to followers or off cannot be rung past it.
+        if (! $caller->canMessage($callee)) {
             abort(403, __('مش ممكن تكلم الشخص ده.'));
         }
 

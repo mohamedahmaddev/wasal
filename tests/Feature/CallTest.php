@@ -332,4 +332,30 @@ class CallTest extends TestCase
             ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']])
             ->assertStatus(409);
     }
+
+    public function test_a_call_obeys_who_may_message_me(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create(['message_privacy' => 'followers']);
+
+        $payload = ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']];
+
+        // A stranger cannot ring a person who keeps messages to followers.
+        $this->withHeaders($this->bearer($caller))->postJson('/api/v1/calls', $payload)->assertStatus(403);
+        $this->assertSame(0, Call::count());
+
+        // A follower can.
+        $caller->following()->attach($callee->id);
+        $this->withHeaders($this->bearer($caller))->postJson('/api/v1/calls', $payload)->assertCreated();
+
+        // "Off" shuts the door for everyone.
+        $callee->update(['message_privacy' => 'off']);
+        $other = User::factory()->create();
+        $other->following()->attach($callee->id);
+        $this->withHeaders($this->bearer($other))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']])
+            ->assertStatus(403);
+    }
 }
