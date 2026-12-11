@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use App\Listeners\SendSocialNotification;
 use App\View\Composers\LayoutComposer;
@@ -28,6 +29,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Ids are numbers. Without this a link with a word where the number
+        // should be, which every crawler eventually asks for, reached the
+        // database and came back as a 500 instead of a plain 404.
+        foreach (['post', 'comment', 'story', 'media', 'highlight', 'event', 'message'] as $id) {
+            Route::pattern($id, '[0-9]+');
+        }
+
         if (request()->header('X-Forwarded-Proto') === 'https') {
             URL::forceScheme('https');
         }
