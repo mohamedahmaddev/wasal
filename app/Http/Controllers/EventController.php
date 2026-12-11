@@ -172,6 +172,9 @@ class EventController extends Controller
             ? $me->followers()
                 ->whereNotIn('users.id', $event->attendees()->select('user_id'))
                 ->whereNotIn('users.id', $event->invites()->select('invited_id'))
+                // Someone I blocked is not an invitation I can send: the invite
+                // itself refuses, so offering the name is only a dead end.
+                ->whereNotIn('users.id', $me->blockedUserIds())
                 ->where('users.id', '!=', $me->id)
                 ->limit(12)
                 ->get()
