@@ -25,10 +25,12 @@ class PostRepository implements PostRepositoryInterface
     private function feedRelations(User $viewer): array
     {
         $blocked = $viewer->blockedUserIds();
-        $comments = fn ($q) => $q->whereNotIn('user_id', $blocked)->with('user');
+        // A card draws each comment's reactions and any poll, so they come with
+        // the card: one query each per page instead of one per card.
+        $comments = fn ($q) => $q->whereNotIn('user_id', $blocked)->with(['user', 'reactions']);
 
         return [
-            'user', 'likes', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.reposts',
+            'user', 'likes', 'reposts', 'poll', 'repostOf.user', 'repostOf.likes', 'repostOf.reposts', 'repostOf.poll',
             'comments' => $comments,
             'repostOf.comments' => $comments,
         ];

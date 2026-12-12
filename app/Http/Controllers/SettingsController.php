@@ -151,6 +151,7 @@ class SettingsController extends Controller
 
         $on = $me->hasMuted($user);
         $on ? $me->mutedUsers()->detach($user->id) : $me->mutedUsers()->attach($user->id);
+        $me->forgetMutedUsers();
 
         if ($request->wantsJson()) {
             return response()->json(['muted' => ! $on]);

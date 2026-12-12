@@ -41,7 +41,7 @@ class ProfileController extends Controller
             // What someone wrote inside a group or on a page stays there.
             ->whereNull('group_id')
             ->whereNull('page_id')
-            ->with(['likes', 'comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts'])
+            ->with(['likes', 'poll', 'comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with(['user', 'reactions']), 'user', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.poll', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with(['user', 'reactions']), 'repostOf.reposts'])
             ->when(! $canSeePosts, fn ($q) => $q->whereRaw('1 = 0'))
             ->when($tab === 'media', fn ($q) => $q->whereNotNull('image'))
             ->withCount(['likes', 'comments'])

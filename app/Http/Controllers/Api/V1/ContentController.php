@@ -1006,6 +1006,7 @@ class ContentController extends Controller
         $on = $me->savedPosts()->where('post_id', $post->id)->exists();
 
         $on ? $me->savedPosts()->detach($post->id) : $me->savedPosts()->attach($post->id);
+        $me->forgetSavedPosts();
 
         return response()->json(['saved' => ! $on]);
     }

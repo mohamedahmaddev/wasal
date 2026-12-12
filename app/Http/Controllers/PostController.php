@@ -59,7 +59,7 @@ class PostController extends Controller
 
         $post->load([
             'user', 'likes', 'reposts', 'repostOf.user', 'repostOf.likes', 'repostOf.comments' => fn ($q) => $q->notBlockedBy(auth()->user())->with('user'), 'repostOf.reposts',
-            'comments' => fn ($q) => $order($q->whereNotIn('comments.user_id', $hidden)->with('user')->withCount('reactions')->orderByRaw('case when pinned_at is null then 1 else 0 end')),
+            'comments' => fn ($q) => $order($q->whereNotIn('comments.user_id', $hidden)->with(['user', 'reactions'])->withCount('reactions')->orderByRaw('case when pinned_at is null then 1 else 0 end')),
         ]);
 
         // A few faces under the post, newest first, so the page shows who liked it.
@@ -210,9 +210,12 @@ class PostController extends Controller
 
         if ($on) {
             $me->savedPosts()->detach($target->id);
+            $me->forgetSavedPosts();
         } else {
             $me->savedPosts()->attach($target->id);
+            $me->forgetSavedPosts();
         }
+
 
         return response()->json([
             'saved' => ! $on,

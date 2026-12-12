@@ -157,6 +157,20 @@ class User extends Authenticatable
         return $this->belongsToMany(\App\Models\Post::class, 'saved_posts')->withTimestamps();
     }
 
+    /** Is this post in my saved list? Read once for the page, not once per card. */
+    public function hasSavedPost(int $postId): bool
+    {
+        $ids = \App\Support\PerRequest::remember('wasal.saved.'.$this->getKey(), fn () => $this->savedPosts()->pluck('posts.id')->all());
+
+        return in_array($postId, $ids, true);
+    }
+
+    /** Forgets the saved list, for a request that changes it. */
+    public function forgetSavedPosts(): void
+    {
+        \App\Support\PerRequest::forget('wasal.saved.'.$this->getKey());
+    }
+
     /** Users this user has blocked. */
     public function blockedUsers(): BelongsToMany
     {
@@ -171,7 +185,9 @@ class User extends Authenticatable
 
     public function hasBlocked(User $user): bool
     {
-        return $this->blockedUsers()->where('blocked_id', $user->id)->exists();
+        // Answered from the list read once for this request: a page of cards
+        // asks this once per card.
+        return $this->blockedUserIds()->contains($user->id);
     }
 
     public function isBlockedBy(User $user): bool
@@ -205,10 +221,16 @@ class User extends Authenticatable
     /** IDs of users blocked in either direction, read through the relationships. */
     public function blockedUserIds(): \Illuminate\Support\Collection
     {
-        return $this->blockedUsers()->pluck('users.id')
+        return \App\Support\PerRequest::remember('wasal.blocked.'.$this->getKey(), fn () => $this->blockedUsers()->pluck('users.id')
             ->merge($this->blockedBy()->pluck('users.id'))
             ->unique()
-            ->values();
+            ->values());
+    }
+
+    /** Forgets the block list, for a request that changes it. */
+    public function forgetBlockedUsers(): void
+    {
+        \App\Support\PerRequest::forget('wasal.blocked.'.$this->getKey());
     }
 
     /** People whose posts this user muted: still visitable, just out of the streams. */
@@ -219,12 +241,18 @@ class User extends Authenticatable
 
     public function mutedUserIds(): \Illuminate\Support\Collection
     {
-        return $this->mutedUsers()->pluck('users.id');
+        return \App\Support\PerRequest::remember('wasal.muted.'.$this->getKey(), fn () => $this->mutedUsers()->pluck('users.id'));
     }
 
     public function hasMuted(User $user): bool
     {
-        return $this->mutedUsers()->where('muted_id', $user->id)->exists();
+        return $this->mutedUserIds()->contains($user->id);
+    }
+
+    /** Forgets the muted list, for a request that changes it. */
+    public function forgetMutedUsers(): void
+    {
+        \App\Support\PerRequest::forget('wasal.muted.'.$this->getKey());
     }
 
     /** Authors kept out of this user's feeds: blocked in either direction, or muted. */

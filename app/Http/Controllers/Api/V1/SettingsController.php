@@ -106,6 +106,7 @@ class SettingsController extends Controller
 
         $on = $me->hasMuted($user);
         $on ? $me->mutedUsers()->detach($user->id) : $me->mutedUsers()->attach($user->id);
+        $me->forgetMutedUsers();
 
         return response()->json([
             'muted' => ! $on,
@@ -159,10 +160,12 @@ class SettingsController extends Controller
 
         if ($me->hasBlocked($user)) {
             $me->blockedUsers()->detach($user->id);
+            $me->forgetBlockedUsers();
             $blocked = false;
             $message = __('اتفك البلوك.');
         } else {
             $me->blockedUsers()->attach($user->id);
+            $me->forgetBlockedUsers();
             $me->following()->detach($user->id);
             $user->following()->detach($me->id);
             $blocked = true;

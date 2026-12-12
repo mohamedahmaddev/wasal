@@ -17,10 +17,12 @@ class BlockController extends Controller
 
         if ($me->hasBlocked($user)) {
             $me->blockedUsers()->detach($user->id);
+            $me->forgetBlockedUsers();
             $blocked = false;
             $message = __('اتفك البلوك.');
         } else {
             $me->blockedUsers()->attach($user->id);
+            $me->forgetBlockedUsers();
             $me->following()->detach($user->id);
             $user->following()->detach($me->id);
             $blocked = true;
