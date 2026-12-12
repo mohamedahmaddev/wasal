@@ -33,6 +33,12 @@ interface MessageRepositoryInterface
     public function lastBetween(User $a, User $b): ?Message;
 
     /** @return int how many messages turned read */
+    /** @param  array<int, int>  $partnerIds  @return array<int, Message> */
+    public function lastWithEach(User $me, array $partnerIds): array;
+
+    /** @param  array<int, int>  $partnerIds  @return array<int, int> */
+    public function unreadCountsFrom(User $me, array $partnerIds): array;
+
     public function markRead(User $from, User $to): int;
 
     public function unreadCountFor(User $user): int;

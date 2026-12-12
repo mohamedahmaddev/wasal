@@ -144,8 +144,13 @@ class InboxController extends Controller
         $muted = \App\Models\ChatMute::idsFor($me);
         $pinned = \App\Models\ChatPin::idsFor($me);
 
-        $rows = $this->users->byIds($this->messages->partnerIds($me)->all())
-            ->map(fn (User $u) => ['partner' => $u, 'last' => $this->messages->lastBetween($me, $u), 'unread' => $this->messages->unreadFrom($u, $me)])
+        $partnerIds = $this->messages->partnerIds($me)->all();
+        // Two queries for the whole list instead of two per conversation.
+        $lasts = $this->messages->lastWithEach($me, $partnerIds);
+        $unread = $this->messages->unreadCountsFrom($me, $partnerIds);
+
+        $rows = $this->users->byIds($partnerIds)
+            ->map(fn (User $u) => ['partner' => $u, 'last' => $lasts[$u->id] ?? null, 'unread' => $unread[$u->id] ?? 0])
             ->sortByDesc(fn ($c) => $c['last']?->created_at)
             // Pinned conversations sit on top; the newest still leads inside each group.
             ->sortBy(fn ($c) => in_array($c['partner']->id, $pinned, true) ? 0 : 1)

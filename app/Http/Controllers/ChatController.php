@@ -32,11 +32,16 @@ class ChatController extends Controller
         $q = trim((string) $request->query('q', ''));
         $pinned = \App\Models\ChatPin::idsFor($me);
 
-        $conversations = $this->users->byIds($this->messages->partnerIds($me)->all())
+        $partnerIds = $this->messages->partnerIds($me)->all();
+        // Two queries for the whole inbox instead of two per conversation.
+        $lasts = $this->messages->lastWithEach($me, $partnerIds);
+        $unread = $this->messages->unreadCountsFrom($me, $partnerIds);
+
+        $conversations = $this->users->byIds($partnerIds)
             ->map(fn (User $partner) => [
                 'partner' => $partner,
-                'last' => $this->messages->lastBetween($me, $partner),
-                'unread' => $this->messages->unreadFrom($partner, $me),
+                'last' => $lasts[$partner->id] ?? null,
+                'unread' => $unread[$partner->id] ?? 0,
             ])
             ->sortByDesc(fn (array $c) => $c['last']?->created_at)
             // Pinned conversations sit on top; the newest still leads inside each group.

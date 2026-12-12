@@ -135,6 +135,65 @@ class MessageRepository implements MessageRepositoryInterface
         return $this->between($a, $b)->latest('id')->first();
     }
 
+    /**
+     * The newest message with each of these people, keyed by their id.
+     *
+     * The inbox asked this once per conversation, and the database lives on
+     * another server: a screenful of chats was a screenful of round trips. The
+     * partner is whichever side of a message is not me, so one grouped query
+     * answers for the whole list.
+     *
+     * @param  array<int, int>  $partnerIds
+     * @return array<int, Message>
+     */
+    public function lastWithEach(User $me, array $partnerIds): array
+    {
+        if ($partnerIds === []) {
+            return [];
+        }
+
+        $ids = Message::query()
+            ->selectRaw('max(id) as id, case when sender_id = ? then receiver_id else sender_id end as partner_id', [$me->id])
+            ->where(function ($q) use ($me) {
+                $q->where(fn ($m) => $m->where('sender_id', $me->id)->where('hidden_for_sender', false))
+                    ->orWhere(fn ($m) => $m->where('receiver_id', $me->id)->where('hidden_for_receiver', false));
+            })
+            ->groupBy('partner_id')
+            ->pluck('id', 'partner_id')
+            ->all();
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return Message::whereIn('id', array_values($ids))->get()
+            ->keyBy(fn (Message $m) => $m->sender_id === $me->id ? $m->receiver_id : $m->sender_id)
+            ->all();
+    }
+
+    /**
+     * Unread messages from each of these people, keyed by their id.
+     *
+     * @param  array<int, int>  $partnerIds
+     * @return array<int, int>
+     */
+    public function unreadCountsFrom(User $me, array $partnerIds): array
+    {
+        if ($partnerIds === []) {
+            return [];
+        }
+
+        return Message::query()
+            ->where('receiver_id', $me->id)
+            ->whereNull('read_at')
+            ->whereIn('sender_id', $partnerIds)
+            ->groupBy('sender_id')
+            ->selectRaw('sender_id, count(*) as total')
+            ->pluck('total', 'sender_id')
+            ->map(fn ($n) => (int) $n)
+            ->all();
+    }
+
     public function markRead(User $from, User $to): int
     {
         return Message::where('sender_id', $from->id)
