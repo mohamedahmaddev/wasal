@@ -133,14 +133,24 @@ class ContentController extends Controller
         ];
     }
 
-    private function page(LengthAwarePaginator $p, Request $r): JsonResponse
+    /**
+     * Everything a card draws, loaded once for the whole page: the likes decide
+     * "liked by me", the reactions and the poll's votes are counted in memory
+     * instead of a query per card and per option.
+     *
+     * @param  \Illuminate\Support\Collection<int, Post>  $items
+     * @return \Illuminate\Support\Collection<int, Post>
+     */
+    private function cards(\Illuminate\Support\Collection $items, ?User $me): \Illuminate\Support\Collection
     {
-        // Everything a card draws comes with the page: the likes decide "liked by
-        // me", the reactions and the poll's votes are counted in memory instead
-        // of a query per card and per option.
-        $items = $p->getCollection()
+        return $items
             ->loadMissing(['user', 'repostOf.user', 'likes', 'reactions', 'poll.options', 'poll.votes', 'repostOf.likes', 'repostOf.reactions', 'repostOf.poll.options', 'repostOf.poll.votes'])
             ->loadCount(['likes', 'comments', 'reposts']);
+    }
+
+    private function page(LengthAwarePaginator $p, Request $r): JsonResponse
+    {
+        $items = $this->cards($p->getCollection(), $r->user());
         $this->markReposted($items, $r->user());
 
         return response()->json([
@@ -865,9 +875,9 @@ class ContentController extends Controller
             ->with('user')
             ->latest()
             ->limit(20)
-            ->get()
-            ->loadCount(['likes', 'comments'])
-            ->map(fn (Post $p) => self::post($p, $me));
+            ->get();
+        $this->markReposted($posts, $me);
+        $posts = $this->cards($posts, $me)->map(fn (Post $p) => self::post($p, $me));
 
         $openPosts = fn ($query) => $query->whereNull('group_id')->whereNull('page_id');
 
