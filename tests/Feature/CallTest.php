@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Events\CallSignal;
 use App\Models\ApiToken;
 use App\Models\Call;
+use App\Models\Message;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -357,5 +358,50 @@ class CallTest extends TestCase
         $this->withHeaders($this->bearer($other))
             ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']])
             ->assertStatus(403);
+    }
+
+    public function test_a_call_line_never_lands_in_a_blocked_chat(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $id = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']])
+            ->json('call.id');
+
+        // They block each other while it is still ringing, then the ring dies.
+        $callee->blockedUsers()->attach($caller->id);
+        $this->withHeaders($this->bearer($caller))->postJson("/api/v1/calls/{$id}/end")->assertOk();
+
+        $this->assertSame(Call::STATUS_MISSED, Call::find($id)->status);
+        // No "missed call" line, no alert: a blocked person stays out of the chat.
+        $this->assertSame(0, Message::count());
+        $this->assertSame(0, $callee->fresh()->unreadNotifications()->count());
+    }
+
+    public function test_hanging_up_an_answered_call_is_not_recorded_as_a_decline(): void
+    {
+        Event::fake([CallSignal::class]);
+
+        $caller = User::factory()->create();
+        $callee = User::factory()->create();
+
+        $id = $this->withHeaders($this->bearer($caller))
+            ->postJson('/api/v1/calls', ['to' => $callee->username, 'kind' => 'audio', 'offer' => ['type' => 'offer', 'sdp' => 'v=0']])
+            ->json('call.id');
+
+        $this->withHeaders($this->bearer($callee))
+            ->postJson("/api/v1/calls/{$id}/answer", ['answer' => ['type' => 'answer', 'sdp' => 'v=0']])
+            ->assertOk();
+
+        // The callee presses the red button after answering: that is a hang-up.
+        $this->withHeaders($this->bearer($callee))->postJson("/api/v1/calls/{$id}/decline")->assertOk();
+
+        $call = Call::find($id);
+        $this->assertSame(Call::STATUS_ENDED, $call->status);
+        $this->assertNotNull($call->answered_at);
+        $this->assertNotNull($call->ended_at);
     }
 }

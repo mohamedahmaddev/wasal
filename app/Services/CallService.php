@@ -110,6 +110,13 @@ class CallService
             abort(403, __('المكالمة دي مش ليك.'));
         }
 
+        // Only a ring can be declined. Once the call is answered, "decline" is
+        // really "hang up", and rewriting it as declined would lose the record
+        // of a call that was actually held.
+        if ($call->status !== Call::STATUS_RINGING) {
+            return $this->end($call, $callee);
+        }
+
         $call->update([
             'status' => Call::STATUS_DECLINED,
             'ended_at' => now(),
@@ -252,6 +259,15 @@ class CallService
     /** A line in the chat saying a call happened: missed, declined or how long it lasted. */
     public function logInChat(Call $call): void
     {
+        // A call line is a message in the chat, so it follows the same door: a
+        // blocked pair gets no line, no alert and no conversation resurfacing.
+        $caller = $call->caller;
+        $callee = $call->callee;
+
+        if (! $caller || ! $callee || $caller->hasBlocked($callee) || $callee->hasBlocked($caller)) {
+            return;
+        }
+
         $label = $call->kind === Call::KIND_VIDEO ? 'مكالمة فيديو' : 'مكالمة صوتية';
         $body = match ($call->status) {
             Call::STATUS_MISSED => '📞 '.$label.' فايتة',
@@ -280,18 +296,13 @@ class CallService
             return;
         }
 
-        $callee = $call->callee;
-        if (! $callee) {
-            return;
-        }
-
         $url = route('calls.index', ['filter' => 'missed'], false);
         $alreadyUnread = $callee->unreadNotifications()->get()
             ->contains(fn ($notification) => ($notification->data['url'] ?? null) === $url);
 
         if (! $alreadyUnread) {
             $callee->notify(new SocialActivity(
-                message: __(':name اتصل بيك ومحدش رد 📞', ['name' => $call->caller?->name ?? __('حد')]),
+                message: __(':name اتصل بيك ومحدش رد 📞', ['name' => $caller->name ?: $caller->username]),
                 url: $url,
             ));
         }
