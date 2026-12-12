@@ -85,7 +85,7 @@
                     @endif
                 </div>
             </div>
-            <h1 class="text-2xl font-bold mt-3 truncate flex items-center justify-center gap-2">
+            <h1 class="text-2xl font-bold mt-3 truncate flex items-center justify-center gap-2 {{ $profileUser->nameClass(auth()->user()) }}">
                 {{ $profileUser->name }}
                 @if($profileUser->is_private)
                     <span class="ab text-xs flex items-center gap-1" title="{{ __('حساب خاص') }}"><x-icon name="lock" :size="13"/>{{ __('حساب خاص') }}</span>

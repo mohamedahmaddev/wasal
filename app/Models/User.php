@@ -200,6 +200,21 @@ class User extends Authenticatable
         \App\Support\PerRequest::forget('wasal.blockedme.'.$this->getKey());
     }
 
+    /**
+     * A blocked person is still on some screens (an old conversation, a list),
+     * so their name is drawn ashen: present, but plainly not there.
+     */
+    public function isGoneFor(?User $viewer): bool
+    {
+        return $viewer !== null && $viewer->id !== $this->id && $viewer->hasBlocked($this);
+    }
+
+    /** The class to hang on the name, empty while the person is there. */
+    public function nameClass(?User $viewer): string
+    {
+        return $this->isGoneFor($viewer) ? 'name-gone' : '';
+    }
+
     public function hasBlocked(User $user): bool
     {
         // Answered from the list read once for this request: a page of cards

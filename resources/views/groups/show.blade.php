@@ -75,7 +75,7 @@
                     <div class="flex items-center gap-2 py-2">
                         <a href="{{ route('profile.show', $r->user) }}"><img src="{{ $r->user->avatarUrl() }}" class="w-8 h-8 rounded-full object-cover" alt=""></a>
                         <a href="{{ route('profile.show', $r->user) }}" class="min-w-0 flex-1">
-                            <span class="font-bold block truncate text-sm">{{ $r->user->name }}</span>
+                            <span class="font-bold block truncate text-sm {{ $r->user->nameClass(auth()->user()) }}">{{ $r->user->name }}</span>
                             <span class="text-xs muted" dir="ltr">{{ '@'.$r->user->username }}</span>
                         </a>
                         <form method="POST" action="{{ route('groups.requests.approve', [$group, $r]) }}">

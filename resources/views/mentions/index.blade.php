@@ -20,7 +20,7 @@
                 <img src="{{ $row['author']->avatarUrl() }}" alt="" class="w-9 h-9 rounded-full object-cover" style="flex:0 0 auto">
                 <div class="flex-1 min-w-0">
                     <div class="text-sm">
-                        <span class="font-bold">{{ $row['author']->name }}</span>
+                        <span class="font-bold {{ $row['author']->nameClass(auth()->user()) }}">{{ $row['author']->name }}</span>
                         <span class="muted">{{ $row['kind'] === 'post' ? __('ذكرك في بوست') : __('ذكرك في تعليق') }}</span>
                     </div>
                     <div class="text-sm mt-1" style="color:var(--text)">{!! $row['snippet'] !!}</div>

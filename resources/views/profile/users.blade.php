@@ -16,7 +16,7 @@
             <a href="{{ route('profile.show', $user) }}" class="flex items-center gap-3 flex-1 min-w-0">
                 <img src="{{ $user->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover shrink-0" alt="">
                 <div class="min-w-0">
-                    <div class="font-bold truncate" style="color:var(--text)">{{ $user->name }}</div>
+                    <div class="font-bold truncate {{ $user->nameClass(auth()->user()) }}" style="color:var(--text)">{{ $user->name }}</div>
                     <div class="text-xs muted" dir="ltr">{{ '@'.$user->username }}</div>
                 </div>
             </a>

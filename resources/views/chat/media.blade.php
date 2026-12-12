@@ -10,7 +10,7 @@
     <div class="glass p-4 flex items-center gap-3">
         <img src="{{ $partner->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
         <div class="min-w-0">
-            <div class="font-bold truncate">{{ $partner->name }}</div>
+            <div class="font-bold truncate {{ $partner->nameClass(auth()->user()) }}">{{ $partner->name }}</div>
             <div class="muted text-xs">{{ __('الصور والفيديوهات اللي اتبعتت في المحادثة دي.') }}</div>
         </div>
         <span class="muted text-xs ms-auto">{{ $rows->count() }}</span>

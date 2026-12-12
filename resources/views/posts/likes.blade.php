@@ -14,7 +14,7 @@
                 @continue(! $like->user)
                 <a href="{{ route('profile.show', $like->user) }}" class="glass glass-hover flex items-center gap-2 px-2 py-1" style="border-radius:999px">
                     <img src="{{ $like->user->avatarUrl() }}" class="w-6 h-6 rounded-full object-cover" alt="">
-                    <span class="text-sm">{{ $like->user->name }}</span>
+                    <span class="text-sm {{ $like->user->nameClass(auth()->user()) }}">{{ $like->user->name }}</span>
                 </a>
             @endforeach
         </div>

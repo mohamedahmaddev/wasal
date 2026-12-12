@@ -181,3 +181,5 @@ html body form input:not([type=hidden]),html body form textarea{min-width:0}
 .chat-more .cmenu button,.chat-more .cmenu a{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:12px;background:transparent;border:0;cursor:pointer;text-align:start;font-size:.85rem;color:var(--text);text-decoration:none}
 .chat-more .cmenu button:hover,.chat-more .cmenu a:hover{background:var(--soft)}
 .chat-more .cmenu .on{background:var(--soft);color:var(--acc)}
+/* A blocked person's name: grey, and plainly not there. */
+.name-gone{color:var(--muted)!important;opacity:.55;filter:grayscale(1)}

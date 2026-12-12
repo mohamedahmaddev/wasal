@@ -11,7 +11,7 @@
 <div class="flex items-start gap-2 text-sm" style="background:var(--soft);border-radius:14px;padding:8px 10px">
     <img src="{{ $comment->user->avatarUrl() }}" class="w-6 h-6 rounded-full object-cover" alt="">
     <div class="flex-1">
-        <a href="{{ route('profile.show', $comment->user) }}" class="font-bold" style="color:var(--text)">{{ $comment->user->name }}</a>
+        <a href="{{ route('profile.show', $comment->user) }}" class="font-bold {{ $comment->user->nameClass(auth()->user()) }}" style="color:var(--text)">{{ $comment->user->name }}</a>
         @if($comment->pinned_at)
             <span class="text-xs font-bold" style="color:var(--acc);display:inline-flex;align-items:center;gap:3px;margin-inline-start:6px"><x-icon name="pin" :size="12"/>{{ __('مثبت') }}</span>
         @endif

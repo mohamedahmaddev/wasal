@@ -4,7 +4,7 @@
             <img src="{{ $post->user->avatarUrl() }}" class="w-7 h-7 rounded-full object-cover" alt="">
             <span class="min-w-0 text-xs font-semibold flex items-center gap-1 flex-wrap">
                 <x-icon name="repeat" :size="15"/>
-                <b style="word-break:break-word">{{ $post->user->name }}</b>
+                <b class="{{ $post->user->nameClass(auth()->user()) }}" style="word-break:break-word">{{ $post->user->name }}</b>
                 <span>{{ __('أعاد النشر') }}</span>
                 <span class="muted" style="font-weight:400">· {{ $post->created_at->diffForHumans() }}</span>
             </span>
@@ -19,7 +19,7 @@
         <a href="{{ route('profile.show', $post->original()->user) }}" class="flex items-center gap-3 min-w-0">
             <img src="{{ $post->original()->user->avatarUrl() }}" class="w-11 h-11 rounded-full object-cover" alt="">
             <div class="min-w-0">
-                <div class="font-bold truncate">{{ $post->original()->user->name }}</div>
+                <div class="font-bold truncate {{ $post->original()->user->nameClass(auth()->user()) }}">{{ $post->original()->user->name }}</div>
                 <div class="text-xs muted" dir="ltr">{{ '@'.$post->original()->user->username }} · {{ $post->original()->created_at->diffForHumans() }}@if($post->original()->edited_at) · {{ __('معدّل') }}@endif</div>
             </div>
         </a>
