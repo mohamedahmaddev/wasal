@@ -1,6 +1,12 @@
 {{-- One websocket connection per page. Pages subscribe through window.wasal;
      if the socket never connects every page keeps working on its own fallback. --}}
 @php
+    // This host has no socket server behind /app: Apache answers that path with
+    // 404, and every page load of every visitor was asking for it. Unless a host
+    // really runs Reverb behind a proxy, the browser is not asked to open a
+    // socket, and the page keeps to the polling it already does every few
+    // seconds. Set REALTIME_ENABLED=true where a socket server really exists.
+    $realtimeOn = filter_var(env('REALTIME_ENABLED', app()->environment('local')), FILTER_VALIDATE_BOOL);
     $realtimeConfig = app()->environment('local')
         ? ['key' => env('REVERB_APP_KEY', 'wasal-key'), 'host' => '127.0.0.1', 'port' => (int) env('REVERB_PORT', 8080), 'tls' => false]
         : ['key' => env('REVERB_APP_KEY', 'wasal-key'), 'host' => request()->getHost(), 'port' => request()->getPort(), 'tls' => request()->isSecure()];
@@ -184,7 +190,9 @@
     };
 })();
 </script>
+@if($realtimeOn)
 <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
+@endif
 <script>
 (function () {
     const meId = @json(auth()->id());
@@ -197,27 +205,33 @@
     const api = {connected: false, pusher: null, subscribe: function () { return false; }};
     window.wasal = api;
 
-    if (! meId || typeof Pusher === 'undefined') return;
+    if (! meId) return;
 
-    try {
-        api.pusher = new Pusher(cfg.key, {
-            cluster: 'mt1',            // pusher-js requires it even when wsHost is set
-            wsHost: cfg.host,
-            wsPort: cfg.port,
-            wssPort: cfg.port,
-            forceTLS: cfg.tls,
-            enabledTransports: ['ws', 'wss'],
-            disableStats: true,
-            channelAuthorization: {endpoint: '/broadcasting/auth', headers: {'X-CSRF-TOKEN': csrf}},
-        });
-    } catch (e) {
-        return;
+    // Without a socket server every subscribe below quietly returns false, and
+    // the polling further down is what keeps the badges and the ring honest.
+    if (@json($realtimeOn) && typeof Pusher !== 'undefined') {
+        try {
+            api.pusher = new Pusher(cfg.key, {
+                cluster: 'mt1',            // pusher-js requires it even when wsHost is set
+                wsHost: cfg.host,
+                wsPort: cfg.port,
+                wssPort: cfg.port,
+                forceTLS: cfg.tls,
+                enabledTransports: ['ws', 'wss'],
+                disableStats: true,
+                channelAuthorization: {endpoint: '/broadcasting/auth', headers: {'X-CSRF-TOKEN': csrf}},
+            });
+        } catch (e) {
+            api.pusher = null;
+        }
     }
 
-    api.pusher.connection.bind('state_change', function (states) {
-        api.connected = states.current === 'connected';
-        document.dispatchEvent(new CustomEvent('wasal:socket', {detail: api.connected}));
-    });
+    if (api.pusher) {
+        api.pusher.connection.bind('state_change', function (states) {
+            api.connected = states.current === 'connected';
+            document.dispatchEvent(new CustomEvent('wasal:socket', {detail: api.connected}));
+        });
+    }
 
     // Public channels (a post's live counts, the new-post ping) need no auth.
     api.subscribePublic = function (name, event, handler) {
