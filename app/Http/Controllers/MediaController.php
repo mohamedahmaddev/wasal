@@ -65,22 +65,32 @@ class MediaController extends Controller
      * borrowed key: it must not keep a story alive after its day is over, or
      * hand back a picture whose post has been deleted.
      */
+    /** A small copy of a picture is its own row; the owner is the original. */
+    private function rootId(Media $media): int
+    {
+        $parent = Media::where('thumb_id', $media->id)->value('id');
+
+        return (int) ($parent ?? $media->id);
+    }
+
     private function mayViewWithoutViewer(Media $media): bool
     {
         $folder = trim((string) $media->folder, '/');
 
         if ($folder === 'stories' || str_starts_with($folder, 'stories/')) {
-            $story = Story::where('image', 'media:'.$media->id)
-                ->orWhere('video', 'media:'.$media->id)
+            $id = $this->rootId($media);
+            $story = Story::where('image', 'media:'.$id)
+                ->orWhere('video', 'media:'.$id)
                 ->first();
 
             return $story !== null && $story->created_at->gte(now()->subHours(Story::LIFETIME_HOURS));
         }
 
         if ($folder === 'posts' || $folder === 'comments') {
+            $id = $this->rootId($media);
             $alive = $folder === 'posts'
-                ? Post::query()->where('image', 'media:'.$media->id)->exists()
-                : Comment::where('audio', 'media:'.$media->id)->exists();
+                ? Post::query()->where('image', 'media:'.$id)->exists()
+                : Comment::where('audio', 'media:'.$id)->exists();
 
             return $alive;
         }
@@ -140,9 +150,10 @@ class MediaController extends Controller
         // The block list alone was not enough: a picture written inside a closed
         // group, or on a private account's post, was fetchable by its id.
         if ($folder === 'posts' || $folder === 'comments') {
+            $id = $this->rootId($media);
             $post = $folder === 'posts'
-                ? \App\Models\Post::query()->where('image', 'media:'.$media->id)->first()
-                : \App\Models\Comment::where('audio', 'media:'.$media->id)->first()?->post;
+                ? \App\Models\Post::query()->where('image', 'media:'.$id)->first()
+                : \App\Models\Comment::where('audio', 'media:'.$id)->first()?->post;
 
             if ($post === null) {
                 return false;

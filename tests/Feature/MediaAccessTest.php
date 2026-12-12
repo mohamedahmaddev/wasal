@@ -260,4 +260,31 @@ class MediaAccessTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withHeaders(['Authorization' => ''])->get($url)->assertOk();
     }
+
+    /** The small copy of a picture is still the post's picture. */
+    public function test_a_post_thumbnail_opens_like_its_original(): void
+    {
+        $author = User::factory()->create();
+        $member = User::factory()->create();
+        $outsider = User::factory()->create();
+
+        $group = \App\Models\Group::create([
+            'name' => 'جروب', 'slug' => 'closed-thumb', 'privacy' => 'private', 'owner_id' => $author->id,
+        ]);
+        $group->members()->attach($author->id, ['role' => 'owner']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $media = $this->media($author, 'posts');
+        $thumb = $this->media($author, 'posts');
+        $media->forceFill(['thumb_id' => $thumb->id])->save();
+        Post::create(['user_id' => $author->id, 'group_id' => $group->id, 'body' => 'x', 'image' => 'media:'.$media->id]);
+
+        $this->actingAs($member)->get("/media/{$thumb->id}")->assertOk();
+        $this->actingAs($outsider)->get("/media/{$thumb->id}")->assertForbidden();
+
+        // A guest holding the signed thumbnail link still gets it.
+        $url = \App\Services\MediaService::signedThumbUrlFor('media:'.$media->id);
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => ''])->get($url)->assertOk();
+    }
 }
