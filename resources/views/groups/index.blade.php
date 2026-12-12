@@ -28,7 +28,7 @@
                         <span class="grad rounded-2xl flex items-center justify-center" style="width:42px;height:42px"><x-icon name="users" :size="20"/></span>
                         <span class="min-w-0">
                             <span class="font-bold block truncate">{{ $g->name }}</span>
-                            <span class="text-xs muted">{{ trans_choice(':count عضو|:count عضو', $g->members_count, ['count' => $g->members_count]) }}</span>
+                            <span class="text-xs muted">{{ \App\Support\Plural::members((int) $g->members_count) }}</span>
                         </span>
                     </a>
                 @endforeach

@@ -739,7 +739,6 @@
     "ينقضي :time": "Ends :time",
     "تقدر تغيّر صوتك": "You can change your vote",
     "استطلاع": "Poll",
-    "مفيش أصوات|صوت واحد|صوتين|:count أصوات|:count صوت|:count صوت": "no votes|:count vote|:count votes",
     "مين زار بروفايلك": "Who visited your profile",
     "آخر زيارة :time": "Last visit :time",
     "لسه محدش زار بروفايلك.": "Nobody has visited your profile yet.",
@@ -1072,5 +1071,15 @@
     "إدارة التحقق بخطوتين": "Manage two-step verification",
     "فعّله": "Turn it on",
     "التحقق بخطوتين على الحساب ده اتقفل مع الباسورد المؤقت، عشان صاحبه يقدر يدخل. يفعّله تاني بعد ما يدخل.": "Two-step verification on this account was turned off with the temporary password so its owner can get in. They can turn it on again once inside.",
-    "الإدارة عملتلك باسورد مؤقت، وقفلت التحقق بخطوتين عشان تقدر تدخل. فعّله تاني من الإعدادات.": "An admin gave you a temporary password and turned two-step verification off so you can get in. Turn it on again from settings."
+    "الإدارة عملتلك باسورد مؤقت، وقفلت التحقق بخطوتين عشان تقدر تدخل. فعّله تاني من الإعدادات.": "An admin gave you a temporary password and turned two-step verification off so you can get in. Turn it on again from settings.",
+    "مفيش أعضاء": "no members",
+    "عضو واحد": "one member",
+    "عضوين": "two members",
+    ":count أعضاء": ":count members",
+    ":count عضو": ":count member",
+    "مفيش أصوات": "no votes",
+    "صوت واحد": "one vote",
+    "صوتين": "two votes",
+    ":count أصوات": ":count votes",
+    ":count صوت": ":count votes"
 }
