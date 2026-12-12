@@ -31,8 +31,17 @@ class MediaController extends Controller
 
         $etag = '"'.$media->id.'-'.$media->byte_size.'"';
 
+        $mime = (string) $media->mime;
+        $renderable = str_starts_with($mime, 'image/')
+            || str_starts_with($mime, 'audio/')
+            || str_starts_with($mime, 'video/');
+
         $headers = [
-            'Content-Type' => $media->mime,
+            // Anything else downloads as a plain file: a stored page or a
+            // script must never run on this site's own address.
+            'Content-Type' => $renderable ? $mime : 'application/octet-stream',
+            'Content-Disposition' => $renderable ? 'inline' : 'attachment',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
             'Cache-Control' => 'private, max-age=86400',
             'ETag' => $etag,
             'X-Content-Type-Options' => 'nosniff',
@@ -87,13 +96,33 @@ class MediaController extends Controller
             return $user->canViewStory($story);
         }
 
-        // Posts and comments: visible to signed-in people, unless either side
-        // has blocked the other.
-        if ($folder === 'posts' || $folder === 'comments') {
-            $owner = User::find($media->user_id);
+        // An event cover follows the event: public ones are for everyone signed
+        // in, a private one only for its host and the people they invited.
+        if ($folder === 'events') {
+            $event = \App\Models\Event::where('cover', 'media:'.$media->id)->first();
 
-            return $owner === null
-                || (! $user->hasBlocked($owner) && ! $owner->hasBlocked($user));
+            return $event !== null && $event->canSee($user);
+        }
+
+        // A post picture or a comment's voice note follows the post's own door.
+        // The block list alone was not enough: a picture written inside a closed
+        // group, or on a private account's post, was fetchable by its id.
+        if ($folder === 'posts' || $folder === 'comments') {
+            $post = $folder === 'posts'
+                ? \App\Models\Post::query()->where('image', 'media:'.$media->id)->first()
+                : \App\Models\Comment::where('audio', 'media:'.$media->id)->first()?->post;
+
+            if ($post === null) {
+                return false;
+            }
+
+            $owner = $post->user;
+
+            if ($owner !== null && ($user->hasBlocked($owner) || $owner->hasBlocked($user))) {
+                return false;
+            }
+
+            return $post->visibleToViewer($user) && $post->containerAllows($user);
         }
 
         return false;

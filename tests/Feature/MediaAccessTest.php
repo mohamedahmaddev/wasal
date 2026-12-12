@@ -129,4 +129,76 @@ class MediaAccessTest extends TestCase
         $res = $this->actingAs($owner)->get("/media/{$media->id}")->assertOk();
         $this->assertStringContainsString('private', (string) $res->headers->get('Cache-Control'));
     }
+
+    public function test_a_photo_written_inside_a_closed_group_is_not_for_outsiders(): void
+    {
+        $author = User::factory()->create();
+        $member = User::factory()->create();
+        $outsider = User::factory()->create();
+
+        $group = \App\Models\Group::create([
+            'name' => 'جروب مقفول', 'slug' => 'closed-photo', 'privacy' => 'private', 'owner_id' => $author->id,
+        ]);
+        $group->members()->attach($author->id, ['role' => 'owner']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $media = $this->media($author, 'posts');
+        Post::create(['user_id' => $author->id, 'group_id' => $group->id, 'body' => 'x', 'image' => 'media:'.$media->id]);
+
+        $this->actingAs($member)->get("/media/{$media->id}")->assertOk();
+        $this->actingAs($outsider)->get("/media/{$media->id}")->assertForbidden();
+    }
+
+    public function test_a_photo_on_a_private_account_is_not_for_strangers(): void
+    {
+        $author = User::factory()->create(['is_private' => true]);
+        $follower = User::factory()->create();
+        $stranger = User::factory()->create();
+        $author->followers()->attach($follower->id);
+
+        $media = $this->media($author, 'posts');
+        Post::create(['user_id' => $author->id, 'body' => 'x', 'image' => 'media:'.$media->id]);
+
+        $this->actingAs($follower)->get("/media/{$media->id}")->assertOk();
+        $this->actingAs($stranger)->get("/media/{$media->id}")->assertForbidden();
+    }
+
+    public function test_a_voice_note_on_a_comment_follows_the_post_it_sits_on(): void
+    {
+        $author = User::factory()->create();
+        $outsider = User::factory()->create();
+
+        $group = \App\Models\Group::create([
+            'name' => 'جروب', 'slug' => 'closed-comment', 'privacy' => 'private', 'owner_id' => $author->id,
+        ]);
+        $group->members()->attach($author->id, ['role' => 'owner']);
+
+        $post = Post::create(['user_id' => $author->id, 'group_id' => $group->id, 'body' => 'x']);
+        $media = $this->media($author, 'comments');
+        \App\Models\Comment::create(['user_id' => $author->id, 'post_id' => $post->id, 'body' => '', 'audio' => 'media:'.$media->id]);
+
+        $this->actingAs($author)->get("/media/{$media->id}")->assertOk();
+        $this->actingAs($outsider)->get("/media/{$media->id}")->assertForbidden();
+    }
+
+    public function test_an_event_cover_follows_the_event(): void
+    {
+        $host = User::factory()->create();
+        $stranger = User::factory()->create();
+
+        $open = $this->media($host, 'events');
+        \App\Models\Event::create([
+            'user_id' => $host->id, 'title' => 'عام', 'starts_at' => now()->addDays(3),
+            'privacy' => 'public', 'cover' => 'media:'.$open->id,
+        ]);
+        $this->actingAs($stranger)->get("/media/{$open->id}")->assertOk();
+
+        $shut = $this->media($host, 'events');
+        \App\Models\Event::create([
+            'user_id' => $host->id, 'title' => 'خاص', 'starts_at' => now()->addDays(3),
+            'privacy' => 'invite', 'cover' => 'media:'.$shut->id,
+        ]);
+        $this->actingAs($stranger)->get("/media/{$shut->id}")->assertForbidden();
+        $this->actingAs($host)->get("/media/{$shut->id}")->assertOk();
+    }
 }
