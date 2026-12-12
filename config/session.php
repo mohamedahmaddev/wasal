@@ -169,7 +169,10 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // The live site is HTTPS only, so the session cookie is marked Secure by
+    // default: a stray plain-http request then cannot carry it. Local work can
+    // still turn it off with SESSION_SECURE_COOKIE=false.
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV', 'production') === 'production'),
 
     /*
     |--------------------------------------------------------------------------
