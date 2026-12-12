@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" data-theme="dark">
+<html @if(request()->routeIs('chat.show')) class="chat-viewport" @endif lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" data-theme="dark">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     {{-- Every in-place upload and socket subscription reads this token. --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? config('app.name', 'Wasal') }}</title>
@@ -28,10 +28,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
-    <link rel="stylesheet" href="/css/wasal.css?v=19">
+    <link rel="stylesheet" href="/css/wasal.css?v=20">
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });</script>
 </head>
-<body @if(request()->routeIs('profile.show', 'profile.edit')) class="profile-layout" @endif>
+<body>
 @auth
 <header class="topbar px-3 mb-4">
     <div class="glass pill desk">
@@ -45,7 +45,7 @@
         @endif
     </div>
 </header>
-    <a href="{{ route('feed') }}" class="profile-top-brand fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
+    <a href="{{ route('feed') }}" class="app-top-brand fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
         <span class="grad w-9 h-9 md:w-10 md:h-10 rounded-2xl flex items-center justify-center"><x-icon name="chat" :size="22"/></span>
         <span class="text-xl md:text-2xl font-bold grad-text">{{ __('وصال') }}</span>
     </a>
@@ -59,7 +59,7 @@
     </div>
 
 
-<div class="max-w-6xl mx-auto px-3 lg:px-6 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)_250px]">
+<div class="app-columns max-w-6xl mx-auto px-3 lg:px-6 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)_250px]">
     <aside class="hidden lg:block space-y-4 sticky top-24 self-start">
         <a href="{{ route('profile.show', auth()->user()) }}" class="glass glass-hover p-4 flex items-center gap-3">
             <img src="{{ auth()->user()->avatarUrl() }}" class="w-14 h-14 rounded-full object-cover" alt="">
@@ -84,7 +84,7 @@
         <a href="{{ route('people') }}" class="ab w-full justify-center"><x-icon name="users" :size="15"/>{{ __('كل الناس على وصال') }}</a>
     </aside>
 
-    <main class="min-w-0 w-full max-w-2xl mx-auto fade-up">
+    <main class="app-main min-w-0 w-full max-w-2xl mx-auto fade-up">
         @include('partials.flash')
         @yield('content')
     </main>
@@ -158,7 +158,7 @@ window.wasalCallText = {
 @else
     {{-- A guest is reading a shared post or profile. They get the page itself,
          the way in, and nothing that would need an account. --}}
-    <a href="{{ route('login') }}" class="profile-top-brand fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
+    <a href="{{ route('login') }}" class="app-top-brand fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
         <span class="grad w-9 h-9 md:w-10 md:h-10 rounded-2xl flex items-center justify-center"><x-icon name="chat" :size="22"/></span>
         <span class="text-xl md:text-2xl font-bold grad-text">{{ __('وصال') }}</span>
     </a>

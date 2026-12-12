@@ -44,6 +44,29 @@ class ChatSendTest extends TestCase
         $this->assertSame(Message::first()->id, $response->json('id'));
     }
 
+    public function test_consecutive_messages_are_not_rejected_by_a_chat_specific_limit(): void
+    {
+        [$me, $partner] = $this->pair();
+        $this->actingAs($me);
+
+        for ($i = 0; $i < 32; $i++) {
+            $this->postJson(route('chat.store', $partner), ['body' => 'Message '.$i])->assertOk();
+        }
+        $this->assertSame(32, Message::count());
+    }
+
+    public function test_the_app_can_also_send_more_than_thirty_messages_in_a_minute(): void
+    {
+        [$me, $partner] = $this->pair();
+        [, $token] = \App\Models\ApiToken::issue($me);
+        $this->withToken($token);
+
+        for ($i = 0; $i < 32; $i++) {
+            $this->postJson('/api/v1/chats/'.$partner->username.'/messages', ['body' => 'Message '.$i])->assertCreated();
+        }
+        $this->assertSame(32, Message::count());
+    }
+
     public function test_a_double_submit_is_stored_once(): void
     {
         [$me, $partner] = $this->pair();

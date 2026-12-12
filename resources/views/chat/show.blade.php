@@ -2,27 +2,29 @@
 
 @section('content')
 <div class="glass flex flex-col overflow-hidden chat-panel" style="position: relative;">
-    <div class="p-4 flex items-center gap-3" style="border-bottom:1px solid var(--line)">
+    <div class="chat-thread-header p-4 flex items-center gap-3" style="border-bottom:1px solid var(--line)">
         <a href="{{ route('chat.index') }}" class="ib md:hidden" style="width:36px;height:36px"><x-icon name="x" :size="16"/></a>
-        <a href="{{ route('profile.show', $partner) }}" class="flex items-center gap-3">
-            <img src="{{ $partner->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover" alt="">
-            <span class="font-bold {{ $partner->nameClass(auth()->user()) }}">{{ $partner->name }}</span>
-            @php($presence = $partner->presenceLabel(auth()->user()))
-            @if($presence)
-                <span class="text-xs" id="presence" style="color:{{ $partner->isOnline() ? '#34d399' : 'var(--muted)' }}">{{ $presence }}</span>
-            @endif
-            {{-- Typing and recording are presence too: each side's own setting
-                 decides whether the hint is sent and whether it is shown. --}}
-            <span class="text-xs hidden" id="typing"
-                  data-allow-in="{{ $partner->sharesPresenceWith(auth()->user()) ? '1' : '0' }}"
-                  data-allow-out="{{ auth()->user()->sharesPresenceWith($partner) ? '1' : '0' }}"
-                  style="color:var(--acc)">{{ __('بيكتب...') }}</span>
-            <span class="text-xs hidden" id="recording" style="color:var(--acc)">{{ __('بيسجل ريكورد الآن...') }}</span>
+        <a href="{{ route('profile.show', $partner) }}" class="chat-thread-person flex items-center gap-3 min-w-0">
+            <img src="{{ $partner->avatarUrl() }}" class="w-10 h-10 rounded-full object-cover shrink-0" alt="">
+            <div class="chat-thread-label min-w-0">
+                <span class="block font-bold truncate {{ $partner->nameClass(auth()->user()) }}" dir="auto">{{ $partner->name }}</span>
+                @php($presence = $partner->presenceLabel(auth()->user()))
+                @if($presence)
+                    <span class="text-xs" id="presence" style="color:{{ $partner->isOnline() ? '#34d399' : 'var(--muted)' }}">{{ $presence }}</span>
+                @endif
+                {{-- Typing and recording are presence too: each side's own setting
+                     decides whether the hint is sent and whether it is shown. --}}
+                <span class="text-xs hidden" id="typing"
+                      data-allow-in="{{ $partner->sharesPresenceWith(auth()->user()) ? '1' : '0' }}"
+                      data-allow-out="{{ auth()->user()->sharesPresenceWith($partner) ? '1' : '0' }}"
+                      style="color:var(--acc)">{{ __('بيكتب...') }}</span>
+                <span class="text-xs hidden" id="recording" style="color:var(--acc)">{{ __('بيسجل ريكورد الآن...') }}</span>
+            </div>
         </a>
         {{-- Calls and search stay on the bar; the rest of the chat's actions
              live behind one menu, so the partner's name keeps its room on a
              phone. --}}
-        <div class="flex items-center gap-1 ms-auto">
+        <div class="flex items-center gap-1 ms-auto shrink-0">
             <button type="button" class="ib" data-call="audio" data-call-to="{{ $partner->username }}" title="{{ __('مكالمة صوتية') }}" aria-label="{{ __('مكالمة صوتية') }}"><x-icon name="phone" :size="20"/></button>
             <button type="button" class="ib" id="search-btn" title="{{ __('دوّر في المحادثة') }}" aria-label="{{ __('دوّر في المحادثة') }}"><x-icon name="search" :size="20"/></button>
             <details class="chat-more" id="chat-more">
@@ -44,7 +46,7 @@
 
     <div id="search-panel" class="hidden p-3" style="border-bottom:1px solid var(--line)">
         <div class="flex items-center gap-2">
-            <input id="search-input" autocomplete="off" class="flex-1" style="border-radius:999px" placeholder="{{ __('دوّر في المحادثة...') }}" aria-label="{{ __('دوّر في المحادثة') }}">
+            <input id="search-input" autocomplete="off" class="flex-1 min-w-0" style="border-radius:999px" placeholder="{{ __('دوّر في المحادثة...') }}" aria-label="{{ __('دوّر في المحادثة') }}">
             <button id="search-close" type="button" class="ib" style="width:36px;height:36px" title="{{ __('إغلاق') }}"><x-icon name="x" :size="16"/></button>
         </div>
         <div id="search-results" class="mt-2 space-y-1" style="max-height:38vh;overflow-y:auto"></div>
@@ -56,7 +58,7 @@
         <button id="sel-delete" type="button" class="ib" style="color:#fb7185" title="{{ __('مسح') }}"><x-icon name="trash" :size="20"/></button>
     </div>
 
-    <div id="messages" class="flex-1 overflow-y-auto p-4 space-y-3">
+    <div id="messages" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
         @if($messages->isEmpty())
             {{-- An empty thread is an invitation, not a dead end. --}}
             <div class="h-full flex flex-col items-center justify-center text-center gap-3" id="first-message">
@@ -98,7 +100,7 @@
         <label class="ib cursor-pointer" title="{{ __('صورة') }}"><x-icon name="image" :size="20"/>
             <input id="send-image" type="file" accept="image/*" multiple class="hidden">
         </label>
-        <input name="body" autocomplete="off" placeholder="{{ __('اكتب رسالة...') }}" class="flex-1" style="border-radius:999px">
+        <input name="body" autocomplete="off" placeholder="{{ __('اكتب رسالة...') }}" class="flex-1 min-w-0" style="border-radius:999px">
         <button id="send-btn" type="submit" class="ib grad" style="color:var(--onacc)" title="{{ __('ابعت') }}" aria-label="{{ __('ابعت') }}">
             <span id="ico-send"><x-icon name="send" :size="20"/></span>
             <span id="ico-like" class="hidden"><x-icon name="thumb" :size="20"/></span>
@@ -160,6 +162,7 @@
         'k50' => __('البحث اتعطل، جرب تاني.'),
         'k51' => __('أنت'),
         'k52' => route('chat.index'),
+        'typingUrl' => route('chat.typing', $partner),
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 @endsection
 

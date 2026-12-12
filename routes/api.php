@@ -187,7 +187,7 @@ Route::prefix('v1')->group(function () {
         // The photos and videos shared in this conversation, newest first.
         Route::get('chats/{user:username}/media', [InboxController::class, 'media'])->middleware('throttle:60,1');
         Route::get('chats/{user:username}/messages', [InboxController::class, 'messages']);
-        Route::post('chats/{user:username}/messages', [InboxController::class, 'send'])->middleware('throttle:30,1');
+        Route::post('chats/{user:username}/messages', [InboxController::class, 'send']);
         Route::put('chats/{user:username}/messages/{message}', [InboxController::class, 'edit'])->whereNumber('message')->middleware('throttle:30,1');
         Route::delete('chats/{user:username}/messages/{message}', [InboxController::class, 'destroyMessage'])->whereNumber('message')->middleware('throttle:30,1');
         Route::post('chats/{user:username}/messages/{message}/react', [InboxController::class, 'react'])->whereNumber('message')->middleware('throttle:60,1');

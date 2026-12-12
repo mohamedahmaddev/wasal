@@ -45,7 +45,7 @@ var B = JSON.parse(bootEl.textContent || '{}');
     let socketConnected = false;
     let delay = 5000;                 // first fallback poll after 5s
     const ACTIVE = 5000;              // while a socket is down and the tab is visible
-    const IDLE_MAX = 60000;           // backoff ceiling when nothing arrives
+    const IDLE_MAX = document.getElementById('typing')?.dataset.allowIn === '1' ? ACTIVE : 60000;
     const SAFETY = 60000;             // slow safety poll while the socket is healthy
 
     // Pending bubbles (sent, not yet confirmed) live at the very end and are
@@ -177,6 +177,9 @@ var B = JSON.parse(bootEl.textContent || '{}');
                 headers: {'X-Requested-With': 'XMLHttpRequest'},
             });
 
+            if (res.ok && res.headers.has('X-Wasal-Typing')) {
+                document.dispatchEvent(new CustomEvent('wasal:typing', {detail: res.headers.get('X-Wasal-Typing') === '1'}));
+            }
             if (res.status === 204) {
                 // Nothing new: back off up to the ceiling.
                 delay = Math.min(Math.round(delay * 1.7), IDLE_MAX);
@@ -269,9 +272,13 @@ var B = JSON.parse(bootEl.textContent || '{}');
     input.addEventListener('input', syncButton);
     syncButton();
 
-    // Tapping send must not steal focus: a like should not raise the keyboard,
-    // and a typed message keeps it up.
-    button.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    // Keep an already-open composer active on a tap, without opening it for
+    // a message, a thumbs-up or a keyboard-activated submit.
+    function keepComposerFocus(event) {
+        if (document.activeElement === input) event.preventDefault();
+    }
+    button.addEventListener('pointerdown', keepComposerFocus);
+    button.addEventListener('mousedown', keepComposerFocus);
 
     function newClientId() {
         seq += 1;
@@ -469,7 +476,6 @@ var B = JSON.parse(bootEl.textContent || '{}');
 
         input.value = '';
         syncButton();
-        input.focus();                        // typing flow: keyboard stays up
     });
 
     // ---- Reply, reactions, delete and multi-select ----
@@ -1038,40 +1044,33 @@ var B = JSON.parse(bootEl.textContent || '{}');
     schedule();                                // first check after the initial delay
 })();
 
-// "Typing" is a whisper on a channel only the two sides may join, so it costs
-// no request and no database row. If the socket is down nothing happens.
+// The thread poll carries typing status when a socket is not available.
 function startTyping() {
     const ME = B.k40;
     const THEM = B.k41;
     const api = window.wasal;
     const box = document.getElementById('typing');
     const presence = document.getElementById('presence');
-    if (! ME || ! THEM || ! box || ! api || ! api.channel) return;
+    if (! ME || ! THEM || ! box) return;
 
-    // The channel name matches the pattern in routes/channels.php: two ids.
-    const chan = api.channel('conversation.' + Math.min(ME, THEM) + '.' + Math.max(ME, THEM));
-    if (! chan) return;
-
-    // Presence privacy decides both directions: whether this page shows the
-    // other person's hint, and whether it whispers our own.
-    const allowIn = box.dataset.allowIn !== '0';
-    const allowOut = box.dataset.allowOut !== '0';
-
+    const chan = api?.channel?.('conversation.' + Math.min(ME, THEM) + '.' + Math.max(ME, THEM));
+    const allowIn = box.dataset.allowIn === '1';
+    const allowOut = box.dataset.allowOut === '1';
     let hideTimer = null;
-    if (allowIn) chan.bind('client-typing', function () {
-        if (box.classList.contains('hidden') && window.wasalTypingTick) window.wasalTypingTick();
-        box.classList.remove('hidden');
-        if (presence) presence.classList.add('hidden');
+    if (allowIn) document.addEventListener('wasal:typing', function (event) {
+        const showing = event.detail === true;
         clearTimeout(hideTimer);
-        hideTimer = setTimeout(function () {
+        box.classList.toggle('hidden', ! showing);
+        if (presence) presence.classList.toggle('hidden', showing);
+        if (showing) hideTimer = setTimeout(function () {
             box.classList.add('hidden');
             if (presence) presence.classList.remove('hidden');
-        }, 3500);
+        }, 6000);
     });
 
     const recBox = document.getElementById('recording');
     let recTimer = null;
-    if (allowIn) chan.bind('client-recording', function (payload) {
+    if (allowIn && chan) chan.bind('client-recording', function (payload) {
         if (! recBox) return;
         const on = ! payload || payload.on !== false;
         recBox.classList.toggle('hidden', ! on);
@@ -1083,21 +1082,37 @@ function startTyping() {
     // The recorder announces itself on the same channel.
     window.wasalRecording = function (on) {
         if (! allowOut) return;
-        try { chan.trigger('client-recording', {on: !! on}); } catch (e) {}
+        try { chan?.trigger('client-recording', {on: !! on}); } catch (e) {}
     };
 
-    const input = document.querySelector('input[name=body]');
-    if (! input) return;
+    const form = document.getElementById('send-form');
+    const input = form?.querySelector('[name=body]');
+    if (! input || ! allowOut) return;
+    const csrf = form.querySelector('[name=_token]').value;
 
-    let last = 0;
+    let last = 0, active = false;
+    let pending = Promise.resolve();
+    function publish(typing) {
+        active = typing;
+        pending = pending.then(function () {
+            return fetch(B.typingUrl, {
+                method: 'POST',
+                headers: {'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/json', 'Accept': 'application/json'},
+                body: JSON.stringify({typing}),
+            });
+        }).catch(function () {});
+    }
+    function stop() { if (active) { last = 0; publish(false); } }
     input.addEventListener('input', function () {
-        if (input.value.trim() === '') return;
+        if (input.value.trim() === '') { stop(); return; }
         const now = Date.now();
-        if (now - last < 2500) return;      // one whisper every 2.5s is enough
+        if (now - last < 2500) return;
         last = now;
-        if (! allowOut) return;
-        try { chan.trigger('client-typing', {id: ME}); } catch (e) {}
+        publish(true);
     });
+    input.addEventListener('blur', stop);
+    form.addEventListener('submit', stop);
+
 }
 
 // The socket partial is included after the page body, so wait for it.

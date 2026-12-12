@@ -16,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class ChatController extends Controller
@@ -195,12 +196,39 @@ class ChatController extends Controller
             $messages = $changed->concat($messages)->sortBy('id')->values();
         }
 
-        // Cheap answer for the poller: nothing new, no body, no view render.
+        // The phone browser already polls the thread, so carry typing state
+        // on that response even when there are no new messages.
+        $headers = [
+            'X-Wasal-Typing' => $user->sharesPresenceWith($me)
+                && Cache::has($this->typingKey($user, $me)) ? '1' : '0',
+            'Cache-Control' => 'private, no-store',
+        ];
+
         if ($after > 0 && $messages->isEmpty()) {
-            return response()->noContent();
+            return response()->noContent(204, $headers);
         }
 
-        return view('partials.messages', ['messages' => $messages, 'me' => $me]);
+        return response()->view('partials.messages', ['messages' => $messages, 'me' => $me], 200, $headers);
+    }
+
+    public function typing(Request $request, User $user): Response
+    {
+        $me = $request->user();
+        abort_unless($me->sharesPresenceWith($user) && $me->canMessage($user), 403);
+
+        $key = $this->typingKey($me, $user);
+        if ($request->boolean('typing')) {
+            Cache::put($key, true, 7);
+        } else {
+            Cache::forget($key);
+        }
+
+        return response()->noContent();
+    }
+
+    private function typingKey(User $sender, User $recipient): string
+    {
+        return 'web-typing:'.$sender->id.':'.$recipient->id;
     }
 
     private function markReadAndAnnounce(User $from, User $me): void

@@ -57,11 +57,33 @@ html body .ab.grad:hover{filter:brightness(1.06);color:var(--onacc)}
 /* Narrow phones: the top pill keeps the three everyday icons, the rest move into
    Settings, so it cannot sit on top of the logo. */
 @media(max-width:767px){.hide-sm{display:none!important}.topbar{padding-top:0}}
-/* Chat fills the space between the fixed header and the tab bar. dvh follows the
-   on-screen keyboard, so the composer never ends up under it. */
+/* Keep the navigation outside the scroll area and clear of the phone's inset. */
 .chat-panel{height:72vh}
-@media(max-width:767px){.chat-panel{height:calc(100dvh - 200px);min-height:320px}}
-@media(max-width:767px){.tabbar{display:flex}.pill.desk{display:none}body{padding-bottom:100px;padding-top:92px}.topbar{display:none}}
+@media(max-width:767px){
+  :root{--phone-header:92px;--phone-footer:calc(86px + env(safe-area-inset-bottom,0px))}
+  .tabbar{display:flex;bottom:calc(12px + env(safe-area-inset-bottom,0px));isolation:isolate;transform:translateZ(0);z-index:70}
+  .tabbar a{min-width:0;flex:0 1 44px}
+  .pill.desk,.topbar{display:none}
+  body{padding-bottom:calc(var(--phone-footer) + 14px);padding-top:var(--phone-header)}
+  /* One scroll owner: the transcript. The app shell occupies the visible viewport. */
+  html.chat-viewport,html.chat-viewport body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+  html.chat-viewport body{height:100dvh;padding-bottom:var(--phone-footer)}
+  .chat-viewport .app-columns,.chat-viewport .app-main{height:100%;min-height:0;min-width:0}
+  .chat-viewport .app-main{display:flex;flex-direction:column}
+  .chat-panel{flex:1 1 0;height:auto;min-height:0}
+  .chat-panel > :not(#messages){flex-shrink:0}
+  .chat-panel #messages{overscroll-behavior-y:contain;overflow-wrap:anywhere}
+  .chat-thread-header{padding:8px;gap:6px}
+  .chat-thread-person{flex:1 1 auto;gap:6px}
+  .chat-thread-label{flex:1}
+  .chat-thread-label > .text-xs{overflow-wrap:anywhere}
+  .chat-thread-person img{width:32px;height:32px}
+  #search-results{max-height:min(38vh,calc((100dvh - 300px) / 2))!important}
+  .chat-thread-header .ib{width:38px;height:40px}
+  #send-form{padding:8px;gap:6px}
+  #send-form input[name=body]{font-size:16px}
+  #voice-preview audio{min-width:0;flex:1}
+}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
 /* theme legacy tailwind utilities used by remaining pages */
 html[data-theme] .bg-white{background:var(--glass)!important;border:1px solid var(--line);backdrop-filter:blur(18px);color:var(--text)}
@@ -203,10 +225,10 @@ html body form input:not([type=hidden]),html body form textarea{min-width:0}
 }
 
 @media(max-width:375px){
-  .profile-layout .profile-top-brand{gap:4px}
-  .profile-layout .profile-top-brand .grad-text{font-size:16px}
-  .profile-layout .profile-top-brand + .pill{gap:4px}
-  .profile-layout .profile-top-brand + .pill a:not(.btn),
-  .profile-layout .profile-top-brand + .pill button{width:38px;height:42px}
-  .profile-layout .profile-top-brand + .pill a.btn{padding-inline:9px!important}
+  .app-top-brand{gap:4px}
+  .app-top-brand .grad-text{font-size:16px}
+  .app-top-brand + .pill{gap:4px}
+  .app-top-brand + .pill a:not(.btn),
+  .app-top-brand + .pill button{width:38px;height:42px}
+  .app-top-brand + .pill a.btn{padding-inline:9px!important}
 }

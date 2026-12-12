@@ -242,11 +242,12 @@ Route::middleware('auth')->group(function () {
     Route::get('chat/search', [ChatController::class, 'searchAll'])->name('chat.searchAll')->middleware('throttle:60,1');
     // The photos and videos of one conversation, on a page of their own.
     Route::get('chat/@{user:username}/media', [ChatController::class, 'media'])->name('chat.media')->middleware('throttle:60,1');
-    Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages')->middleware('throttle:60,1');
+    Route::get('chat/@{user:username}/messages', [ChatController::class, 'messages'])->name('chat.messages')->middleware('throttle:60,1,web-chat-read:');
+    Route::post('chat/@{user:username}/typing', [ChatController::class, 'typing'])->name('chat.typing')->middleware('throttle:120,1,web-chat-typing:');
     Route::post('chat/@{user:username}/messages/delete', [ChatController::class, 'destroyMany'])->name('chat.delete')->middleware('throttle:30,1');
     Route::put('chat/@{user:username}/messages/{message}', [ChatController::class, 'update'])->whereNumber('message')->name('chat.update')->middleware('throttle:30,1');
     Route::post('chat/@{user:username}/messages/{message}/react', [ChatController::class, 'react'])->whereNumber('message')->name('chat.react')->middleware('throttle:60,1');
-    Route::post('chat/@{user:username}', [ChatController::class, 'store'])->name('chat.store')->middleware('throttle:30,1');
+    Route::post('chat/@{user:username}', [ChatController::class, 'store'])->name('chat.store');
 
     // Voice and video calls: the page holds the WebRTC connection, these routes
     // only carry the ring, the answer and the ICE candidates between two people.
