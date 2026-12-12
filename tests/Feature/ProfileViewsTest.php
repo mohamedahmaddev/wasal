@@ -93,4 +93,30 @@ class ProfileViewsTest extends TestCase
             ->assertJsonPath('data.0.user.username', 'api_visitor')
             ->assertJsonStructure(['data' => [['user', 'seen_at']]]);
     }
+
+    public function test_a_blocked_visitor_disappears_from_the_list_and_the_count(): void
+    {
+        $owner = User::factory()->create(['username' => 'visitors_owner']);
+        $guest = User::factory()->create(['username' => 'visitors_guest']);
+        $stranger = User::factory()->create(['username' => 'visitors_stranger']);
+
+        ProfileView::record($guest, $owner);
+        ProfileView::record($stranger, $owner);
+        $owner->blockedUsers()->attach($guest->id);
+
+        $this->assertSame(1, ProfileView::countFor($owner));
+        $this->assertSame(
+            [$stranger->id],
+            ProfileView::recentFor($owner)->pluck('viewer_id')->all(),
+        );
+
+        [, $token] = ApiToken::issue($owner);
+        $body = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/visitors')
+            ->assertOk()
+            ->json();
+
+        $this->assertSame(1, $body['count']);
+        $this->assertSame('visitors_stranger', $body['data'][0]['user']['username']);
+    }
 }

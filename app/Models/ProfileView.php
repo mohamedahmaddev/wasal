@@ -44,10 +44,16 @@ class ProfileView extends Model
         ]);
     }
 
-    /** The people who came by, each once, the most recent visit first. */
+    /**
+     * The people who came by, each once, the most recent visit first.
+     *
+     * Someone blocked on either side is left out: a person you blocked should
+     * not sit in your visitors list, and the count should agree with the list.
+     */
     public static function recentFor(User $user, int $limit = 60): Collection
     {
         return static::where('viewed_id', $user->id)
+            ->whereNotIn('viewer_id', $user->blockedUserIds())
             ->with('viewer')
             ->orderByDesc('viewed_on')
             ->orderByDesc('id')
@@ -59,6 +65,9 @@ class ProfileView extends Model
 
     public static function countFor(User $user): int
     {
-        return (int) static::where('viewed_id', $user->id)->distinct()->count('viewer_id');
+        return (int) static::where('viewed_id', $user->id)
+            ->whereNotIn('viewer_id', $user->blockedUserIds())
+            ->distinct()
+            ->count('viewer_id');
     }
 }
