@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
 import '../models.dart';
+import '../app_version.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -683,7 +684,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               t('about'),
                               Icons.info_outline_rounded,
                               [
-                                _row(icon: Icons.tag_rounded, title: '${t('version')} 1.0.2'),
+                                _row(icon: Icons.tag_rounded, title: '${t('version')} $appVersion'),
                                 _row(icon: Icons.timer_outlined, title: t('storyExpiryHint')),
                               ],
                             ),
