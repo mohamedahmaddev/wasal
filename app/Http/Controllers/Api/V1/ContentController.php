@@ -919,7 +919,8 @@ class ContentController extends Controller
         // Groups and pages were searchable on the web but invisible in the app,
         // so something he just created could not be found again from the phone.
         $groups = \App\Models\Group::query()
-            ->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
+            ->where(fn ($x) => $x->whereRaw(\App\Support\ArabicSearch::column('name').' like ?', [\App\Support\ArabicSearch::like($q)])
+                ->orWhereRaw(\App\Support\ArabicSearch::column('description').' like ?', [\App\Support\ArabicSearch::like($q)]))
             ->withCount('members')
             ->orderByDesc('members_count')
             ->limit(10)
@@ -932,7 +933,8 @@ class ContentController extends Controller
             ]);
 
         $pages = \App\Models\Page::query()
-            ->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('about', 'like', "%{$q}%"))
+            ->where(fn ($x) => $x->whereRaw(\App\Support\ArabicSearch::column('name').' like ?', [\App\Support\ArabicSearch::like($q)])
+                ->orWhereRaw(\App\Support\ArabicSearch::column('about').' like ?', [\App\Support\ArabicSearch::like($q)]))
             ->withCount('followers')
             ->orderByDesc('followers_count')
             ->limit(10)

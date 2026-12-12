@@ -23,8 +23,10 @@ class PeopleController extends Controller
             ->where('id', '!=', $me->id)
             ->whereNotIn('id', $blocked)
             ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {
-                $like = '%'.$q.'%';
-                $inner->where('name', 'like', $like)->orWhere('username', 'like', $like)->orWhere('bio', 'like', $like);
+                $like = \App\Support\ArabicSearch::like($q);
+                $inner->whereRaw(\App\Support\ArabicSearch::column('name').' like ?', [$like])
+                    ->orWhereRaw(\App\Support\ArabicSearch::column('username').' like ?', [$like])
+                    ->orWhereRaw(\App\Support\ArabicSearch::column('bio').' like ?', [$like]);
             }))
             ->withCount('followers')
             ->orderByDesc('followers_count')

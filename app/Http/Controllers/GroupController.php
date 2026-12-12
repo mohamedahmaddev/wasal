@@ -27,10 +27,11 @@ class GroupController extends Controller
         $groups = Group::with('owner')->withCount('members')
             ->where('privacy', 'public')
             ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {
-                $like = '%'.$q.'%';
-                $inner->where('name', 'like', $like)
-                    ->orWhere('description', 'like', $like)
-                    ->orWhereHas('owner', fn ($owner) => $owner->where('name', 'like', $like)->orWhere('username', 'like', $like));
+                $like = \App\Support\ArabicSearch::like($q);
+                $inner->whereRaw(\App\Support\ArabicSearch::column('name').' like ?', [$like])
+                    ->orWhereRaw(\App\Support\ArabicSearch::column('description').' like ?', [$like])
+                    ->orWhereHas('owner', fn ($owner) => $owner->whereRaw(\App\Support\ArabicSearch::column('name').' like ?', [$like])
+                        ->orWhereRaw(\App\Support\ArabicSearch::column('username').' like ?', [$like]));
             }))
             ->when($sort === 'members', fn ($query) => $query->orderByDesc('members_count'), fn ($query) => $query->latest())
             ->paginate(12)
@@ -289,8 +290,9 @@ class GroupController extends Controller
 
         $members = $group->members()
             ->when($q !== '', fn ($query) => $query->where(function ($inner) use ($q) {
-                $like = '%'.$q.'%';
-                $inner->where('users.name', 'like', $like)->orWhere('users.username', 'like', $like);
+                $like = \App\Support\ArabicSearch::like($q);
+                $inner->whereRaw(\App\Support\ArabicSearch::column('users.name').' like ?', [$like])
+                    ->orWhereRaw(\App\Support\ArabicSearch::column('users.username').' like ?', [$like]);
             }))
             ->when(in_array($role, ['admin', 'member'], true), fn ($query) => $query->where('group_members.role', $role))
             ->orderByRaw("case group_members.role when 'owner' then 0 when 'admin' then 1 else 2 end")

@@ -76,14 +76,16 @@ class SearchController extends Controller
             // find again. Private groups show up too: their name is already
             // visible on their page, only the wall is hidden.
             $groups = Group::query()
-                ->where(fn ($query) => $query->where('name', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
+                ->where(fn ($query) => $query->whereRaw(ArabicSearch::column('name').' like ?', [ArabicSearch::like($q)])
+                    ->orWhereRaw(ArabicSearch::column('description').' like ?', [ArabicSearch::like($q)]))
                 ->withCount('members')
                 ->orderByDesc('members_count')
                 ->limit(10)
                 ->get();
 
             $pages = Page::query()
-                ->where(fn ($query) => $query->where('name', 'like', "%{$q}%")->orWhere('about', 'like', "%{$q}%"))
+                ->where(fn ($query) => $query->whereRaw(ArabicSearch::column('name').' like ?', [ArabicSearch::like($q)])
+                    ->orWhereRaw(ArabicSearch::column('about').' like ?', [ArabicSearch::like($q)]))
                 ->withCount('followers')
                 ->orderByDesc('followers_count')
                 ->limit(10)
@@ -94,7 +96,8 @@ class SearchController extends Controller
             $events = Event::query()
                 ->where('privacy', 'public')
                 ->where('starts_at', '>=', now())
-                ->where(fn ($query) => $query->where('title', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"))
+                ->where(fn ($query) => $query->whereRaw(ArabicSearch::column('title').' like ?', [ArabicSearch::like($q)])
+                    ->orWhereRaw(ArabicSearch::column('description').' like ?', [ArabicSearch::like($q)]))
                 ->with('host')
                 ->withCount(['going', 'interested'])
                 ->orderBy('starts_at')

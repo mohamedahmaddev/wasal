@@ -26,7 +26,12 @@ class ArabicSearch
         return str_replace(array_keys(self::LETTERS), array_values(self::LETTERS), $bare ?? $text);
     }
 
-    /** The same shape applied to a stored column, so MySQL and SQLite agree. */
+    /**
+     * The same shape applied to a stored column, so every database agrees.
+     *
+     * LOWER() matters on Postgres, where LIKE is case sensitive: without it a
+     * search for "mohamed" missed a name written "Mohamed".
+     */
     public static function column(string $column): string
     {
         $expr = $column;
@@ -35,12 +40,12 @@ class ArabicSearch
             $expr = "REPLACE({$expr}, '{$from}', '{$to}')";
         }
 
-        return $expr;
+        return "LOWER({$expr})";
     }
 
     /** The LIKE pattern for a normalised term. */
     public static function like(string $term): string
     {
-        return '%'.self::normalize($term).'%';
+        return '%'.mb_strtolower(self::normalize($term)).'%';
     }
 }
