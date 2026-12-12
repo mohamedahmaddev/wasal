@@ -148,7 +148,8 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/private', [SettingsController::class, 'updatePrivate'])->name('settings.private')->middleware('throttle:30,1');
     Route::get('follow-requests', [FollowRequestController::class, 'index'])->name('followRequests.index');
     Route::post('follow-requests/{user}/accept', [FollowRequestController::class, 'accept'])->name('followRequests.accept')->middleware('throttle:60,1');
-    Route::post('follow-requests/{user}/reject', [FollowRequestController::class, 'reject'])->name('followRequests.reject')->middleware('throttle:60,1');    Route::delete('settings/muted-words/{word}', [MutedWordsController::class, 'destroy'])->name('settings.mutedWords.destroy')->middleware('throttle:30,1');
+    Route::post('follow-requests/{user}/reject', [FollowRequestController::class, 'reject'])->name('followRequests.reject')->middleware('throttle:60,1');
+    Route::delete('settings/muted-words/{word}', [MutedWordsController::class, 'destroy'])->name('settings.mutedWords.destroy')->middleware('throttle:30,1');
     Route::get('archive', \App\Http\Controllers\ArchiveController::class)->name('archive');
     Route::post('posts/{post}/archive', [PostController::class, 'archive'])->name('posts.archive')->middleware('throttle:30,1');
     Route::delete('posts/{post}/archive', [PostController::class, 'archiveDestroy'])->name('posts.archive.delete')->middleware('throttle:30,1');

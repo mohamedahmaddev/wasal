@@ -108,8 +108,9 @@ Route::prefix('v1')->group(function () {
         Route::get('users/{user:username}/followers', [ContentController::class, 'followers']);
         Route::get('users/{user:username}/following', [ContentController::class, 'following']);
 
-        Route::get('drafts/post', [DraftController::class, 'show']);        Route::put('drafts/post', [DraftController::class, 'save'])->middleware('throttle:60,1');
-        Route::delete('drafts/post', [DraftController::class, 'destroy']);
+        Route::get('drafts/post', [DraftController::class, 'show'])->middleware('throttle:60,1');
+        Route::put('drafts/post', [DraftController::class, 'save'])->middleware('throttle:60,1');
+        Route::delete('drafts/post', [DraftController::class, 'destroy'])->middleware('throttle:60,1');
         Route::get('muted-words', [MutedWordsController::class, 'index'])->middleware('throttle:60,1');
         Route::post('muted-words', [MutedWordsController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('muted-words/{word}', [MutedWordsController::class, 'destroy'])->middleware('throttle:30,1');
