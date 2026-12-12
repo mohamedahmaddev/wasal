@@ -36,9 +36,13 @@ class MediaController extends Controller
         $etag = '"'.$media->id.'-'.$media->byte_size.'"';
 
         $mime = (string) $media->mime;
-        $renderable = str_starts_with($mime, 'image/')
+        // SVG is an image only by name: opened on its own it can carry script.
+        // Uploads cannot produce one today, and this makes sure a row that got
+        // in another way still comes back as a download, never as a page.
+        $renderable = (str_starts_with($mime, 'image/')
             || str_starts_with($mime, 'audio/')
-            || str_starts_with($mime, 'video/');
+            || str_starts_with($mime, 'video/'))
+            && ! in_array($mime, ['image/svg+xml', 'image/svg'], true);
 
         $headers = [
             // Anything else downloads as a plain file: a stored page or a

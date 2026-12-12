@@ -287,4 +287,22 @@ class MediaAccessTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withHeaders(['Authorization' => ''])->get($url)->assertOk();
     }
+
+    public function test_an_svg_is_never_served_as_a_page(): void
+    {
+        $owner = User::factory()->create();
+        $media = Media::create([
+            'user_id' => $owner->id,
+            'folder' => 'posts',
+            'mime' => 'image/svg+xml',
+            'byte_size' => 41,
+            'data' => '<svg xmlns="http://www.w3.org/2000/svg"/>',
+        ]);
+
+        $res = $this->actingAs($owner)->get("/media/{$media->id}")->assertOk();
+
+        // Downloaded, not rendered: an SVG opened inline can run script.
+        $this->assertSame('application/octet-stream', $res->headers->get('Content-Type'));
+        $this->assertStringStartsWith('attachment', (string) $res->headers->get('Content-Disposition'));
+    }
 }
