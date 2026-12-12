@@ -104,6 +104,23 @@ class EventController extends Controller
         return response()->json(['data' => self::event(self::loaded($event), $request->user())]);
     }
 
+    /** The host swaps the event's cover picture; the old one goes. */
+    public function cover(Request $request, Event $event): JsonResponse
+    {
+        abort_unless($event->isHostedBy($request->user()), 403);
+
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:12288'],
+        ], [], ['image' => __('صورة الغلاف')]);
+
+        $media = app(\App\Services\MediaService::class);
+        $old = $event->cover;
+        $event->forceFill(['cover' => $media->store($request->file('image'), 'covers', \App\Services\MediaService::COVER_RATIO)])->save();
+        $media->delete($old);
+
+        return response()->json(['data' => self::event(self::loaded($event), $request->user())]);
+    }
+
     public function destroy(Request $request, Event $event): JsonResponse
     {
         abort_unless($event->isHostedBy($request->user()), 403);

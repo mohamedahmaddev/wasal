@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -29,6 +32,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   DateTime? _endsAt;
   bool _private = false;
   bool _busy = false;
+
+  /// A cover picked here and sent after the event exists: a new event has no
+  /// id yet, so the picture cannot go up first.
+  String? _coverPath;
 
   bool get _editing => widget.event != null;
 
@@ -114,14 +121,37 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
               endsAt: _endsAt,
               privacy: _private ? 'private' : 'public',
             );
+      var result = made;
+      final coverPath = _coverPath;
+      if (result != null && coverPath != null) {
+        result = await state.api.setEventCover(result.id, coverPath) ?? result;
+      }
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(t(_editing ? 'eventUpdated' : 'eventCreated'))));
-      navigator.pop<EventItem>(made);
+      navigator.pop<EventItem>(result);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
       setState(() => _busy = false);
     }
+  }
+
+  DecorationImage? _coverImage() {
+    final picked = _coverPath;
+    if (picked != null) {
+      return DecorationImage(image: FileImage(File(picked)), fit: BoxFit.cover);
+    }
+    final existing = widget.event?.cover;
+    if (existing != null && existing.isNotEmpty) {
+      return DecorationImage(image: NetworkImage(existing), fit: BoxFit.cover);
+    }
+    return null;
+  }
+
+  Future<void> _pickCover() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 2000);
+    if (picked == null || !mounted) return;
+    setState(() => _coverPath = picked.path);
   }
 
   @override
@@ -148,6 +178,34 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                // The website has let an event carry a cover from the start;
+                // the phone could only look at it.
+                InkWell(
+                  onTap: _busy ? null : _pickCover,
+                  child: Container(
+                    height: 110,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: scheme.primary.withValues(alpha: 0.10),
+                      image: _coverImage(),
+                    ),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          t('pickCover'),
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _title,
                   textInputAction: TextInputAction.next,
@@ -211,7 +269,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                 FilledButton.icon(
                   onPressed: _busy ? null : _submit,
                   icon: const Icon(Icons.event_available_rounded, size: 18),
-                  label: Text(t('createEvent')),
+                  label: Text(t(_editing ? 'save' : 'createEvent')),
                   style: FilledButton.styleFrom(
                     backgroundColor: scheme.primary,
                     minimumSize: const Size.fromHeight(48),

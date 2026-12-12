@@ -97,6 +97,7 @@ Route::prefix('v1')->group(function () {
         Route::post('events', [\App\Http\Controllers\Api\V1\EventController::class, 'store'])->middleware('throttle:20,1');
         Route::put('events/{event}', [\App\Http\Controllers\Api\V1\EventController::class, 'update'])->whereNumber('event')->middleware('throttle:20,1');
         Route::delete('events/{event}', [\App\Http\Controllers\Api\V1\EventController::class, 'destroy'])->whereNumber('event')->middleware('throttle:20,1');
+        Route::post('events/{event}/cover', [\App\Http\Controllers\Api\V1\EventController::class, 'cover'])->whereNumber('event')->middleware('throttle:20,1');
         Route::get('users/{user:username}', [ContentController::class, 'profile']);
         Route::get('users/{user:username}/posts', [ContentController::class, 'profilePosts']);
         Route::get('users/{user:username}/events', [ContentController::class, 'profileEvents'])->middleware('throttle:60,1');

@@ -766,6 +766,16 @@ class ApiClient {
     return data is Map ? EventItem.fromJson(Map<String, dynamic>.from(data)) : null;
   }
 
+  /// The host picks a cover picture for the event; the server crops it to the
+  /// 16:9 band, the same way the website does.
+  Future<EventItem?> setEventCover(int id, String filePath) async {
+    final body = Map<String, dynamic>.from(
+      await _multipart('/events/$id/cover', const {}, filePath: filePath) as Map,
+    );
+    final data = body['data'];
+    return data is Map ? EventItem.fromJson(Map<String, dynamic>.from(data)) : null;
+  }
+
   /// The host can take the event down for everyone.
   Future<void> deleteEvent(int id) async {
     await _delete('/events/$id');
