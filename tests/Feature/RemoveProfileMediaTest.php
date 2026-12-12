@@ -12,17 +12,21 @@ class RemoveProfileMediaTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_avatar_can_be_removed_and_its_media_deleted(): void
+    /**
+     * The picture is kept, not deleted: taking it off the profile is a change
+     * that can be walked back. A cover is different, and still goes for good.
+     */
+    public function test_avatar_can_be_removed_and_its_file_kept(): void
     {
         $me = User::factory()->create();
         $this->actingAs($me)->postJson('/profile/avatar', ['avatar' => UploadedFile::fake()->image('a.png', 300, 300)])->assertOk();
         $this->assertNotNull($me->fresh()->avatar);
-        $path = $me->fresh()->avatar;
+        $before = Media::count();
 
         $res = $this->actingAs($me)->deleteJson('/profile/avatar')->assertOk();
 
         $this->assertNull($me->fresh()->avatar);
-        if (str_contains($path, 'media/')) { $this->assertSame(0, Media::count()); } else { \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($path); }
+        $this->assertSame($before, Media::count(), 'the file stays so the picture can be put back');
         $this->assertStringContainsString('ui-avatars', $res->json('url'));
     }
 

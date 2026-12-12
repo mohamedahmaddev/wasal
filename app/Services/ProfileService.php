@@ -66,9 +66,10 @@ class ProfileService
 
     public function removeAvatar(User $user): User
     {
-        $old = $user->avatar;
+        // Only the pointer goes: the picture itself stays in storage, so taking
+        // it off the profile is a change somebody can walk back, not a deletion.
+        // Nothing points at it, and nothing serves it, until it is put back.
         $user->forceFill(['avatar' => null])->save();
-        $this->media->delete($old);
 
         return $user;
     }
