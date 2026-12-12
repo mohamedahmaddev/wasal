@@ -1014,10 +1014,6 @@ class ApiClient {
   }
 
   /// Answer a request: yes lets them follow, no removes the ask.
-  Future<void> answerFollowRequest(String username, {required bool accept}) async {
-    await _post('/follow-requests/$username/${accept ? 'accept' : 'reject'}');
-  }
-
   /// Let them in: they become a follower straight away.
   Future<void> acceptFollowRequest(String username) async {
     await _post('/follow-requests/${Uri.encodeComponent(username)}/accept');
