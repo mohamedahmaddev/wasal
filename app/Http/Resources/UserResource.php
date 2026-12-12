@@ -23,6 +23,12 @@ class UserResource extends JsonResource
                 'followers' => $this->whenCounted('followers'),
             ],
             'joined_at' => $this->created_at?->toIso8601String(),
+            // Blocked either way: the app draws the name ashen, exactly like
+            // the site does. Some lists come from this resource rather than the
+            // feed's own shape, and they were showing blocked names normally.
+            'gone' => $request->user() !== null
+                && $request->user()->id !== $this->id
+                && $request->user()->blockedUserIds()->contains($this->id),
         ];
     }
 }
