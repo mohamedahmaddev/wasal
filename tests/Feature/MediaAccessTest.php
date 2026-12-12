@@ -38,6 +38,7 @@ class MediaAccessTest extends TestCase
     {
         $owner = User::factory()->create();
         $media = $this->media($owner, 'stories');
+        Story::create(['user_id' => $owner->id, 'image' => 'media:'.$media->id]);
 
         $url = \App\Services\MediaService::signedUrlFor('media:'.$media->id);
 
@@ -200,5 +201,30 @@ class MediaAccessTest extends TestCase
         ]);
         $this->actingAs($stranger)->get("/media/{$shut->id}")->assertForbidden();
         $this->actingAs($host)->get("/media/{$shut->id}")->assertOk();
+    }
+
+    /** A signed link is a borrowed key, not a permanent one. */
+    public function test_a_signed_link_to_an_expired_story_is_refused(): void
+    {
+        $author = User::factory()->create();
+        $media = $this->media($author, 'stories');
+        $story = Story::create(['user_id' => $author->id, 'image' => 'media:'.$media->id]);
+        $story->forceFill(['created_at' => now()->subHours(Story::LIFETIME_HOURS + 1)])->save();
+
+        $url = \App\Services\MediaService::signedUrlFor('media:'.$media->id);
+
+        $this->get($url)->assertForbidden();
+    }
+
+    public function test_a_signed_link_to_a_deleted_post_picture_is_refused(): void
+    {
+        $author = User::factory()->create();
+        $media = $this->media($author, 'posts');
+        $post = Post::create(['user_id' => $author->id, 'body' => 'x', 'image' => 'media:'.$media->id]);
+        $post->forceFill(['archived_at' => now()])->save();
+
+        $url = \App\Services\MediaService::signedUrlFor('media:'.$media->id);
+
+        $this->get($url)->assertForbidden();
     }
 }

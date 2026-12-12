@@ -125,7 +125,7 @@ class MediaService
      * A link the phone app can open without a session cookie. It expires, so a
      * leaked URL stops working on its own.
      */
-    public static function signedUrlFor(?string $path, int $hours = 72): ?string
+    public static function signedUrlFor(?string $path, int $hours = 24): ?string
     {
         if (! $path) {
             return null;
@@ -144,7 +144,7 @@ class MediaService
 
     /** The small copy of an image upload, falling back to the original. */
     /** The same thumbnail, signed so a page a guest can open still shows it. */
-    public static function signedThumbUrlFor(?string $path, int $hours = 72): ?string
+    public static function signedThumbUrlFor(?string $path, int $hours = 24): ?string
     {
         if (! $id = self::idFrom($path)) {
             return self::signedUrlFor($path, $hours);

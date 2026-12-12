@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Media;
+use App\Models\Comment;
 use App\Models\Message;
+use App\Models\Post;
 use App\Models\Story;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -27,6 +29,8 @@ class MediaController extends Controller
         // session or token still gets the per-file permission check.
         if ($user) {
             abort_unless($this->mayView($user, $media), 403);
+        } else {
+            abort_unless($this->mayViewWithoutViewer($media), 403);
         }
 
         $etag = '"'.$media->id.'-'.$media->byte_size.'"';
@@ -54,6 +58,34 @@ class MediaController extends Controller
         $bytes = $media->bytes();
 
         return response($bytes, 200, $headers + ['Content-Length' => (string) strlen($bytes)]);
+    }
+
+    /**
+     * The rules that hold without knowing who is asking. A signed link is a
+     * borrowed key: it must not keep a story alive after its day is over, or
+     * hand back a picture whose post has been deleted.
+     */
+    private function mayViewWithoutViewer(Media $media): bool
+    {
+        $folder = trim((string) $media->folder, '/');
+
+        if ($folder === 'stories' || str_starts_with($folder, 'stories/')) {
+            $story = Story::where('image', 'media:'.$media->id)
+                ->orWhere('video', 'media:'.$media->id)
+                ->first();
+
+            return $story !== null && $story->created_at->gte(now()->subHours(Story::LIFETIME_HOURS));
+        }
+
+        if ($folder === 'posts' || $folder === 'comments') {
+            $alive = $folder === 'posts'
+                ? Post::query()->where('image', 'media:'.$media->id)->exists()
+                : Comment::where('audio', 'media:'.$media->id)->exists();
+
+            return $alive;
+        }
+
+        return true;
     }
 
     private function mayView(User $user, Media $media): bool
