@@ -346,4 +346,14 @@ class ApiV1Test extends TestCase
         $this->getJson("/api/v1/chats/{$a->username}/typing", $hb)->assertOk()->assertJson(['typing' => true]);
         $this->getJson("/api/v1/chats/{$b->username}/typing", $hb)->assertOk()->assertJson(['typing' => false]);
     }
+
+    public function test_a_blocked_person_cannot_mark_themselves_as_typing(): void
+    {
+        $a = User::factory()->create();
+        $b = User::factory()->create();
+        $b->blockedUsers()->attach($a->id);
+
+        $this->postJson("/api/v1/chats/{$b->username}/typing", [], $this->bearer($a))->assertForbidden();
+        $this->getJson("/api/v1/chats/{$a->username}/typing", $this->bearer($b))->assertOk()->assertJson(['typing' => false]);
+    }
 }

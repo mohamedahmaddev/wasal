@@ -443,6 +443,10 @@ class InboxController extends Controller
     /** The app polls, so "typing" is a short-lived cache flag instead of a socket event. */
     public function typing(Request $request, User $user): JsonResponse
     {
+        // The same door as the flag itself: a blocked person cannot fill the
+        // cache with "يكتب..." keys for somebody who will never see them.
+        abort_unless($user->sharesPresenceWith($request->user()), 403);
+
         Cache::put('api-typing:'.$request->user()->id.':'.$user->id, 1, 12);
 
         return response()->json(['ok' => true]);
