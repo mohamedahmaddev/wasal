@@ -257,7 +257,8 @@ class _PostCardState extends State<PostCard> {
                                 author?.name ?? '—',
                                 overflow: TextOverflow.ellipsis,
                                 maxLines: 1,
-                                style: Theme.of(context).textTheme.titleSmall,
+                                style: ashenIfGone(context, author?.gone ?? false,
+                                    Theme.of(context).textTheme.titleSmall),
                               ),
                             ),
                           ),
@@ -375,10 +376,11 @@ class _PostCardState extends State<PostCard> {
                             post.repostOf!.author?.name ?? '—',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: ashenIfGone(context, post.repostOf!.author?.gone ?? false,
+                                const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                            ),
+                            )),
                           ),
                         ),
                       ],

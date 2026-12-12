@@ -33,7 +33,33 @@ class ContentController extends Controller
 
     public static function user(User $u): array
     {
-        return ['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'avatar' => \App\Services\MediaService::signedUrlFor($u->avatar), 'bio' => $u->bio];
+        return [
+            'id' => $u->id,
+            'name' => $u->name,
+            'username' => $u->username,
+            'avatar' => \App\Services\MediaService::signedUrlFor($u->avatar),
+            'bio' => $u->bio,
+            // Blocked either way: the app draws the name ashen, like the site.
+            'gone' => auth()->id() !== null && auth()->id() !== $u->id
+                && self::blockedIds(auth()->user())->contains($u->id),
+        ];
+    }
+
+    /** The viewer's block list, read once per request so a list stays cheap. */
+    private static function blockedIds(?\App\Models\User $me): \Illuminate\Support\Collection
+    {
+        if ($me === null) {
+            return collect();
+        }
+
+        $request = app(\Illuminate\Http\Request::class);
+        $key = 'gone.'.$me->id;
+
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, $me->blockedUserIds());
+        }
+
+        return $request->attributes->get($key);
     }
 
     public static function post(Post $p, ?User $me): array

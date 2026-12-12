@@ -23,6 +23,16 @@ Color ink(BuildContext context, [double alpha = 1]) =>
     Theme.of(context).colorScheme.onSurface.withValues(alpha: alpha);
 
 /// Fill and hairline for quiet chips on a glass card.
+/// A blocked person's name is drawn ashen: present, but plainly not there.
+/// Same rule as the website, so the two sides never disagree.
+TextStyle? ashenIfGone(BuildContext context, bool gone, TextStyle? base) {
+  if (!gone) {
+    return base;
+  }
+  return (base ?? DefaultTextStyle.of(context).style)
+      .copyWith(color: ink(context, 0.38));
+}
+
 Color glassFill(BuildContext context) => Theme.of(context).brightness == Brightness.dark
     ? Colors.white.withValues(alpha: 0.10)
     : Colors.black.withValues(alpha: 0.05);

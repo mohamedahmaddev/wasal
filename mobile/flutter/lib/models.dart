@@ -13,6 +13,7 @@ class Author {
     this.avatar,
     this.bio,
     this.isAdmin = false,
+    this.gone = false,
   });
 
   final int id;
@@ -22,6 +23,9 @@ class Author {
   final String? bio;
   final bool isAdmin;
 
+  /// Blocked one way or the other: the name is drawn ashen, not normal.
+  final bool gone;
+
   factory Author.fromJson(Map<String, dynamic> j) => Author(
     id: _int(j['id']) ?? 0,
     name: _str(j['name']) ?? '',
@@ -29,6 +33,7 @@ class Author {
     avatar: _str(j['avatar']),
     bio: _str(j['bio']),
     isAdmin: j['is_admin'] == true,
+    gone: j['gone'] == true,
   );
 }
 

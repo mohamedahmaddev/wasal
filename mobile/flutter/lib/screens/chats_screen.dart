@@ -278,7 +278,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                         c.partner.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall,
+                        style: ashenIfGone(context, c.partner.gone,
+                            Theme.of(context).textTheme.titleSmall),
                       ),
                     ),
                     Text(

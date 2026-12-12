@@ -459,7 +459,7 @@ class _ProfileHeader extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Flexible(child: Text(profile.author.name, style: Theme.of(context).textTheme.titleLarge)),
+                          Flexible(child: Text(profile.author.name, style: ashenIfGone(context, profile.blockedByMe, Theme.of(context).textTheme.titleLarge))),
                           if (profile.isPrivate) ...[
                             const SizedBox(width: 6),
                             Tooltip(

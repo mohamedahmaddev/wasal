@@ -1031,7 +1031,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.partner.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text(widget.partner.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ashenIfGone(context, widget.partner.gone, const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
                   Text(
                     _partnerTyping ? t('typing') : presenceText,
                     maxLines: 1,
