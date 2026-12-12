@@ -101,7 +101,9 @@ class GroupController extends Controller
                     ->paginate(15)
                 : null,
             'q' => $q,
-            'members' => $canSee ? $group->members()->orderByDesc('group_members.role')->limit(12)->get() : collect(),
+            'members' => $canSee
+                ? $group->members()->whereNotIn('users.id', $me?->blockedUserIds() ?? [])->orderByDesc('group_members.role')->limit(12)->get()
+                : collect(),
             'membersCount' => $group->members()->count(),
             'myRequest' => $group->requestFrom($me),
             'requests' => $group->isAdmin($me)

@@ -245,6 +245,8 @@ class GroupController extends Controller
         abort_unless($group->isMember($me), 403, __('الجروب ده مش بتاعك.'));
 
         $rows = $group->members()
+            // A person I blocked is not shown back to me in the member list.
+            ->whereNotIn('users.id', $me->blockedUserIds())
             ->orderByRaw("case group_members.role when 'owner' then 0 when 'admin' then 1 else 2 end")
             ->orderBy('users.name')
             ->get()

@@ -269,6 +269,8 @@ class EventController extends Controller
             'people' => $event->relationLoaded('attendees')
                 ? $event->attendees
                     ->filter(fn ($a) => $a->user !== null)
+                    // Someone I blocked does not sit in my guest list either.
+                    ->reject(fn ($a) => $me !== null && $a->user->id !== $me->id && $me->hasBlocked($a->user))
                     ->take(40)
                     ->map(fn ($a) => [
                         'id' => $a->user->id,
