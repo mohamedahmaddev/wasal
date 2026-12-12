@@ -166,4 +166,33 @@ class PostPollTest extends TestCase
         $post = Post::latest('id')->firstOrFail();
         $this->assertSame(['خبر', 'فيديو'], $post->poll->options->pluck('label')->all());
     }
+
+    public function test_an_outsider_cannot_vote_in_a_closed_group_poll(): void
+    {
+        $owner = User::factory()->create(['username' => 'poll_closed_owner']);
+        $group = \App\Models\Group::create([
+            'name' => 'جروب مقفول',
+            'slug' => 'poll-closed-group',
+            'privacy' => 'private',
+            'owner_id' => $owner->id,
+        ]);
+        $group->members()->attach($owner->id, ['role' => 'owner']);
+
+        $this->actingAs($owner)
+            ->post(route('groups.posts.store', $group), [
+                'body' => 'مين جاي؟',
+                'poll_options' => ['أنا', 'مش جاي'],
+            ])
+            ->assertRedirect();
+
+        $post = Post::latest('id')->firstOrFail();
+        $option = $post->poll->options->first();
+
+        $outsider = User::factory()->create();
+        $this->actingAs($outsider)
+            ->post(route('posts.poll.vote', $post), ['option' => $option->id])
+            ->assertForbidden();
+
+        $this->assertSame(0, $post->poll->votes()->count());
+    }
 }

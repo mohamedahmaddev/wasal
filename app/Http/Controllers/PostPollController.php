@@ -2,15 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\GuardsPostInteraction;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class PostPollController extends Controller
 {
+    use GuardsPostInteraction;
+
     /** Pick an option, or move my vote to another one while the poll is open. */
     public function vote(Request $request, Post $post): RedirectResponse
     {
+        // A vote is an answer to the post, so it needs the post's own door: a
+        // closed group's poll is not something an outsider can vote in.
+        $this->guardPostInteraction($post, $request->user());
+
         $poll = $post->original()->poll()->with('options')->firstOrFail();
         abort_if($poll->isClosed(), 403, __('الاستطلاع قفل.'));
 
