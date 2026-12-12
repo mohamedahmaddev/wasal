@@ -115,10 +115,15 @@ class AppServiceProvider extends ServiceProvider
                 ->salutation($locale === 'en' ? 'wasal' : 'وصال');
         });
 
-        // Named global limiter: keyed by IP so it never shares a counter
-        // with the route-fingerprint throttles on individual routes.
+        // Named global limiter, separate from the route-fingerprint throttles.
+        // A signed-in person is counted by their account: the address a caller
+        // claims can be rewritten, the session behind it cannot.
         RateLimiter::for('global', function (Request $request) {
-            return Limit::perMinute(120)->by($request->ip() ?? 'unknown');
+            $user = $request->user();
+
+            return $user !== null
+                ? Limit::perMinute(240)->by('u'.$user->getAuthIdentifier())
+                : Limit::perMinute(120)->by($request->ip() ?? 'unknown');
         });
     }
 }
