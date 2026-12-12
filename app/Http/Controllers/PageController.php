@@ -201,20 +201,4 @@ class PageController extends Controller
         return redirect()->route('pages.index')->with('status', __('الصفحة اتمسحت.'));
     }
 
-    private function slugFor(string $name): string
-    {
-        $base = Str::slug($name);
-
-        if ($base === '') {
-            $base = 'page-'.Str::lower(Str::random(6));
-        }
-
-        $slug = $base;
-        $i = 2;
-        while (Page::where('slug', $slug)->exists()) {
-            $slug = $base.'-'.$i++;
-        }
-
-        return $slug;
-    }
 }

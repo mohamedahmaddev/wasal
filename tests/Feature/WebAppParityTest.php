@@ -87,4 +87,25 @@ class WebAppParityTest extends TestCase
         $this->assertSame(404, $this->web($blocked, $post), 'blocked on the site');
         $this->assertSame(404, $this->app($blocked, $post), 'blocked in the app');
     }
+
+    public function test_a_private_events_door_is_the_same_on_both_sides(): void
+    {
+        $host = User::factory()->create();
+        $guest = User::factory()->create();
+        $stranger = User::factory()->create();
+
+        $event = \App\Models\Event::create([
+            'user_id' => $host->id, 'title' => 'قعدة', 'starts_at' => now()->addDays(2), 'privacy' => 'invite',
+        ]);
+        $event->invites()->create(['invited_id' => $guest->id, 'inviter_id' => $host->id, 'status' => 'going']);
+
+        $this->assertSame(200, $this->actingAs($host)->get('/events/'.$event->id)->getStatusCode(), 'host on the site');
+        $this->assertSame(200, $this->actingAs($guest)->get('/events/'.$event->id)->getStatusCode(), 'guest on the site');
+        // Both sides hide a private event from a stranger rather than confirming it exists.
+        $this->assertSame(404, $this->actingAs($stranger)->get('/events/'.$event->id)->getStatusCode(), 'stranger on the site');
+
+        $this->app['auth']->forgetGuards();
+        [, $token] = \App\Models\ApiToken::issue($stranger);
+        $this->withHeaders(['Authorization' => 'Bearer '.$token])->getJson('/api/v1/events/'.$event->id)->assertNotFound();
+    }
 }
