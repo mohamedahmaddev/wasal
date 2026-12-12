@@ -73,3 +73,4 @@ void main() {
     expect(api.disabledWith, 'secret-pass');
   });
 }
+
