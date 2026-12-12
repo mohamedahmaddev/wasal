@@ -71,13 +71,18 @@ class SocialActivity extends Notification
     /** Narrow a notifications query to the person who did the thing. */
     public static function whereActor($query, int $actorId)
     {
-        return $query->whereRaw(static::jsonPath('actor_id', $query).' = ?', [$actorId]);
+        // Text against text, like exceptActors: Postgres will not compare a
+        // json field to a number.
+        return $query->whereRaw(static::jsonPath('actor_id', $query).' = ?', [(string) $actorId]);
     }
 
     /** Leave out what people on the list did; notices with no actor stay. */
     public static function exceptActors($query, $ids)
     {
-        $ids = collect($ids)->map(fn ($i) => (int) $i)->values()->all();
+        // Compared as text on every database: Postgres hands the actor id back
+        // as text, and "text NOT IN (5)" is an error there, not a mismatch. A
+        // blocked list used to take the whole page down with it.
+        $ids = collect($ids)->map(fn ($i) => (string) $i)->values()->all();
 
         if ($ids === []) {
             return $query;
@@ -92,8 +97,8 @@ class SocialActivity extends Notification
     private static function jsonPath(string $key, $query): string
     {
         return match ($query->getConnection()->getDriverName()) {
-            'sqlite' => "json_extract(data, '$.$key')",
-            'pgsql' => "data::json->>'$key'",
+            'sqlite' => "CAST(json_extract(data, '$.$key') AS TEXT)",
+            'pgsql' => "(data::json->>'$key')",
             // MySQL and MariaDB read the same text as JSON with this pair. The
             // old code assumed Postgres for everything that was not SQLite, so
             // any other database got a cast it does not have and the whole
