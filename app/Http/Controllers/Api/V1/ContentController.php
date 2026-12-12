@@ -682,6 +682,11 @@ class ContentController extends Controller
         // The pinned post leads the profile, exactly like the website. The
         // profile's media tab asks for the pictures only.
         $posts = $user->posts()->with('user')
+            // What someone wrote inside a group or on a page stays there: the
+            // website's profile leaves it out, and a closed group's post must
+            // not resurface on the author's profile in the app.
+            ->whereNull('group_id')
+            ->whereNull('page_id')
             ->when($request->boolean('media'), fn ($q) => $q->whereNotNull('image'))
             ->withCount(['likes', 'comments'])
             ->orderByRaw('case when pinned_at is null then 1 else 0 end')->orderByDesc('pinned_at')

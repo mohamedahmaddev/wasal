@@ -303,4 +303,27 @@ class GuestVisibilityTest extends TestCase
 
         $this->assertTrue($bodies->contains('الكلام القديم'));
     }
+
+    public function test_a_profile_in_the_app_leaves_out_group_and_page_posts(): void
+    {
+        $owner = User::factory()->create(['username' => 'profile_owner_group']);
+        $group = $this->group($owner, ['privacy' => 'private']);
+        $page = $this->page($owner, ['slug' => 'profile-owner-page']);
+
+        Post::create(['user_id' => $owner->id, 'body' => 'بوست على البروفايل']);
+        Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'كلام جوه الجروب']);
+        Post::create(['user_id' => $owner->id, 'page_id' => $page->id, 'body' => 'كلام على الصفحة']);
+
+        $reader = User::factory()->create();
+        [, $token] = \App\Models\ApiToken::issue($reader);
+
+        $bodies = collect($this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/users/'.$owner->username.'/posts')
+            ->assertOk()
+            ->json('data'))->pluck('body');
+
+        $this->assertTrue($bodies->contains('بوست على البروفايل'));
+        $this->assertFalse($bodies->contains('كلام جوه الجروب'));
+        $this->assertFalse($bodies->contains('كلام على الصفحة'));
+    }
 }
