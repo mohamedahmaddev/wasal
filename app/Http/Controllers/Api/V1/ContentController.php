@@ -418,9 +418,9 @@ class ContentController extends Controller
     /** What the post said before each edit, newest first. */
     public function revisions(Request $request, Post $post): JsonResponse
     {
-        abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
-        $post->load('user');
-        abort_unless($post->visibleToViewer($request->user()), 403, __('حساب خاص: البوستات دي للمتابعين اللي وافق عليهم بس.'));
+        // The edit history is the post's own words, so it needs the post's own
+        // door: a closed group's old text must not be readable off this list.
+        $this->guardPostInteraction($post, $request->user());
 
         return response()->json([
             'data' => $post->revisions()->limit(20)->get()->map(fn (\App\Models\PostRevision $r) => [

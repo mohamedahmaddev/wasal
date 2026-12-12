@@ -279,4 +279,28 @@ class GuestVisibilityTest extends TestCase
         $this->assertTrue($bodies->contains('#zqxtag كلام بره الجروب'));
         $this->assertFalse($bodies->contains('#zqxtag كلام جوه الجروب'));
     }
+
+    public function test_the_app_cannot_read_the_edit_history_of_a_closed_group_post(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner, ['privacy' => 'private']);
+        $post = Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'الكلام الجديد']);
+        $post->revisions()->create(['body' => 'الكلام القديم']);
+
+        $outsider = User::factory()->create();
+        [, $outsiderToken] = \App\Models\ApiToken::issue($outsider);
+
+        $this->withHeader('Authorization', 'Bearer '.$outsiderToken)
+            ->getJson('/api/v1/posts/'.$post->id.'/revisions')
+            ->assertForbidden();
+
+        [, $ownerToken] = \App\Models\ApiToken::issue($owner);
+
+        $bodies = collect($this->withHeader('Authorization', 'Bearer '.$ownerToken)
+            ->getJson('/api/v1/posts/'.$post->id.'/revisions')
+            ->assertOk()
+            ->json('data'))->pluck('body');
+
+        $this->assertTrue($bodies->contains('الكلام القديم'));
+    }
 }
