@@ -24,9 +24,9 @@ return [
      * tests.
      */
     'apk' => [
-        'url' => 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261210a/app-release.apk',
-        'bytes' => 64006354,
-        'at' => 1796901456,
-        'version' => '1.0.1',
+        'url' => 'https://github.com/mohamedahmaddev/wasal/releases/download/app-signed-20261212a/app-release.apk',
+        'bytes' => 64137602,
+        'at' => 1797058451,
+        'version' => '1.0.2',
     ],
 ];

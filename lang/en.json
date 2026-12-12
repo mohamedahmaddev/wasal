@@ -1016,5 +1016,13 @@
     "البوست ده جوه جروب أو صفحة مش مفتوحة.": "This post sits in a group or a page that is not open.",
     "لما يقفل، اللينك بيفتح على صفحة الدخول. وبيشتغل مع جروب «عام» بس: الجروب المقفول بيفضل للأعضاء.": "When this is off, the link opens the sign-in page. It only applies to a public group: a closed group stays for its members.",
     "شارك الجروب": "Share the group",
-    "شارك الصفحة": "Share the page"
+    "شارك الصفحة": "Share the page",
+    "• الجروب أو الصفحة ممكن تكون للأعضاء بس، أو مفتوحة لأي حد — والأدمن بيحدد مين يقدر يختار.": "• A group or a page can be members-only or open to anyone, and the admin decides who may choose.",
+    "• الأدمن بيقدر يمسح أي بوست أو تعليق جوه جروبه.": "• An admin can delete any post or comment inside their group.",
+    "• غلاف للمناسبة من الموبايل، والبحث بقى بيلاقي المناسبات.": "• A cover for an event from the phone, and search now finds events.",
+    "• قايمة اللي عملوا لايك، وقايمة اللي عملوا ريبوست، وتاريخ تعديل البوست.": "• Who liked a post, who reposted it, and the history of its edits.",
+    "• حساب مقفول: قايمة المقربين، وطلبات المتابعة تترد من التطبيق، وكتم الحسابات.": "• A locked account: a close friends list, follow requests answered from the app, and muted accounts.",
+    "• أرشفة المحادثة بقت شغالة، وسجل المكالمات الفايتة بيفتح من الإشعار.": "• Archiving a chat works now, and the missed-call history opens from the notification.",
+    "• سرعة أعلى في الفيد والإشعارات وقايمة الشات.": "• A faster feed, notifications and chat list.",
+    "• تقويم الشهر للمناسبات، وتاب المناسبات في البروفايل.": "• A month calendar for events, and an events tab on the profile."
 }
