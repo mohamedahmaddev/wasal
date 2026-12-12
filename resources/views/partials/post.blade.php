@@ -29,6 +29,9 @@
         <div class="flex items-center gap-1">
             @if(auth()->id() === $post->user_id && ! $post->repost_of_id)
                 <a href="{{ route('posts.edit', $post) }}" class="ib" style="width:38px;height:38px" title="{{ __('تعديل') }}" aria-label="{{ __('تعديل البوست') }}"><x-icon name="edit" :size="18"/></a>
+            @endif
+            {{-- The author, or the admin of the group or owner of the page it was written in. --}}
+            @if(! $post->repost_of_id && (auth()->id() === $post->user_id || $post->moderatedBy(auth()->user())))
                 <form method="POST" action="{{ route('posts.destroy', $post) }}" data-confirm="{{ __('تمسح البوست؟') }}" data-confirm-text="{{ __('هيتمسح معاه التعليقات واللايكات.') }}">
                     @csrf @method('DELETE')
                     <button class="ib" style="color:#fb7185;width:38px;height:38px" title="{{ __('مسح') }}"><x-icon name="trash" :size="18"/></button>

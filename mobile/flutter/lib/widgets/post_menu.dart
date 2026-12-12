@@ -107,7 +107,8 @@ Future<void> showPostMenu(
                   value: 'archive',
                   onPick: (v) => Navigator.of(ctx).pop(v),
                 ),
-              if (mine)
+              // The author, or the admin of the group it was written in.
+              if (post.canDelete)
                 _MenuTile(
                   icon: Icons.delete_outline_rounded,
                   label: t('delete'),

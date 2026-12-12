@@ -111,6 +111,31 @@ class Post extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Does this person run the place the post was written in?
+     *
+     * The website already lets a group's owner and admins remove members; a
+     * post that breaks the rules should be theirs to take down too, from the
+     * website or the phone. A page has one owner, so the same question answers
+     * for both.
+     */
+    public function moderatedBy(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ($this->group_id !== null) {
+            return $this->group !== null && $this->group->isAdmin($user);
+        }
+
+        if ($this->page_id !== null) {
+            return $this->page !== null && $this->page->isOwner($user);
+        }
+
+        return false;
+    }
+
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);

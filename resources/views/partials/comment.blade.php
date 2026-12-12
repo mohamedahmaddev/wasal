@@ -42,7 +42,7 @@
             <button class="hover:opacity-70" title="{{ $comment->pinned_at ? __('شيل التثبيت') : __('ثبت التعليق') }}" aria-label="{{ $comment->pinned_at ? __('شيل التثبيت') : __('ثبت التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none;color:{{ $comment->pinned_at ? 'var(--acc)' : 'var(--muted)' }}"><x-icon name="pin" :size="14"/></button>
         </form>
     @endif
-    @if(auth()->id() === $comment->user_id || auth()->id() === $post->user_id)
+    @if(auth()->id() === $comment->user_id || auth()->id() === $post->user_id || $post->moderatedBy(auth()->user()))
         <form method="POST" action="{{ route('comments.destroy', $comment) }}" data-comment-delete data-confirm="{{ __('تمسح التعليق؟') }}" data-confirm-text="{{ __('مش هتقدر ترجّعه تاني.') }}">
             @csrf @method('DELETE')
             <button class="muted hover:opacity-70" title="{{ __('مسح') }}" aria-label="{{ __('مسح التعليق') }}" style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex:none"><x-icon name="x" :size="15"/></button>

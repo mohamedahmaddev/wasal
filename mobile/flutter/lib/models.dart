@@ -264,6 +264,7 @@ class Post {
     this.likedByMe = false,
     this.pinned = false,
     this.edited = false,
+    this.canDelete = false,
     this.createdAt,
     this.reactions = const Reactions(),
     this.savedByMe = false,
@@ -287,6 +288,11 @@ class Post {
   PostPoll? poll;
   bool pinned;
   final bool edited;
+
+  /// The author, or the admin of the group it was written in: the menu offers
+  /// delete only when the server says it applies.
+  final bool canDelete;
+
   final DateTime? createdAt;
 
   /// How many people reposted this post, and whether I am one of them.
@@ -312,6 +318,7 @@ class Post {
     likedByMe: j['liked_by_me'] == true,
     pinned: j['pinned'] == true,
     edited: j['edited'] == true,
+    canDelete: j['can_delete'] == true,
     createdAt: _date(j['created_at']),
     reactions: Reactions.fromJson(j['reactions']),
     savedByMe: j['saved_by_me'] == true,

@@ -56,6 +56,9 @@ class ContentController extends Controller
                 : null,
             'pinned' => (bool) $p->pinned_at,
             'edited' => (bool) $p->edited_at,
+            // The author, or the admin of the group it was written in: the
+            // phone hides its delete button unless this says yes.
+            'can_delete' => $me !== null && ($me->id === $p->user_id || $p->moderatedBy($me)),
             'reactions' => \App\Support\ReactionSummary::for($p, $me),
             'poll' => self::pollFor($p, $me),
             'views' => (int) ($p->views ?? 0),
