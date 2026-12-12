@@ -18,11 +18,15 @@ class BlockController extends Controller
         if ($me->hasBlocked($user)) {
             $me->blockedUsers()->detach($user->id);
             $me->forgetBlockedUsers();
+            // The other side's "who blocked me" list was read earlier in this
+            // request on some screens, and it is wrong now.
+            $user->forgetBlockedMe();
             $blocked = false;
             $message = __('اتفك البلوك.');
         } else {
             $me->blockedUsers()->attach($user->id);
             $me->forgetBlockedUsers();
+            $user->forgetBlockedMe();
             $me->following()->detach($user->id);
             $user->following()->detach($me->id);
             $blocked = true;
