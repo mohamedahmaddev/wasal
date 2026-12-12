@@ -39,6 +39,7 @@ class AppState extends ChangeNotifier {
     lang = _prefs?.getString(_kLang) ?? 'ar';
     ApiClient.lang = lang;
     setPlainError(T(lang)('actionFailed'));
+    api.onAuthLost = handleAuthLost;
     themeMode = _prefs?.getString(_kTheme) ?? ((_prefs?.getBool(_kDark) ?? true) ? 'dark' : 'light');
     soundOn = _prefs?.getBool(_kSound) ?? true;
     final saved = _prefs?.getString(_kToken);
@@ -55,6 +56,16 @@ class AppState extends ChangeNotifier {
         // offline start: keep the token and let the screens retry
       }
     }
+    notifyListeners();
+  }
+
+  /// The server no longer accepts this phone's token: back to the sign-in
+  /// screen, with the saved token gone so a restart cannot try it again.
+  void handleAuthLost() {
+    if (me == null && api.token == null) return;
+    api.token = null;
+    me = null;
+    _prefs?.remove(_kToken);
     notifyListeners();
   }
 

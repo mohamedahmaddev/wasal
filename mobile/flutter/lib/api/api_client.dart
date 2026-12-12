@@ -53,6 +53,12 @@ class ApiClient {
     this.token = token;
   }
 
+  /// Called once when the server says the token is no longer good (a password
+  /// change or "sign out everywhere" from another device). The app drops the
+  /// token and goes back to the sign-in screen instead of showing errors on
+  /// every screen until it is restarted.
+  void Function()? onAuthLost;
+
   static const defaultBaseUrl = String.fromEnvironment(
     'WASAL_API',
     // No dead host baked in as the default: the app talks to the live site
@@ -117,6 +123,7 @@ class ApiClient {
   }
 
   Never _fail(http.Response res, dynamic body) {
+    if (res.statusCode == 401 && token != null) onAuthLost?.call();
     if (res.statusCode >= 500) throw ApiException(res.statusCode, serverDownText);
     var message = 'HTTP ${res.statusCode}';
     if (body is Map) {
