@@ -21,7 +21,11 @@ class EventController extends Controller
         // Events I said yes or maybe to, soonest first.
         $mine = $me
             ? Event::query()
-                ->whereHas('attendees', fn ($query) => $query->where('user_id', $me->id))
+                ->where(fn ($query) => $query
+                    ->whereHas('attendees', fn ($inner) => $inner->where('user_id', $me->id))
+                    // A private event I was invited to belongs on my list: the
+                    // notification is easy to lose, the list is where I look.
+                    ->orWhereHas('invites', fn ($inner) => $inner->where('invited_id', $me->id)))
                 ->upcoming()
                 ->with('host')
                 ->withCount(['going as going_count', 'interested as interested_count', 'comments as comments_count'])
@@ -160,7 +164,9 @@ class EventController extends Controller
 
     public function show(Request $request, Event $event): View
     {
-        abort_if($event->privacy !== 'public' && $request->user()?->id !== $event->user_id, 404);
+        // A private event opens for the host and the people they invited, and
+        // for nobody else: the invite notification is the only door.
+        abort_unless($event->canSee($request->user()), 404);
 
         $event->load('host')->loadCount(['going as going_count', 'interested as interested_count']);
 
@@ -194,7 +200,7 @@ class EventController extends Controller
     /** The event as a calendar file, for the phone's own reminders. */
     public function calendar(Request $request, Event $event): Response
     {
-        abort_if($event->privacy !== 'public' && $request->user()?->id !== $event->user_id, 404);
+        abort_unless($event->canSee($request->user()), 404);
 
         $name = 'wasal-event-'.$event->id.'.ics';
 
@@ -208,7 +214,7 @@ class EventController extends Controller
     public function comment(Request $request, Event $event): RedirectResponse
     {
         $me = $request->user();
-        abort_if($event->privacy !== 'public' && $me->id !== $event->user_id, 403);
+        abort_unless($event->canSee($me), 403);
 
         $data = $request->validate(['body' => ['required', 'string', 'max:1000']]);
 
@@ -272,6 +278,8 @@ class EventController extends Controller
 
     public function join(Request $request, Event $event): RedirectResponse
     {
+        abort_unless($event->canSee($request->user()), 404);
+
         $data = $request->validate(['status' => ['nullable', 'in:going,interested']]);
 
         $before = $event->statusFor($request->user());
@@ -296,6 +304,8 @@ class EventController extends Controller
 
     public function leave(Request $request, Event $event): RedirectResponse
     {
+        abort_unless($event->canSee($request->user()), 404);
+
         $event->attendees()->where('user_id', $request->user()->id)->delete();
 
         return back()->with('status', __('شيلناك من المناسبة.'));

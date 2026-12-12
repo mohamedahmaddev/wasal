@@ -16,9 +16,21 @@ class EventController extends Controller
     public function index(Request $request): JsonResponse
     {
         $past = $request->boolean('past');
+        $me = $request->user();
 
         $events = Event::query()
-            ->where('privacy', 'public')
+            ->where(function ($query) use ($me, $past) {
+                $query->where('privacy', 'public');
+
+                if ($me !== null) {
+                    // Mine, and the private ones I was invited to: a phone that
+                    // only listed public events hid both.
+                    $query->orWhere(fn ($inner) => $inner
+                        ->where(fn ($own) => $own
+                            ->where('user_id', $me->id)
+                            ->orWhereHas('invites', fn ($invite) => $invite->where('invited_id', $me->id))));
+                }
+            })
             ->when($past, fn ($query) => $query->past(), fn ($query) => $query->upcoming())
             ->with('host')
             ->withCount(['going as going_count', 'interested as interested_count', 'comments as comments_count'])
@@ -32,7 +44,7 @@ class EventController extends Controller
 
     public function show(Request $request, Event $event): JsonResponse
     {
-        abort_if($event->privacy !== 'public' && $request->user()?->id !== $event->user_id, 404);
+        abort_unless($event->canSee($request->user()), 404);
 
         return response()->json(['data' => self::event(self::loaded($event), $request->user())]);
     }
@@ -103,6 +115,10 @@ class EventController extends Controller
 
     public function join(Request $request, Event $event): JsonResponse
     {
+        // Answering needs the event's own door: without this a guessed id let
+        // anyone join a private event and read it back in the response.
+        abort_unless($event->canSee($request->user()), 404);
+
         $data = $request->validate(['status' => ['nullable', 'in:going,interested']]);
 
         $event->attendees()->updateOrCreate(
@@ -152,7 +168,7 @@ class EventController extends Controller
     /** The conversation on an event page, for the app. */
     public function comments(Request $request, Event $event): JsonResponse
     {
-        abort_if($event->privacy !== 'public' && $request->user()?->id !== $event->user_id, 404);
+        abort_unless($event->canSee($request->user()), 404);
 
         $rows = $event->comments()->whereNotIn('user_id', $request->user()?->blockedUserIds() ?? [])->with('user')->oldest()->limit(100)->get();
 
@@ -164,7 +180,7 @@ class EventController extends Controller
     public function comment(Request $request, Event $event): JsonResponse
     {
         $me = $request->user();
-        abort_if($event->privacy !== 'public' && $me->id !== $event->user_id, 403);
+        abort_unless($event->canSee($me), 403);
 
         $data = $request->validate(['body' => ['required', 'string', 'max:1000']]);
 

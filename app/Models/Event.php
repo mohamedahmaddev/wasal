@@ -69,6 +69,25 @@ class Event extends Model
         return $user !== null && $this->user_id === $user->id;
     }
 
+    /**
+     * A public event is for everyone with an account. A private one is for the
+     * host and the people they invited: the invite is the only way in, so an
+     * invited person can open it and answer, and nobody else can.
+     */
+    public function canSee(?User $user): bool
+    {
+        if ($this->privacy === 'public') {
+            return true;
+        }
+
+        return $this->isHostedBy($user) || $this->isInvited($user);
+    }
+
+    public function isInvited(?User $user): bool
+    {
+        return $user !== null && $this->invites()->where('invited_id', $user->getKey())->exists();
+    }
+
     /** going, interested, or null when this person has not answered. */
     public function statusFor(?User $user): ?string
     {
