@@ -51,6 +51,12 @@ class AuthenticatedSessionController extends Controller
 
         $user = \App\Models\User::where($field, $credentials['login'])->firstOrFail();
 
+        // The same housekeeping Auth::attempt used to do for us: a hash made
+        // with an older cost is quietly refreshed on a good sign-in.
+        if (\Illuminate\Support\Facades\Hash::needsRehash($user->password)) {
+            $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($credentials['password'])])->save();
+        }
+
         // The password was right, but a second step is on: nobody is signed in
         // yet. The session only remembers who is waiting, and the code decides.
         if ($user->hasTwoFactor()) {

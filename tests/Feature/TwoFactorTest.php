@@ -239,4 +239,24 @@ class TwoFactorTest extends TestCase
         ])->assertRedirect(route('feed'));
         $this->assertAuthenticatedAs($me->fresh());
     }
+
+    public function test_a_password_hashed_with_an_old_cost_is_refreshed_on_sign_in(): void
+    {
+        $me = User::factory()->create();
+        // A hash made with a cheaper cost than the app uses now. The suite runs
+        // bcrypt at 4 rounds, so the cheap one here is 4 and the app's is raised.
+        $old = password_hash('password', PASSWORD_BCRYPT, ['cost' => 4]);
+        $me->forceFill(['password' => $old])->save();
+        config(['hashing.bcrypt.rounds' => 6]);
+        \Illuminate\Support\Facades\Hash::clearResolvedInstances();
+        app()->forgetInstance('hash');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::needsRehash($old));
+
+        $this->signIn($me)->assertRedirect(route('feed'));
+        $this->assertAuthenticatedAs($me->fresh());
+
+        // Same password, new hash: the upgrade is what a normal sign-in does.
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::needsRehash($me->fresh()->password));
+        $this->assertNotSame($old, $me->fresh()->password);
+    }
 }
