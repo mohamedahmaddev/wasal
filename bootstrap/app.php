@@ -14,7 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        // The host sits behind a reverse proxy, so the forwarded client address
+        // and scheme are needed. Host and Prefix are not: trusting them let a
+        // caller rewrite every link and form action the site generated.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
 
         $middleware->web(prepend: [
             \App\Http\Middleware\BlockBots::class,

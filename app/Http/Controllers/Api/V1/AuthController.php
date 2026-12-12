@@ -118,7 +118,8 @@ class AuthController extends Controller
 
         $this->checkChallenge($data['challenge'], (int) $data['captcha']);
 
-        $key = 'api-login:'.Str::lower($data['login']).'|'.$request->ip();
+        // The account is the counter, so changing address does not buy more tries.
+        $key = 'api-login:'.Str::lower($data['login']);
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return response()->json(['message' => __('محاولات كتير. جرّب بعد شوية.'), 'retry_after' => RateLimiter::availableIn($key)], 429);
         }

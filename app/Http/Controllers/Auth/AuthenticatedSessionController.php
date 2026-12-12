@@ -7,6 +7,7 @@ use App\Support\HumanCheck;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -28,11 +29,25 @@ class AuthenticatedSessionController extends Controller
 
         $field = filter_var($credentials['login'], FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
+        // Counting the account, not the address: a guesser who changes address
+        // for every try still gets only five tries at one account.
+        $key = 'login:'.mb_strtolower($credentials['login']);
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages([
+                'login' => __('محاولات دخول كتير على الحساب ده. جرّب تاني بعد ربع ساعة.'),
+            ]);
+        }
+
         if (! Auth::attempt([$field => $credentials['login'], 'password' => $credentials['password']], $request->boolean('remember'))) {
+            RateLimiter::hit($key, 900);
+
             throw ValidationException::withMessages([
                 'login' => __('بيانات الدخول مش صحيحة.'),
             ]);
         }
+
+        RateLimiter::clear($key);
 
         $request->session()->regenerate();
 

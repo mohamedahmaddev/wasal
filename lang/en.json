@@ -1027,5 +1027,6 @@
     "• تقويم الشهر للمناسبات، وتاب المناسبات في البروفايل.": "• A month calendar for events, and an events tab on the profile.",
     "مفاتيح Turnstile (كلاودفلير)": "Turnstile keys (Cloudflare)",
     "محفوظ — اكتب واحد جديد لو عايز تغيّره": "Saved. Type a new one to change it.",
-    "حط المفتاحين هنا والتشيك بيشتغل على طول من غير ما ننشر حاجة. المفتاح السرّي مبيتعرضش بعد الحفظ.": "Paste both keys here and the check starts working straight away, with no redeploy. The secret is never shown again after saving."
+    "حط المفتاحين هنا والتشيك بيشتغل على طول من غير ما ننشر حاجة. المفتاح السرّي مبيتعرضش بعد الحفظ.": "Paste both keys here and the check starts working straight away, with no redeploy. The secret is never shown again after saving.",
+    "محاولات دخول كتير على الحساب ده. جرّب تاني بعد ربع ساعة.": "Too many sign-in attempts on this account. Try again in 15 minutes."
 }
