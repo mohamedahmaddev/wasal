@@ -97,7 +97,7 @@
             {{-- "مش مهتم": same toggle the app has, it just takes the post out of my own feed. --}}
             <form method="POST" action="{{ route('posts.hide', $post->original()) }}">
                 @csrf
-                <button class="ab" style="opacity:.7" title="{{ __('مش مهتم') }}" aria-label="{{ __('مش مهتم') }}"><x-icon name="eyeOff" :size="18"/></button>
+                <button class="ab" style="opacity:.7" title="{{ __('مش مهتم') }}" aria-label="{{ __('مش مهتم') }}"><x-icon name="eye-off" :size="18"/></button>
             </form>
         @elseif(auth()->check() && ! $post->original()->repost_of_id && ! $post->original()->group_id && ! $post->original()->page_id)
             {{-- الأرشفة: البوست يتشال من البروفايل من غير ما يتمسح. --}}
