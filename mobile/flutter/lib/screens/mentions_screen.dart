@@ -138,7 +138,7 @@ class _MentionsScreenState extends State<MentionsScreen> {
                             height: 40,
                             child: (row.author.avatar ?? '').isNotEmpty
                                 ? Image.network(
-                                    row.author.avatar!,
+                                    row.author.avatar!, headers: ApiClient.imageHeaders,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => _fallback(scheme),
                                   )

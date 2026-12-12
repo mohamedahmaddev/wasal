@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../api/api_client.dart';
 
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
@@ -215,7 +216,7 @@ class _ZoomPageState extends State<_ZoomPage> {
         panEnabled: _zoomed,
         child: Center(
           child: Image.network(
-            widget.url,
+            widget.url, headers: ApiClient.imageHeaders,
             fit: BoxFit.contain,
             loadingBuilder: (context, child, progress) => progress == null
                 ? child

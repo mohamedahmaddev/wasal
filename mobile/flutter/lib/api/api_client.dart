@@ -41,7 +41,9 @@ String errorText(Object e, {String? fallback}) =>
 
 /// Thin client for the wasal mobile API (`/api/v1`).
 class ApiClient {
-  ApiClient({String? baseUrl, this.token}) : baseUrl = baseUrl ?? defaultBaseUrl;
+  ApiClient({String? baseUrl, String? token}) : baseUrl = baseUrl ?? defaultBaseUrl {
+    this.token = token;
+  }
 
   static const defaultBaseUrl = String.fromEnvironment(
     'WASAL_API',
@@ -65,7 +67,25 @@ class ApiClient {
 
   /// The site root, for links the phone opens itself (the calendar file).
   String get webBase => baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
-  String? token;
+  /// Mirrors the signed-in session for the places that fetch a picture with
+  /// plain Image.network, which cannot read the client object.
+  static String? currentToken;
+
+  String? _token;
+
+  String? get token => _token;
+
+  set token(String? value) {
+    _token = value;
+    currentToken = value;
+  }
+
+  /// The header a picture request carries, so a file link is judged against
+  /// the person holding it instead of standing alone.
+  static Map<String, String> get imageHeaders {
+    final t = currentToken;
+    return (t == null || t.isEmpty) ? const {} : {'Authorization': 'Bearer $t'};
+  }
   final http.Client _http = http.Client();
 
   Map<String, String> _headers({bool json = false}) => {

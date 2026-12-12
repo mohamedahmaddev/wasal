@@ -438,7 +438,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen> with SingleTicker
     }
 
     return Image.network(
-      image,
+      image, headers: ApiClient.imageHeaders,
       fit: BoxFit.contain,
       loadingBuilder: (context, child, progress) =>
           progress == null ? child : const Center(child: CircularProgressIndicator(color: Colors.white)),

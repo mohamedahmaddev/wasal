@@ -50,7 +50,7 @@ class HighlightsRow extends StatelessWidget {
                       decoration: BoxDecoration(gradient: WasalGradients.brand),
                       child: SizedBox.expand(),
                     )
-                  : Image.network(highlight.cover!, fit: BoxFit.cover),
+                  : Image.network(highlight.cover!, headers: ApiClient.imageHeaders, fit: BoxFit.cover),
             ),
         ],
       ),
@@ -159,7 +159,7 @@ Future<void> _pickCover(BuildContext context, Highlight highlight) async {
                             borderRadius: BorderRadius.circular(10),
                             child: story.image == null || story.image!.isEmpty
                                 ? const DecoratedBox(decoration: BoxDecoration(gradient: WasalGradients.brand))
-                                : Image.network(story.image!, fit: BoxFit.cover),
+                                : Image.network(story.image!, headers: ApiClient.imageHeaders, fit: BoxFit.cover),
                           ),
                         ),
                       ),
@@ -402,7 +402,7 @@ class _HighlightsArchiveScreenState extends State<HighlightsArchiveScreen> {
                                           ? const DecoratedBox(
                                               decoration: BoxDecoration(gradient: WasalGradients.brand),
                                             )
-                                          : Image.network(story.image!, fit: BoxFit.cover),
+                                          : Image.network(story.image!, headers: ApiClient.imageHeaders, fit: BoxFit.cover),
                                     ),
                                     if (_picked.contains(story.id))
                                       DecoratedBox(

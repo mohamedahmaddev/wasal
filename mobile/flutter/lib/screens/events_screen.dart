@@ -148,7 +148,7 @@ class _EventsScreenState extends State<EventsScreen> {
                           child: const Icon(Icons.event_rounded, size: 26),
                         )
                       : Image.network(
-                          cover,
+                          cover, headers: ApiClient.imageHeaders,
                           width: 64,
                           height: 64,
                           fit: BoxFit.cover,

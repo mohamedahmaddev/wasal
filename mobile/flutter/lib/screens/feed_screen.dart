@@ -789,7 +789,7 @@ class _MediaTile extends StatelessWidget {
           child: image.isEmpty
               ? Icon(Icons.image_outlined, color: scheme.onSurface.withValues(alpha: 0.3))
               : Image.network(
-                  image,
+                  image, headers: ApiClient.imageHeaders,
                   fit: BoxFit.cover,
                   semanticLabel: post.body.trim().isEmpty ? null : post.body.trim(),
                   errorBuilder: (_, __, ___) =>

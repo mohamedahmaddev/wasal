@@ -438,7 +438,7 @@ class _PostScreenState extends State<PostScreen> {
                                           borderRadius: BorderRadius.circular(14),
                                           child: InkWell(
                                             onTap: () => openImage(context, post.image!, caption: post.body),
-                                            child: Image.network(post.image!,
+                                            child: Image.network(post.image!, headers: ApiClient.imageHeaders,
                                                 fit: BoxFit.cover,
                                                 errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                                           ),

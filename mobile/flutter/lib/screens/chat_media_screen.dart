@@ -166,7 +166,7 @@ class _ChatMediaScreenState extends State<ChatMediaScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
             child: row.thumb != null
-                ? Image.network(row.thumb!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _placeholder(isVideo))
+                ? Image.network(row.thumb!, headers: ApiClient.imageHeaders, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _placeholder(isVideo))
                 : _placeholder(isVideo),
           ),
           if (isVideo)

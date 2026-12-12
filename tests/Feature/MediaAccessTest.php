@@ -227,4 +227,37 @@ class MediaAccessTest extends TestCase
 
         $this->get($url)->assertForbidden();
     }
+
+    /** A signed link held by someone else is still checked against that someone. */
+    public function test_a_signed_link_in_a_strangers_hands_is_checked_against_them(): void
+    {
+        $author = User::factory()->create();
+        $member = User::factory()->create();
+        $outsider = User::factory()->create();
+
+        $group = \App\Models\Group::create([
+            'name' => 'جروب', 'slug' => 'closed-token', 'privacy' => 'private', 'owner_id' => $author->id,
+        ]);
+        $group->members()->attach($author->id, ['role' => 'owner']);
+        $group->members()->attach($member->id, ['role' => 'member']);
+
+        $media = $this->media($author, 'posts');
+        Post::create(['user_id' => $author->id, 'group_id' => $group->id, 'body' => 'x', 'image' => 'media:'.$media->id]);
+
+        $url = \App\Services\MediaService::signedUrlFor('media:'.$media->id);
+
+        // A member who holds the link keeps seeing it.
+        [, $memberToken] = \App\Models\ApiToken::issue($member);
+        $this->withHeaders(['Authorization' => 'Bearer '.$memberToken])->get($url)->assertOk();
+
+        // An outsider who was handed the link is refused: the app sends its
+        // own token, so the file is judged against them, not the signature.
+        $this->app['auth']->forgetGuards();
+        [, $outToken] = \App\Models\ApiToken::issue($outsider);
+        $this->withHeaders(['Authorization' => 'Bearer '.$outToken])->get($url)->assertForbidden();
+
+        // Nobody named at all: the link is the only key, as before.
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => ''])->get($url)->assertOk();
+    }
 }

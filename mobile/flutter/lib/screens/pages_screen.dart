@@ -224,7 +224,7 @@ class _PagesScreenState extends State<PagesScreen> {
                         color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
                         child: const Icon(Icons.storefront_rounded),
                       )
-                    : Image.network(cover, fit: BoxFit.cover),
+                    : Image.network(cover, headers: ApiClient.imageHeaders, fit: BoxFit.cover),
               ),
             ),
             const SizedBox(width: 12),

@@ -303,7 +303,7 @@ class _PageScreenState extends State<PageScreen> {
             width: double.infinity,
             child: cover == null
                 ? Container(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12))
-                : Image.network(cover, fit: BoxFit.cover),
+                : Image.network(cover, headers: ApiClient.imageHeaders, fit: BoxFit.cover),
           ),
         ),
         const SizedBox(height: 12),

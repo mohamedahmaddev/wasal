@@ -218,7 +218,7 @@ class _GroupMembersScreenState extends State<GroupMembersScreen> {
                           color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
                           child: const Icon(Icons.person_rounded, size: 20),
                         )
-                      : Image.network(avatar, fit: BoxFit.cover),
+                      : Image.network(avatar, headers: ApiClient.imageHeaders, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(width: 12),

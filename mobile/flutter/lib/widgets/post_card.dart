@@ -338,7 +338,7 @@ class _PostCardState extends State<PostCard> {
                   onTap: () =>
                       openImage(context, post.image!, caption: post.body),
                   child: Image.network(
-                    post.image!,
+                    post.image!, headers: ApiClient.imageHeaders,
                     fit: BoxFit.cover,
                     width: double.infinity,
                     // Screen readers get the words of the post for the picture.
@@ -400,7 +400,7 @@ class _PostCardState extends State<PostCard> {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Image.network(
-                          post.repostOf!.image!,
+                          post.repostOf!.image!, headers: ApiClient.imageHeaders,
                           fit: BoxFit.cover,
                           width: double.infinity,
                           errorBuilder: (_, __, ___) =>

@@ -171,7 +171,7 @@ class _Tile extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (image != null && image.isNotEmpty)
-              Image.network(image, fit: BoxFit.cover)
+              Image.network(image, headers: ApiClient.imageHeaders, fit: BoxFit.cover)
             else
               DecoratedBox(
                 decoration: const BoxDecoration(gradient: WasalGradients.brand),

@@ -18,21 +18,20 @@ class MediaAccess
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->hasValidSignature()) {
-            return $next($request);
+        // Who is asking comes first, so a signed link held by a stranger is
+        // still checked against that stranger's own permissions. The signature
+        // alone only carries a request that names nobody.
+        if (! $request->user()) {
+            $plain = (string) $request->bearerToken();
+            $token = $plain !== '' ? ApiToken::findPlain($plain) : null;
+
+            if ($token && $token->user) {
+                Auth::setUser($token->user);
+                $request->setUserResolver(fn () => $token->user);
+            }
         }
 
-        if ($request->user()) {
-            return $next($request);
-        }
-
-        $plain = (string) $request->bearerToken();
-        $token = $plain !== '' ? ApiToken::findPlain($plain) : null;
-
-        if ($token && $token->user) {
-            Auth::setUser($token->user);
-            $request->setUserResolver(fn () => $token->user);
-
+        if ($request->user() || $request->hasValidSignature()) {
             return $next($request);
         }
 

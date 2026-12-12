@@ -1364,7 +1364,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   borderRadius: BorderRadius.circular(12),
                   child: InkWell(
                     onTap: () => openImage(context, m.image!, caption: m.body, lang: AppScope.of(context).lang),
-                    child: Image.network(m.image!, width: 200, fit: BoxFit.cover,
+                    child: Image.network(m.image!, headers: ApiClient.imageHeaders, width: 200, fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                   ),
                 ),

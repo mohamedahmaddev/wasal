@@ -195,7 +195,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                 // at a glance; the bell icon stays as a fallback.
                                 child: (a.actor?.avatar ?? '').isNotEmpty
                                     ? Image.network(
-                                        a.actor!.avatar!,
+                                        a.actor!.avatar!, headers: ApiClient.imageHeaders,
                                         fit: BoxFit.cover,
                                         width: 40,
                                         height: 40,

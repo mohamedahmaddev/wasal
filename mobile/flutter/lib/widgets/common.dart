@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../api/api_client.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -30,7 +31,7 @@ class Avatar extends StatelessWidget {
       child: (url == null || url.isEmpty)
           ? Text(letter, style: TextStyle(color: Colors.white, fontSize: size * 0.42, fontWeight: FontWeight.w800))
           : Image.network(
-              url,
+              url, headers: ApiClient.imageHeaders,
               width: size,
               height: size,
               fit: BoxFit.cover,

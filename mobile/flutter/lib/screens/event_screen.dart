@@ -331,7 +331,7 @@ class _EventScreenState extends State<EventScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: Image.network(
-                      cover,
+                      cover, headers: ApiClient.imageHeaders,
                       height: 180,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
