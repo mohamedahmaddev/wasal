@@ -133,9 +133,67 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($key);
+
+        // A second step is on: the password was right, but no token yet. The
+        // app gets a short-lived challenge it must trade in with a code, so the
+        // second step cannot be skipped by using the phone instead of the site.
+        if ($user->hasTwoFactor()) {
+            $challenge = Str::random(40);
+
+            Cache::put('api-2fa:'.hash('sha256', $challenge), [
+                'user_id' => $user->id,
+                'device' => $data['device_name'] ?? 'mobile',
+            ], now()->addMinutes(5));
+
+            return response()->json([
+                'two_factor' => true,
+                'challenge' => $challenge,
+                'message' => __('اكتب كود تطبيق المصادقة، أو واحد من أكواد الاسترجاع.'),
+            ]);
+        }
+
         \App\Support\WelcomeNewUser::send($user);
 
         [, $plain] = ApiToken::issue($user, $data['device_name'] ?? 'mobile');
+
+        return response()->json(['token' => $plain, 'token_type' => 'Bearer', 'user' => new UserResource($user)]);
+    }
+
+    /** Trade the challenge from a 2FA login plus a code for the real token. */
+    public function twoFactor(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'challenge' => ['required', 'string', 'max:80'],
+            'code' => ['required', 'string', 'max:20'],
+        ]);
+
+        $key = 'api-2fa:'.hash('sha256', $data['challenge']);
+        $pending = Cache::get($key);
+
+        if (! $pending) {
+            return response()->json(['message' => __('الطلب ده انتهى. سجّل دخول تاني.')], 422);
+        }
+
+        $attempts = 'api-2fa-try:'.$pending['user_id'];
+
+        if (RateLimiter::tooManyAttempts($attempts, 5)) {
+            return response()->json(['message' => __('محاولات كتير. استنى ٥ دقايق وجرّب تاني.'), 'retry_after' => RateLimiter::availableIn($attempts)], 429);
+        }
+
+        $user = User::find($pending['user_id']);
+
+        if (! $user || ! $user->verifyTwoFactor($data['code'])) {
+            RateLimiter::hit($attempts, 300);
+
+            return response()->json(['message' => __('الكود مش صح. لو مش لاقي التطبيق، استخدم واحد من أكواد الاسترجاع.')], 422);
+        }
+
+        RateLimiter::clear($attempts);
+        Cache::forget($key);
+
+        \App\Support\WelcomeNewUser::send($user);
+
+        [, $plain] = ApiToken::issue($user, $pending['device'] ?? 'mobile');
 
         return response()->json(['token' => $plain, 'token_type' => 'Bearer', 'user' => new UserResource($user)]);
     }

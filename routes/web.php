@@ -66,6 +66,11 @@ Route::middleware('guest')->group(function () {
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:3,1')->name('password.email');
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
     Route::post('reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:5,1')->name('password.store');
+
+    // The second step at sign-in: the password was right, the code is not in yet.
+    Route::get('two-factor', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'show'])->name('two-factor.challenge');
+    Route::post('two-factor', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'store'])->middleware('throttle:10,1')->name('two-factor.store');
+    Route::post('two-factor/cancel', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'cancel'])->name('two-factor.cancel');
 });
 
 // Uploads are checked per file: a chat photo or a private story is not a
@@ -139,6 +144,14 @@ Route::middleware('auth')->group(function () {
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password')->middleware('throttle:5,1');
     Route::post('settings/logout-all', [SettingsController::class, 'logoutEverywhere'])->name('settings.logoutAll');
+
+    // The second step: scan a code, prove one, keep the recovery sheet.
+    Route::get('settings/two-factor', [\App\Http\Controllers\TwoFactorSettingsController::class, 'show'])->name('settings.two-factor.show');
+    Route::post('settings/two-factor', [\App\Http\Controllers\TwoFactorSettingsController::class, 'enable'])->name('settings.two-factor.enable')->middleware('throttle:10,1');
+    Route::post('settings/two-factor/confirm', [\App\Http\Controllers\TwoFactorSettingsController::class, 'confirm'])->name('settings.two-factor.confirm')->middleware('throttle:10,1');
+    Route::post('settings/two-factor/disable', [\App\Http\Controllers\TwoFactorSettingsController::class, 'disable'])->name('settings.two-factor.disable')->middleware('throttle:10,1');
+    Route::post('settings/two-factor/recovery-codes', [\App\Http\Controllers\TwoFactorSettingsController::class, 'regenerate'])->name('settings.two-factor.regenerate')->middleware('throttle:10,1');
+    Route::get('settings/two-factor/qr', [\App\Http\Controllers\TwoFactorSettingsController::class, 'qr'])->name('settings.two-factor.qr');
     Route::post('settings/delete-account', [SettingsController::class, 'destroyAccount'])->name('settings.deleteAccount')->middleware('throttle:3,1');
     Route::get('settings/export', [SettingsController::class, 'exportData'])->name('settings.export')->middleware('throttle:3,1');
     Route::post('settings/close-friends/{user}', [SettingsController::class, 'toggleCloseFriend'])->name('settings.close')->middleware('throttle:60,1');

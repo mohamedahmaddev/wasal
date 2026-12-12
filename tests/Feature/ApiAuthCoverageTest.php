@@ -18,6 +18,9 @@ class ApiAuthCoverageTest extends TestCase
         'api/v1/auth/login',
         'api/v1/auth/register',
         'api/v1/auth/password-request',
+        // Trades a short-lived challenge from a 2FA login for the token, so the
+        // person has no token yet: the challenge is the only thing it accepts.
+        'api/v1/auth/two-factor',
     ];
 
     public function test_every_v1_route_but_the_named_few_needs_a_token(): void

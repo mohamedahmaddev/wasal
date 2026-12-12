@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
+import 'two_factor_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -83,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final Author user;
+      Author user;
       if (_signUp) {
         if (_name.text.trim().isEmpty || _username.text.trim().isEmpty || _email.text.trim().isEmpty) {
           setState(() {
@@ -101,12 +102,29 @@ class _LoginScreenState extends State<LoginScreen> {
           captcha: answer,
         );
       } else {
-        user = await state.api.login(
-          login: _login.text.trim(),
-          password: _password.text,
-          challenge: _challenge!.token,
-          captcha: answer,
-        );
+        try {
+          user = await state.api.login(
+            login: _login.text.trim(),
+            password: _password.text,
+            challenge: _challenge!.token,
+            captcha: answer,
+          );
+        } on TwoFactorChallenge catch (pending) {
+          // The password was right, the account wants a code: the code screen
+          // hands back the signed-in account, or nothing if it is not them.
+          if (!mounted) return;
+          final signed = await Navigator.of(context).push<Author>(
+            MaterialPageRoute(builder: (_) => TwoFactorScreen.challenge(challenge: pending.challenge)),
+          );
+          if (signed == null) {
+            if (!mounted) return;
+            setState(() => _busy = false);
+            await _loadChallenge();
+            _answer.clear();
+            return;
+          }
+          user = signed;
+        }
       }
       if (_signUp) state.pendingOnboarding = true;
       await state.signedInAs(user);

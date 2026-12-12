@@ -39,7 +39,7 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
-        if (! Auth::attempt([$field => $credentials['login'], 'password' => $credentials['password']], $request->boolean('remember'))) {
+        if (! Auth::validate([$field => $credentials['login'], 'password' => $credentials['password']])) {
             RateLimiter::hit($key, 900);
 
             throw ValidationException::withMessages([
@@ -48,6 +48,21 @@ class AuthenticatedSessionController extends Controller
         }
 
         RateLimiter::clear($key);
+
+        $user = \App\Models\User::where($field, $credentials['login'])->firstOrFail();
+
+        // The password was right, but a second step is on: nobody is signed in
+        // yet. The session only remembers who is waiting, and the code decides.
+        if ($user->hasTwoFactor()) {
+            $request->session()->put([
+                'two_factor.id' => $user->id,
+                'two_factor.remember' => $request->boolean('remember'),
+            ]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
+        Auth::login($user, $request->boolean('remember'));
 
         $request->session()->regenerate();
 

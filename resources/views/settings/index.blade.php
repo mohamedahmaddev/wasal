@@ -72,6 +72,22 @@
         </form>
     </div>
 
+    {{-- The second step at sign-in: a code from an app, not just a password. --}}
+    <div class="glass p-5" id="two-factor">
+        <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="shield" :size="20"/>{{ __('التحقق بخطوتين') }}</h2>
+        <p class="muted text-xs mb-3">
+            @if(auth()->user()->hasTwoFactor())
+                {{ __('شغال: بعد الباسورد بيطلب كود من تطبيق المصادقة.') }}
+            @else
+                {{ __('كود من تطبيق المصادقة بعد الباسورد، عشان الباسورد لوحده ميبقاش كفاية.') }}
+            @endif
+        </p>
+        <a href="{{ route('settings.two-factor.show') }}" class="btn btn-soft">
+            <x-icon name="shield" :size="18"/>
+            {{ auth()->user()->hasTwoFactor() ? __('إدارة التحقق بخطوتين') : __('فعّله') }}
+        </a>
+    </div>
+
     {{-- Closing the account: the only door out, and it does not open twice. --}}
     <div class="glass p-5" id="close-account" style="border:1px solid rgba(251,113,133,.35)">
         <h2 class="font-bold flex items-center gap-2 mb-1" style="color:#fb7185"><x-icon name="trash" :size="20"/>{{ __('حذف الحساب') }}</h2>

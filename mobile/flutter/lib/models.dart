@@ -737,6 +737,7 @@ class SettingsData {
     this.messagePrivacy = 'everyone',
     this.presencePrivacy = 'everyone',
     this.isPrivate = false,
+    this.twoFactor = false,
     List<Author>? blocked,
     List<Author>? muted,
     List<FollowerRow>? followers,
@@ -748,6 +749,9 @@ class SettingsData {
   String messagePrivacy;
   String presencePrivacy;
   bool isPrivate;
+
+  /// The second step at sign-in is on for this account.
+  bool twoFactor;
   List<Author> blocked;
   List<Author> muted;
   List<FollowerRow> followers;
@@ -757,6 +761,7 @@ class SettingsData {
     messagePrivacy: _str(j['message_privacy']) ?? 'everyone',
     presencePrivacy: _str(j['presence_privacy']) ?? 'everyone',
     isPrivate: j['is_private'] == true,
+    twoFactor: j['two_factor'] == true,
     blocked: ((j['blocked'] as List?) ?? const [])
         .map((e) => Author.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(),

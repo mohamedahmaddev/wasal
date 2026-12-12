@@ -10,6 +10,7 @@ import '../models.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'two_factor_screen.dart';
 import 'blocked_screen.dart';
 import 'close_friends_screen.dart';
 import 'follow_requests_screen.dart';
@@ -638,6 +639,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ],
                                   selected: _data?.messagePrivacy ?? 'everyone',
                                   onPick: (v) => _savePrivacy(message: v),
+                                ),
+                                _row(
+                                  icon: Icons.shield_rounded,
+                                  title: '${t('twoFactor')}${(_data?.twoFactor ?? false) ? ' — ${t('twoFactorOn')}' : ''}',
+                                  onTap: () async {
+                                    await Navigator.of(context).push(
+                                      MaterialPageRoute(builder: (_) => const TwoFactorScreen.manage()),
+                                    );
+                                    await _load();
+                                  },
                                 ),
                                 _choices(
                                   label: t('presencePrivacy'),

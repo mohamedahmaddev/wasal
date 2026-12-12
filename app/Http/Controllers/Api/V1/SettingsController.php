@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Services\TwoFactorService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -68,6 +69,7 @@ class SettingsController extends Controller
             'blocked' => $blocked,
             'muted' => $muted,
             'followers' => $followers,
+            'two_factor' => $me->hasTwoFactor(),
         ]]);
     }
 
@@ -179,6 +181,75 @@ class SettingsController extends Controller
     }
 
     /** The app's welcome screen finished, so the web one stays out of the way. */
+    /**
+     * The second step, from the phone: hand back the secret and the otpauth
+     * link, the app draws its own QR. Nothing is enforced until a code proves
+     * the app has the secret.
+     */
+    public function enableTwoFactor(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $me = $request->user();
+
+        if ($me->hasTwoFactor()) {
+            return response()->json(['message' => __('التحقق بخطوتين شغال بالفعل.')], 422);
+        }
+
+        $secret = $twoFactor->begin($me);
+
+        return response()->json(['data' => [
+            'secret' => $secret,
+            'otpauth' => $twoFactor->provisioningUri($me->fresh()),
+        ]]);
+    }
+
+    public function confirmTwoFactor(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
+
+        $codes = $twoFactor->confirm($request->user(), $data['code']);
+
+        return response()->json(['data' => ['two_factor' => true, 'recovery_codes' => $codes]]);
+    }
+
+    /** Off needs the password: a borrowed phone must not strip the second step. */
+    public function disableTwoFactor(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $data = $request->validate(['password' => ['required', 'string']]);
+
+        $me = $request->user();
+
+        if (! Hash::check($data['password'], $me->password)) {
+            return response()->json(['message' => __('الباسورد مش مظبوط.')], 422);
+        }
+
+        if (! $me->hasTwoFactor()) {
+            return response()->json(['message' => __('التحقق بخطوتين مش شغال أصلاً.')], 422);
+        }
+
+        $twoFactor->disable($me);
+
+        // Everything the second step was protecting ends with it, except the
+        // phone that asked: that one is holding the password right now.
+        $me->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
+        $me->revokeApiTokens();
+        [, $plain] = \App\Models\ApiToken::issue($me, 'mobile');
+
+        return response()->json(['data' => ['two_factor' => false], 'token' => $plain, 'token_type' => 'Bearer']);
+    }
+
+    public function regenerateRecoveryCodes(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $data = $request->validate(['password' => ['required', 'string']]);
+
+        if (! Hash::check($data['password'], $request->user()->password)) {
+            return response()->json(['message' => __('الباسورد مش مظبوط.')], 422);
+        }
+
+        $codes = $twoFactor->regenerateRecoveryCodes($request->user());
+
+        return response()->json(['data' => ['recovery_codes' => $codes]]);
+    }
+
     public function completeOnboarding(Request $request): JsonResponse
     {
         $me = $request->user();

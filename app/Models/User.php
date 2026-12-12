@@ -33,6 +33,11 @@ class User extends Authenticatable
             'muted_notification_kinds' => 'array',
             'calls_seen_at' => 'datetime',
             'deleted_at' => 'datetime',
+            // The authenticator secret and the recovery codes never leave the
+            // server in the clear: both are encrypted with the app key.
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -455,6 +460,42 @@ class User extends Authenticatable
 
         if ($user->message_privacy === 'followers') {
             return $user->followers()->where('follower_id', $this->id)->exists();
+        }
+
+        return false;
+    }
+
+    /** Does this account ask for a six-digit code as well as the password? */
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && filled($this->two_factor_secret);
+    }
+
+    /**
+     * A code from the app, or one of the recovery codes. A recovery code is
+     * spent the moment it is used, so the same slip of paper cannot work twice.
+     */
+    public function verifyTwoFactor(string $code): bool
+    {
+        if (! $this->hasTwoFactor()) {
+            return false;
+        }
+
+        $code = trim($code);
+
+        if (\App\Support\Totp::verify((string) $this->two_factor_secret, $code)) {
+            return true;
+        }
+
+        $hashes = $this->two_factor_recovery_codes ?? [];
+
+        foreach ($hashes as $index => $hash) {
+            if (\Illuminate\Support\Facades\Hash::check($code, $hash)) {
+                unset($hashes[$index]);
+                $this->forceFill(['two_factor_recovery_codes' => array_values($hashes)])->save();
+
+                return true;
+            }
         }
 
         return false;

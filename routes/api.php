@@ -34,6 +34,9 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
     Route::post('auth/password-request', [AuthController::class, 'passwordRequest'])->middleware('throttle:5,1');
 
+    // The second step: trade the challenge from a 2FA login plus a code for a token.
+    Route::post('auth/two-factor', [AuthController::class, 'twoFactor'])->middleware('throttle:10,1');
+
     Route::middleware(['api.token', 'throttle:120,1'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('devices', [\App\Http\Controllers\Api\V1\DeviceController::class, 'store'])->middleware('throttle:30,1');
@@ -151,6 +154,11 @@ Route::prefix('v1')->group(function () {
         Route::post('settings', [SettingsController::class, 'update'])->middleware('throttle:30,1');
         Route::post('onboarding/complete', [SettingsController::class, 'completeOnboarding'])->middleware('throttle:20,1');
         Route::post('settings/password', [SettingsController::class, 'updatePassword'])->middleware('throttle:5,1');
+
+        Route::post('settings/two-factor', [SettingsController::class, 'enableTwoFactor'])->middleware('throttle:10,1');
+        Route::post('settings/two-factor/confirm', [SettingsController::class, 'confirmTwoFactor'])->middleware('throttle:10,1');
+        Route::delete('settings/two-factor', [SettingsController::class, 'disableTwoFactor'])->middleware('throttle:10,1');
+        Route::post('settings/two-factor/recovery-codes', [SettingsController::class, 'regenerateRecoveryCodes'])->middleware('throttle:10,1');
         Route::get('me/muted', [SettingsController::class, 'muted'])->middleware('throttle:60,1');
         Route::post('settings/mute/{user:username}', [SettingsController::class, 'toggleMute'])->middleware('throttle:60,1');
         Route::post('settings/close/{user:username}', [SettingsController::class, 'toggleClose'])->middleware('throttle:60,1');

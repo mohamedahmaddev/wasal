@@ -8,6 +8,14 @@ import 'package:http_parser/http_parser.dart';
 import '../local_cache.dart';
 import '../models.dart';
 
+/// Thrown by [ApiClient.login] when the account has a second step on: the app
+/// must show the code screen and trade the challenge in.
+class TwoFactorChallenge implements Exception {
+  TwoFactorChallenge(this.challenge);
+
+  final String challenge;
+}
+
 class ApiException implements Exception {
   ApiException(this.status, this.message);
 
@@ -241,8 +249,53 @@ class ApiClient {
       'captcha': captcha,
       'device_name': deviceName,
     }) as Map);
+
+    // The password was right but the account asks for a code: no token yet.
+    if (body['two_factor'] == true) {
+      throw TwoFactorChallenge('${body['challenge']}');
+    }
+
     token = '${body['token']}';
     return Author.fromJson(Map<String, dynamic>.from(body['user'] as Map));
+  }
+
+  /// Second step at sign-in: the challenge from [login] plus a code (or one of
+  /// the recovery codes) is what turns into a token.
+  Future<Author> twoFactor({required String challenge, required String code}) async {
+    final body = Map<String, dynamic>.from(await _post('/auth/two-factor', body: {
+      'challenge': challenge,
+      'code': code,
+    }) as Map);
+    token = '${body['token']}';
+    return Author.fromJson(Map<String, dynamic>.from(body['user'] as Map));
+  }
+
+  /// Start a two-step setup: the secret and the otpauth link the app draws.
+  Future<({String secret, String otpauth})> twoFactorSetup() async {
+    final body = Map<String, dynamic>.from(await _post('/settings/two-factor') as Map);
+    final data = Map<String, dynamic>.from(body['data'] as Map);
+    return (secret: '${data['secret']}', otpauth: '${data['otpauth']}');
+  }
+
+  Future<List<String>> twoFactorConfirm(String code) async {
+    final body = Map<String, dynamic>.from(
+        await _post('/settings/two-factor/confirm', body: {'code': code}) as Map);
+    final data = Map<String, dynamic>.from(body['data'] as Map);
+    return (data['recovery_codes'] as List).map((e) => '$e').toList();
+  }
+
+  /// Off needs the password; the server hands back a fresh token for this phone.
+  Future<void> twoFactorDisable(String password) async {
+    final body = Map<String, dynamic>.from(
+        await _delete('/settings/two-factor', body: {'password': password}) as Map);
+    if (body['token'] != null) token = '${body['token']}';
+  }
+
+  Future<List<String>> twoFactorRecoveryCodes(String password) async {
+    final body = Map<String, dynamic>.from(await _post('/settings/two-factor/recovery-codes',
+        body: {'password': password}) as Map);
+    final data = Map<String, dynamic>.from(body['data'] as Map);
+    return (data['recovery_codes'] as List).map((e) => '$e').toList();
   }
 
   Future<Author> register({
