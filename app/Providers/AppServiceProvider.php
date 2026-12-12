@@ -11,7 +11,7 @@ use App\Listeners\SendSocialNotification;
 use App\View\Composers\LayoutComposer;
 use Illuminate\Support\Facades\View;
 use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Support\Facades\Lang;
+
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider

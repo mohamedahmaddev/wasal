@@ -6,7 +6,7 @@ use App\Events\NotificationCreated;
 use App\Models\Comment;
 use App\Models\Group;
 use App\Models\Post;
-use App\Models\User;
+
 use App\Notifications\SocialActivity;
 use App\Support\Mentions;
 

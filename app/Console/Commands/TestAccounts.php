@@ -188,10 +188,6 @@ class TestAccounts extends Command
 
     private function jsonPath(string $key, $query): string
     {
-        return match ($query->getConnection()->getDriverName()) {
-            'sqlite' => "cast(json_extract(data, '$.$key') as text)",
-            'pgsql' => "data::json->>'$key'",
-            default => "json_unquote(json_extract(data, '$.$key'))",
-        };
+        return \App\Support\JsonColumn::path($query, $key);
     }
 }

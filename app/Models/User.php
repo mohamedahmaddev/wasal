@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Storage;
+
 
 #[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'cover', 'story_privacy', 'message_privacy', 'presence_privacy', 'is_private'])]
 #[Hidden(['password', 'remember_token'])]

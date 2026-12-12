@@ -10,7 +10,7 @@ use App\Services\MutedWords;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
+
 
 class PostRepository implements PostRepositoryInterface
 {

@@ -3,7 +3,7 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Support\Facades\DB;
+
 use Illuminate\Notifications\Notification;
 
 class SocialActivity extends Notification
@@ -96,15 +96,7 @@ class SocialActivity extends Notification
 
     private static function jsonPath(string $key, $query): string
     {
-        return match ($query->getConnection()->getDriverName()) {
-            'sqlite' => "CAST(json_extract(data, '$.$key') AS TEXT)",
-            'pgsql' => "(data::json->>'$key')",
-            // MySQL and MariaDB read the same text as JSON with this pair. The
-            // old code assumed Postgres for everything that was not SQLite, so
-            // any other database got a cast it does not have and the whole
-            // notification query failed.
-            default => "json_unquote(json_extract(data, '$.$key'))",
-        };
+        return \App\Support\JsonColumn::path($query, $key);
     }
 
     /**

@@ -10,7 +10,7 @@ use App\Notifications\SocialActivity;
 use App\Services\MediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+
 use Illuminate\View\View;
 
 class GroupController extends Controller
