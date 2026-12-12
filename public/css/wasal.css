@@ -183,3 +183,30 @@ html body form input:not([type=hidden]),html body form textarea{min-width:0}
 .chat-more .cmenu .on{background:var(--soft);color:var(--acc)}
 /* A blocked person's name: grey, and plainly not there. */
 .name-gone{color:var(--muted)!important;opacity:.55;filter:grayscale(1)}
+
+/* Profile: keep text and controls inside the card, in either direction. */
+.profile-wrap,.profile-page article{overflow-wrap:anywhere;min-width:0}
+.profile-sort{margin-inline-start:auto}
+.profile-edit input,.profile-edit textarea,.profile-edit select{box-sizing:border-box}
+@media(max-width:639px){
+  .profile-page .profile-inset{padding-inline:14px}
+  .profile-actions{gap:6px}
+  .profile-actions .btn{padding-inline:14px;min-height:44px}
+  .profile-page .profile-stats{gap:6px}
+  .profile-stats .muted{flex-wrap:wrap;padding-inline:2px}
+  .profile-toolbar > a{flex:1 1 0;text-align:center;padding-inline:6px}
+  .profile-sort{flex:0 0 100%;justify-content:flex-end;margin-inline-start:0}
+  .profile-edit .profile-edit-header,.profile-edit .profile-edit-form{padding:14px}
+  .profile-edit-avatar{gap:10px}
+  .profile-edit-avatar .ab{padding:9px 10px;min-height:44px}
+  .profile-edit input,.profile-edit textarea,.profile-edit select{font-size:16px}
+}
+
+@media(max-width:375px){
+  .profile-layout .profile-top-brand{gap:4px}
+  .profile-layout .profile-top-brand .grad-text{font-size:16px}
+  .profile-layout .profile-top-brand + .pill{gap:4px}
+  .profile-layout .profile-top-brand + .pill a:not(.btn),
+  .profile-layout .profile-top-brand + .pill button{width:38px;height:42px}
+  .profile-layout .profile-top-brand + .pill a.btn{padding-inline:9px!important}
+}

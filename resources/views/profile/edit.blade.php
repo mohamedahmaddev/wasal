@@ -1,17 +1,17 @@
 @extends('layouts.app', ['title' => __('تعديل البروفايل - وصال')])
 
 @section('content')
-<div class="max-w-md mx-auto space-y-4">
-    <div class="glass p-4 flex items-center gap-3">
+<div class="profile-edit max-w-md mx-auto space-y-4">
+    <div class="profile-edit-header glass p-4 flex flex-wrap items-center gap-3">
         <span class="ib" style="width:38px;height:38px"><x-icon name="edit" :size="20"/></span>
-        <div class="flex-1">
+        <div class="flex-1 min-w-0">
             <h1 class="font-bold">{{ __('تعديل البروفايل') }}</h1>
             <p class="text-xs muted">{{ __('صورتك واسمك وإعدادات الخصوصية') }}</p>
         </div>
         <a href="{{ route('profile.show', $user) }}" class="ab">{{ __('البروفايل') }}</a>
     </div>
 
-    <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="glass p-5 space-y-4">
+    <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="profile-edit-form glass p-5 space-y-4">
         @csrf @method('PUT')
 
         <div>
@@ -24,16 +24,18 @@
             <button type="button" id="cover-remove" data-remove-cover class="ab mt-2 {{ $user->cover ? '' : 'hidden' }}"><x-icon name="trash" :size="16"/>{{ __('شيل الغلاف') }}</button>
         </div>
 
-        <div class="flex items-center gap-4">
-            <img src="{{ $user->avatarUrl() }}" id="avatar-preview" data-avatar class="w-16 h-16 rounded-full object-cover" alt="">
-            <label class="ab" style="cursor:pointer">
-                <x-icon name="image" :size="16"/>{{ __('غيّر الصورة') }}
-                <input type="file" name="avatar" id="avatar-input" accept="image/*" class="hidden">
-            </label>
-            <button type="button" id="avatar-remove" data-remove-avatar class="ab {{ $user->avatar ? '' : 'hidden' }}"><x-icon name="trash" :size="16"/>{{ __('شيل الصورة') }}</button>
+        <div class="profile-edit-avatar flex items-center gap-4">
+            <img src="{{ $user->avatarUrl() }}" id="avatar-preview" data-avatar class="w-16 h-16 rounded-full object-cover shrink-0" alt="">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <label class="ab" style="cursor:pointer">
+                    <x-icon name="image" :size="16"/>{{ __('غيّر الصورة') }}
+                    <input type="file" name="avatar" id="avatar-input" accept="image/*" class="hidden">
+                </label>
+                <button type="button" id="avatar-remove" data-remove-avatar class="ab {{ $user->avatar ? '' : 'hidden' }}"><x-icon name="trash" :size="16"/>{{ __('شيل الصورة') }}</button>
+            </div>
         </div>
 
-        @php $inputStyle = 'width:100%;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--text)'; @endphp
+        @php $inputStyle = 'width:100%;min-width:0;max-width:100%;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--text)'; @endphp
 
         <div>
             <label class="block text-sm muted mb-1">{{ __('الاسم') }}</label>

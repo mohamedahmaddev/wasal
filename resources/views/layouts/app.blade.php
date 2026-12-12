@@ -28,10 +28,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
-    <link rel="stylesheet" href="/css/wasal.css?v=18">
+    <link rel="stylesheet" href="/css/wasal.css?v=19">
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });</script>
 </head>
-<body>
+<body @if(request()->routeIs('profile.show', 'profile.edit')) class="profile-layout" @endif>
 @auth
 <header class="topbar px-3 mb-4">
     <div class="glass pill desk">
@@ -45,7 +45,7 @@
         @endif
     </div>
 </header>
-    <a href="{{ route('feed') }}" class="fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
+    <a href="{{ route('feed') }}" class="profile-top-brand fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
         <span class="grad w-9 h-9 md:w-10 md:h-10 rounded-2xl flex items-center justify-center"><x-icon name="chat" :size="22"/></span>
         <span class="text-xl md:text-2xl font-bold grad-text">{{ __('وصال') }}</span>
     </a>
@@ -158,7 +158,7 @@ window.wasalCallText = {
 @else
     {{-- A guest is reading a shared post or profile. They get the page itself,
          the way in, and nothing that would need an account. --}}
-    <a href="{{ route('login') }}" class="fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
+    <a href="{{ route('login') }}" class="profile-top-brand fixed top-4 {{ $isAr ? 'right-4' : 'left-4' }} flex items-center gap-2 z-50">
         <span class="grad w-9 h-9 md:w-10 md:h-10 rounded-2xl flex items-center justify-center"><x-icon name="chat" :size="22"/></span>
         <span class="text-xl md:text-2xl font-bold grad-text">{{ __('وصال') }}</span>
     </a>

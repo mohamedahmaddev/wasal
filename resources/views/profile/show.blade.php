@@ -11,7 +11,7 @@
 @endsection
 
 @section('content')
-<div class="space-y-5">
+<div class="profile-page space-y-5">
     <div class="glass overflow-hidden">
         <div class="h-36 grad" id="cover" style="background-image:{{ $profileUser->coverUrl() ? 'url('.$profileUser->coverUrl().')' : 'linear-gradient(135deg,var(--ga),var(--gb) 60%,#f472b6)' }};background-size:cover;background-position:center;position:relative">
             @if(auth()->id() === $profileUser->id)
@@ -26,7 +26,7 @@
                     data-share-title="{{ $profileUser->name }}"
                     onclick="var u=this.dataset.shareUrl,t=this.dataset.shareTitle,me=this;if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else{navigator.clipboard.writeText(u);me.title='{{ __('اتنسخ اللينك') }}'}"><x-icon name="send" :size="18"/></button>
         </div>
-        <div class="px-6 pb-5">
+        <div class="profile-inset px-6 pb-5">
             {{-- On a phone the action buttons wrap under the avatar instead of
                  fighting it for the same row, which used to overlap the picture. --}}
             <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
@@ -34,12 +34,12 @@
                     {{-- A ring on the avatar when there is something to watch, the same
                          cue the feed's story row uses. --}}
                     <a href="{{ route('stories.show', $profileUser) }}" class="rounded-full shrink-0 self-start sm:self-auto -mt-10 sm:-mt-12" style="padding:3px;background:linear-gradient(135deg,var(--acc),#a855f7);position:relative;z-index:2;display:block" title="{{ __('الستوري') }}">
-                        <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover" style="border:3px solid var(--bg);display:block" alt="">
+                        <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="profile-avatar w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover" style="border:3px solid var(--bg);display:block" alt="">
                     </a>
                 @else
-                    <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover -mt-10 sm:-mt-12 shrink-0 self-start sm:self-auto" style="border:4px solid var(--bg);position:relative;z-index:2" alt="">
+                    <img src="{{ $profileUser->avatarUrl() }}" data-avatar class="profile-avatar w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover -mt-10 sm:-mt-12 shrink-0 self-start sm:self-auto" style="border:4px solid var(--bg);position:relative;z-index:2" alt="">
                 @endif
-                <div class="flex items-center gap-2 flex-wrap pb-1 w-full sm:w-auto sm:justify-end">
+                <div class="profile-actions flex items-center gap-2 flex-wrap pb-1 w-full sm:w-auto sm:justify-end">
                     @if(auth()->id() === $profileUser->id)
                         <a href="{{ route('profile.edit') }}" class="btn"><x-icon name="edit" :size="18"/>{{ __('تعديل البروفايل') }}</a>
                         <a href="{{ route('stories.archive') }}" class="ib" title="{{ __('أرشيف الستوريات') }}"><x-icon name="archive" :size="20"/></a>
@@ -85,14 +85,14 @@
                     @endif
                 </div>
             </div>
-            <h1 class="text-2xl font-bold mt-3 truncate flex items-center justify-center gap-2 {{ $profileUser->nameClass(auth()->user()) }}">
-                {{ $profileUser->name }}
+            <h1 class="text-2xl font-bold mt-3 flex flex-wrap items-center justify-center gap-2 {{ $profileUser->nameClass(auth()->user()) }}">
+                <span class="profile-wrap" dir="auto">{{ $profileUser->name }}</span>
                 @if($profileUser->is_private)
                     <span class="ab text-xs flex items-center gap-1" title="{{ __('حساب خاص') }}"><x-icon name="lock" :size="13"/>{{ __('حساب خاص') }}</span>
                 @endif
             </h1>
-            <div class="muted text-sm"><span dir="ltr">{{ '@'.$profileUser->username }}</span></div>
-            @if($profileUser->bio)<p class="mt-3 muted leading-7">{{ $profileUser->bio }}</p>@endif
+            <div class="muted text-sm"><span class="profile-wrap" dir="ltr">{{ '@'.$profileUser->username }}</span></div>
+            @if($profileUser->bio)<p class="profile-wrap mt-3 muted leading-7">{{ $profileUser->bio }}</p>@endif
             @if(($mutual ?? 0) > 0)
                 <p class="mt-2 text-xs" style="color:var(--acc)"><x-icon name="users" :size="14"/> {{ __('متابَع من :n من اللي بتتابعهم', ['n' => $mutual]) }}</p>
             @endif
@@ -110,7 +110,7 @@
                 </a>
             @endif
 
-            <div class="grid grid-cols-3 gap-3 mt-5 text-center">
+            <div class="profile-stats grid grid-cols-3 gap-3 mt-5 text-center">
                 <div class="glass py-3" style="border-radius:20px"><div class="font-bold text-xl">{{ $profileUser->posts_count }}</div><div class="muted text-xs flex items-center justify-center gap-1"><x-icon name="image" :size="14"/>{{ __('بوستات') }}</div></div>
                 <a href="{{ route('profile.followers', $profileUser) }}" class="glass glass-hover py-3" style="border-radius:20px"><div class="font-bold text-xl">{{ $profileUser->followers_count }}</div><div class="muted text-xs flex items-center justify-center gap-1"><x-icon name="users" :size="14"/>{{ __('متابِع') }}</div></a>
                 <a href="{{ route('profile.following', $profileUser) }}" class="glass glass-hover py-3" style="border-radius:20px"><div class="font-bold text-xl">{{ $profileUser->following_count }}</div><div class="muted text-xs flex items-center justify-center gap-1"><x-icon name="user" :size="14"/>{{ __('بيتابع') }}</div></a>
@@ -128,7 +128,7 @@
     @if(auth()->id() === $profileUser->id)
         <div class="glass p-4 text-center" id="qr-panel" style="display:none">
             <img src="{{ route('profile.qr', $profileUser) }}" alt="{{ __('كود البروفايل') }}" style="width:200px;height:200px;margin:0 auto;border-radius:12px">
-            <p class="text-xs muted mt-2" dir="ltr">{{ route('profile.show', $profileUser) }}</p>
+            <p class="profile-wrap text-xs muted mt-2" dir="ltr">{{ route('profile.show', $profileUser) }}</p>
         </div>
     @endif
 
@@ -166,7 +166,7 @@
         </div>
     @endif
 
-    <div class="flex gap-2 items-center">
+    <div class="profile-toolbar flex flex-wrap gap-2 items-center">
         <a href="{{ route('profile.show', ['user' => $profileUser, 'sort' => $sort]) }}"
            class="glass px-4 py-2 text-sm {{ $tab === 'posts' ? 'grad' : '' }}"
            style="{{ $tab === 'posts' ? 'color:var(--onacc)' : '' }}">{{ __('بوستات') }}</a>
@@ -179,7 +179,7 @@
            data-profile-tab="events">{{ __('مناسبات') }}</a>
 
         @if($tab === 'posts')
-            <div class="flex gap-1 mr-auto">
+            <div class="profile-sort flex flex-wrap gap-1">
                 <a href="{{ route('profile.show', ['user' => $profileUser, 'sort' => 'latest']) }}"
                    class="glass px-3 py-1.5 text-xs {{ $sort === 'latest' ? 'grad' : '' }}"
                    style="{{ $sort === 'latest' ? 'color:var(--onacc)' : '' }}"
