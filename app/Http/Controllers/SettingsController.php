@@ -46,8 +46,18 @@ class SettingsController extends Controller
             ]);
         }
 
-        $request->user()->password = $data['password'];
-        $request->user()->save();
+        $user = $request->user();
+        $user->password = $data['password'];
+        // A new password ends everything the old one was holding open: the other
+        // browsers, the remembered devices, and every phone token.
+        $user->remember_token = \Illuminate\Support\Str::random(60);
+        $user->save();
+        $user->revokeApiTokens();
+
+        \Illuminate\Support\Facades\DB::table('sessions')
+            ->where('user_id', $user->id)
+            ->where('id', '!=', $request->session()->getId())
+            ->delete();
 
         return back()->with('status', __('تم تغيير الباسورد.'));
     }

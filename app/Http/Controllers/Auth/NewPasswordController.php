@@ -42,6 +42,9 @@ class NewPasswordController extends Controller
                     'remember_token' => Str::random(60),
                 ])->save();
 
+                // Whoever had the account open before the reset loses it.
+                $user->revokeApiTokens();
+
                 event(new PasswordReset($user));
             }
         );

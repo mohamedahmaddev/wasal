@@ -32,6 +32,9 @@ class SettingsController extends Controller
         $me->password = $data['password'];
         $me->save();
 
+        // The phone that changed it stays signed in; every other token dies.
+        $me->revokeApiTokens($request->attributes->get('api_token')?->id);
+
         return response()->json(['ok' => true]);
     }
 

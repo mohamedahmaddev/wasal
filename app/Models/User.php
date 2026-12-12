@@ -172,6 +172,17 @@ class User extends Authenticatable
     }
 
     /** Users this user has blocked. */
+    /**
+     * Cut the phone tokens off. Changing or resetting a password does this, so a
+     * stolen token cannot outlive the password it was issued under.
+     */
+    public function revokeApiTokens(?int $exceptId = null): void
+    {
+        \App\Models\ApiToken::where('user_id', $this->id)
+            ->when($exceptId !== null, fn ($query) => $query->where('id', '!=', $exceptId))
+            ->delete();
+    }
+
     public function blockedUsers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'blocks', 'blocker_id', 'blocked_id')->withTimestamps();
