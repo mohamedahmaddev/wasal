@@ -196,4 +196,47 @@ class TwoFactorTest extends TestCase
         $this->assertNotNull($off->json('token'));
         $this->assertFalse($me->fresh()->hasTwoFactor());
     }
+
+    public function test_a_temporary_password_from_the_admin_also_clears_the_second_step(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $me = User::factory()->create();
+        $this->actingAs($me)->post(route('settings.two-factor.enable'));
+        $this->actingAs($me)->post(route('settings.two-factor.confirm'), ['code' => $this->currentCode($me)]);
+        \App\Models\PasswordResetRequest::create(['user_id' => $me->id, 'identifier' => $me->email]);
+        $this->app['auth']->forgetGuards();
+
+        \Illuminate\Support\Facades\Log::spy();
+
+        $this->actingAs($admin)->post(route('admin.users.password', $me))
+            ->assertSessionHas('temp_password')
+            ->assertSessionHas('temp_two_factor_off', true);
+
+        // The door left a mark, and the owner heard about it.
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')
+            ->withArgs(fn ($message, $context) => $message === 'admin cleared two-step verification'
+                && $context['admin_id'] === $admin->id
+                && $context['user_id'] === $me->id)
+            ->once();
+
+        $temp = session('temp_password');
+        $me->refresh();
+        $this->assertFalse($me->hasTwoFactor());
+        $this->assertSame(1, $me->unreadNotifications()->count());
+        $this->assertStringContainsString('باسورد مؤقت', (string) $me->notifications()->first()->data['message']);
+
+        // Locked out no more: the temp password alone gets in.
+        $this->post('/logout');
+        $this->app['auth']->forgetGuards();
+
+        $this->get('/login');
+        $this->post('/login', [
+            'login' => $me->email,
+            'password' => $temp,
+            'captcha' => (string) session('human_check_answer'),
+            'form_started' => time() - 10,
+            'website' => '',
+        ])->assertRedirect(route('feed'));
+        $this->assertAuthenticatedAs($me->fresh());
+    }
 }

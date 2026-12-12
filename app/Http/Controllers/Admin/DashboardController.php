@@ -43,11 +43,40 @@ class DashboardController extends Controller
 
         $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($plain)])->save();
 
+        // Somebody asking for a temporary password has already lost the way in.
+        // If a second step is on, it is the thing standing in the way now, so
+        // it comes off with the new password: the admin just proved who this
+        // is through the reset request. They set it up again once inside.
+        $hadTwoFactor = $user->hasTwoFactor();
+        if ($hadTwoFactor) {
+            app(\App\Services\TwoFactorService::class)->disable($user);
+            $user->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
+            $user->revokeApiTokens();
+
+            // A door like this must leave a mark: who opened it, for whom, when.
+            \Illuminate\Support\Facades\Log::warning('admin cleared two-step verification', [
+                'admin_id' => $request->user()?->id,
+                'admin' => $request->user()?->username,
+                'user_id' => $user->id,
+                'username' => $user->username,
+                'at' => now()->toIso8601String(),
+            ]);
+
+            // And the owner hears about it: a quiet reset of the second step is
+            // exactly the kind of thing an attacker with panel access would do.
+            $user->notify(new \App\Notifications\SocialActivity(
+                message: __('الإدارة عملتلك باسورد مؤقت، وقفلت التحقق بخطوتين عشان تقدر تدخل. فعّله تاني من الإعدادات.'),
+                url: route('settings.two-factor.show', absolute: false),
+                // No kind: a security notice is never filtered out of the bell.
+            ));
+        }
+
         \App\Models\PasswordResetRequest::where('user_id', $user->id)->whereNull('handled_at')->update(['handled_at' => now()]);
 
         return back()
             ->with('temp_password', $plain)
-            ->with('temp_user', $user->username);
+            ->with('temp_user', $user->username)
+            ->with('temp_two_factor_off', $hadTwoFactor);
     }
 
     /**

@@ -1070,5 +1070,7 @@
     "شغال: بعد الباسورد بيطلب كود من تطبيق المصادقة.": "On: after the password it asks for a code from the authenticator app.",
     "كود من تطبيق المصادقة بعد الباسورد، عشان الباسورد لوحده ميبقاش كفاية.": "A code from the authenticator app after the password, so the password alone is not enough.",
     "إدارة التحقق بخطوتين": "Manage two-step verification",
-    "فعّله": "Turn it on"
+    "فعّله": "Turn it on",
+    "التحقق بخطوتين على الحساب ده اتقفل مع الباسورد المؤقت، عشان صاحبه يقدر يدخل. يفعّله تاني بعد ما يدخل.": "Two-step verification on this account was turned off with the temporary password so its owner can get in. They can turn it on again once inside.",
+    "الإدارة عملتلك باسورد مؤقت، وقفلت التحقق بخطوتين عشان تقدر تدخل. فعّله تاني من الإعدادات.": "An admin gave you a temporary password and turned two-step verification off so you can get in. Turn it on again from settings."
 }

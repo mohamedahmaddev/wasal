@@ -41,6 +41,9 @@
             <div class="font-bold mb-1">{{ __('باسورد مؤقت لـ') }} <span dir="ltr">{{ '@'.session('temp_user') }}</span></div>
             <div dir="ltr" style="font-family:monospace;font-size:1.05rem">{{ session('temp_password') }}</div>
             <p class="text-xs muted mt-2">{{ __('انسخه وابعته لصاحبه دلوقتي — مش هيتعرض تاني.') }}</p>
+            @if(session('temp_two_factor_off'))
+                <p class="text-xs mt-2" style="color:#fbbf24">{{ __('التحقق بخطوتين على الحساب ده اتقفل مع الباسورد المؤقت، عشان صاحبه يقدر يدخل. يفعّله تاني بعد ما يدخل.') }}</p>
+            @endif
         </div>
     @endif
 
