@@ -74,10 +74,10 @@
         tones([[1568, 0, 0.18], [2093, 0.2, 0.18], [1568, 0.4, 0.18], [2093, 0.6, 0.3]], 'square', 0.55);
     };
 
-    // An original, quick two-note chat chime. Notification alerts keep their own sound.
+    // A softer, rounder "pop" for chat messages (a different tone from the alert ping).
     window.wasalMessagePing = function () {
         if (! on) return;
-        tones([[988, 0, 0.09], [1479, 0.072, 0.14]], 'sine', 0.32);
+        tones([[1319, 0, 0.16], [1760, 0.17, 0.16], [2349, 0.34, 0.16], [1760, 0.51, 0.16], [2349, 0.68, 0.3]], 'square', 0.6);
     };
 
     // A very soft double tick when the other person starts typing (same mute switch).
