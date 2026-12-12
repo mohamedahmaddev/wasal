@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ApiToken;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -50,14 +49,8 @@ class SettingsController extends Controller
         $user->password = $data['password'];
         // A new password ends everything the old one was holding open: the other
         // browsers, the remembered devices, and every phone token.
-        $user->remember_token = \Illuminate\Support\Str::random(60);
-        $user->save();
+        $user->revokeBrowserSessions($request->session());
         $user->revokeApiTokens();
-
-        \Illuminate\Support\Facades\DB::table('sessions')
-            ->where('user_id', $user->id)
-            ->where('id', '!=', $request->session()->getId())
-            ->delete();
 
         return back()->with('status', __('تم تغيير الباسورد.'));
     }
@@ -71,11 +64,8 @@ class SettingsController extends Controller
     {
         $me = $request->user();
 
-        ApiToken::where('user_id', $me->id)->delete();
-
-        if (config('session.driver') === 'database') {
-            \App\Models\DatabaseSession::where('user_id', $me->id)->delete();
-        }
+        $me->revokeBrowserSessions();
+        $me->revokeApiTokens();
 
         Auth::logout();
         $request->session()->invalidate();

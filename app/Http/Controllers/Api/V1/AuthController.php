@@ -142,6 +142,7 @@ class AuthController extends Controller
 
             Cache::put('api-2fa:'.hash('sha256', $challenge), [
                 'user_id' => $user->id,
+                'generation' => $user->browser_session_generation,
                 'device' => $data['device_name'] ?? 'mobile',
             ], now()->addMinutes(5));
 
@@ -182,7 +183,13 @@ class AuthController extends Controller
 
         $user = User::find($pending['user_id']);
 
-        if (! $user || ! $user->verifyTwoFactor($data['code'])) {
+        if (! $user || ! array_key_exists('generation', $pending) || $pending['generation'] !== $user->browser_session_generation) {
+            Cache::forget($key);
+
+            return response()->json(['message' => __('الطلب ده انتهى. سجّل دخول تاني.')], 422);
+        }
+
+        if (! $user->verifyTwoFactor($data['code'])) {
             RateLimiter::hit($attempts, 300);
 
             return response()->json(['message' => __('الكود مش صح. لو مش لاقي التطبيق، استخدم واحد من أكواد الاسترجاع.')], 422);

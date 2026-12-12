@@ -23,7 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\BlockBots::class,
         ]);
 
+        // Reject a revoked browser identity before any route can authorize it.
+        $middleware->prependToPriorityList(\Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, \App\Http\Middleware\CheckBrowserSession::class);
+
         $middleware->web(append: [
+            \App\Http\Middleware\CheckBrowserSession::class,
             \App\Http\Middleware\TouchPresence::class,
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\SecurityHeaders::class,

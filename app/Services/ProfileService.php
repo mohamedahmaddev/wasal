@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Data\UpdateProfileData;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class ProfileService
@@ -94,11 +93,7 @@ class ProfileService
             unset($attributes['avatar']);
         }
 
-        if (empty($attributes['password'])) {
-            unset($attributes['password']);
-        } else {
-            $attributes['password'] = Hash::make($attributes['password']);
-        }
+        unset($attributes['password']); // Password changes belong in authenticated settings.
 
         $nameChanged = array_key_exists('name', $attributes) && $attributes['name'] !== $user->name;
         $handleChanged = array_key_exists('username', $attributes) && $attributes['username'] !== $user->username;

@@ -73,15 +73,8 @@ class TwoFactorSettingsController extends Controller
 
         // Taking the second step off is a step down, so everything the second
         // step was protecting ends with it: other browsers and phone tokens.
-        $user->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
+        $user->revokeBrowserSessions($request->session());
         $user->revokeApiTokens();
-
-        if (config('session.driver') === 'database') {
-            \Illuminate\Support\Facades\DB::table('sessions')
-                ->where('user_id', $user->id)
-                ->where('id', '!=', $request->session()->getId())
-                ->delete();
-        }
 
         return back()->with('status', __('التحقق بخطوتين اتقفل.'));
     }

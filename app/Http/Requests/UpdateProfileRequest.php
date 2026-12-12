@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class UpdateProfileRequest extends FormRequest
 {
@@ -36,7 +35,6 @@ class UpdateProfileRequest extends FormRequest
             'username' => ['required', 'string', 'min:3', 'max:30', 'alpha_dash', Rule::unique('users')->ignore($this->user()->id)],
             'bio' => ['nullable', 'string', 'max:500'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
-            'password' => ['nullable', 'confirmed', Password::defaults()],
             'story_privacy' => ['required', Rule::in(['everyone', 'followers'])],
             'message_privacy' => ['required', Rule::in(['everyone', 'followers', 'off'])],
             'presence_privacy' => ['sometimes', 'required', Rule::in(['everyone', 'followers', 'nobody'])],

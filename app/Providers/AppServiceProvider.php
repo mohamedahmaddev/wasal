@@ -52,6 +52,12 @@ class AppServiceProvider extends ServiceProvider
             ]);
         }
 
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event): void {
+            if ($event->guard === 'web' && request()->hasSession()) {
+                request()->session()->put(\App\Http\Middleware\CheckBrowserSession::KEY, $event->user->browser_session_generation);
+            }
+        });
+
         View::composer('layouts.app', LayoutComposer::class);
 
         // A new post or comment may name people with @username; the observer

@@ -52,7 +52,7 @@
         </div>
     @endif
 
-    <div class="glass p-5">
+    <div class="glass p-5" id="change-password">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-icon name="lock" :size="20"/>{{ __('تغيير الباسورد') }}</h2>
         <p class="muted text-xs mb-4">{{ __('لو الإدارة عملتلك باسورد مؤقت، غيّره من هنا لباسورد بتاعك.') }}</p>
         @if(session('status'))

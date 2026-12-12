@@ -58,15 +58,9 @@
             <label class="block text-sm muted mb-1">{{ __('نبذة (بايو)') }}</label>
             <textarea name="bio" rows="3" style="{{ $inputStyle }}">{{ old('bio', $user->bio) }}</textarea>
         </div>
-        <div>
-            <label class="block text-sm muted mb-1">{{ __('باسورد جديدة (سيبها فاضية لو مش عايز تغيرها)') }}</label>
-            <input type="password" name="password" dir="ltr" style="{{ $inputStyle }}">
-        </div>
-        <div>
-            <input type="password" name="password_confirmation" dir="ltr" placeholder="{{ __('تأكيد الباسورد') }}" style="{{ $inputStyle }}">
-        </div>
-
         <div style="height:1px;background:var(--line)"></div>
+
+        <a class="ab" href="{{ route('settings.index') }}#change-password">{{ __('تغيير الباسورد') }}</a>
 
         <h2 class="font-bold">{{ __('إعدادات الخصوصية') }}</h2>
         <div>

@@ -41,7 +41,9 @@ class DashboardController extends Controller
     {
         $plain = \Illuminate\Support\Str::password(12, symbols: false);
 
-        $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($plain)])->save();
+        $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($plain)]);
+        $user->revokeBrowserSessions();
+        $user->revokeApiTokens();
 
         // Somebody asking for a temporary password has already lost the way in.
         // If a second step is on, it is the thing standing in the way now, so
@@ -50,8 +52,6 @@ class DashboardController extends Controller
         $hadTwoFactor = $user->hasTwoFactor();
         if ($hadTwoFactor) {
             app(\App\Services\TwoFactorService::class)->disable($user);
-            $user->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
-            $user->revokeApiTokens();
 
             // A door like this must leave a mark: who opened it, for whom, when.
             \Illuminate\Support\Facades\Log::warning('admin cleared two-step verification', [

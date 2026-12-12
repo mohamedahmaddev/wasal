@@ -62,6 +62,8 @@ class AuthenticatedSessionController extends Controller
         if ($user->hasTwoFactor()) {
             $request->session()->put([
                 'two_factor.id' => $user->id,
+                'two_factor.generation' => $user->browser_session_generation,
+                'two_factor.expires' => now()->addMinutes(5)->timestamp,
                 'two_factor.remember' => $request->boolean('remember'),
             ]);
 

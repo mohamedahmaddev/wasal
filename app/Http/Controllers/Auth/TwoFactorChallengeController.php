@@ -37,7 +37,9 @@ class TwoFactorChallengeController extends Controller
 
         $user = User::find($id);
 
-        if (! $user || ! $user->hasTwoFactor()) {
+        if (! $user || ! $user->hasTwoFactor()
+            || $request->session()->get('two_factor.generation') !== $user->browser_session_generation
+            || (int) $request->session()->get('two_factor.expires') <= now()->timestamp) {
             $this->forget($request);
 
             return redirect()->route('login')->withErrors(['login' => __('الحساب ده مش محتاج كود دلوقتي. سجّل دخول تاني.')]);
@@ -80,6 +82,6 @@ class TwoFactorChallengeController extends Controller
 
     private function forget(Request $request): void
     {
-        $request->session()->forget(['two_factor.id', 'two_factor.remember']);
+        $request->session()->forget(['two_factor.id', 'two_factor.remember', 'two_factor.generation', 'two_factor.expires']);
     }
 }

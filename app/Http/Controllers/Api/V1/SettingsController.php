@@ -31,7 +31,7 @@ class SettingsController extends Controller
 
         $me = $request->user();
         $me->password = $data['password'];
-        $me->save();
+        $me->revokeBrowserSessions();
 
         // The phone that changed it stays signed in; every other token dies.
         $me->revokeApiTokens($request->attributes->get('api_token')?->id);
@@ -234,7 +234,7 @@ class SettingsController extends Controller
 
         // Everything the second step was protecting ends with it, except the
         // phone that asked: that one is holding the password right now.
-        $me->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
+        $me->revokeBrowserSessions();
         $me->revokeApiTokens();
         [, $plain] = \App\Models\ApiToken::issue($me, 'mobile');
 

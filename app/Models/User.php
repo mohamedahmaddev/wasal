@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 
 
 #[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar', 'cover', 'story_privacy', 'message_privacy', 'presence_privacy', 'is_private'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'browser_session_generation', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -186,6 +186,20 @@ class User extends Authenticatable
         \App\Models\ApiToken::where('user_id', $this->id)
             ->when($exceptId !== null, fn ($query) => $query->where('id', '!=', $exceptId))
             ->delete();
+    }
+
+    /** Rotate the account generation instead of enumerating the session store. */
+    public function revokeBrowserSessions(?\Illuminate\Session\Store $keep = null): void
+    {
+        $this->forceFill([
+            'browser_session_generation' => \Illuminate\Support\Str::random(40),
+            'remember_token' => \Illuminate\Support\Str::random(60),
+        ])->save();
+
+        if ($keep !== null) {
+            $keep->put(\App\Http\Middleware\CheckBrowserSession::KEY, $this->browser_session_generation);
+            $keep->regenerate(true);
+        }
     }
 
     public function blockedUsers(): BelongsToMany
