@@ -18,8 +18,12 @@ use Illuminate\Http\Request;
  */
 class GroupController extends Controller
 {
-    public static function group(Group $g, ?User $me): array
+    public static function group(Group $g, ?User $me, array $rel = []): array
     {
+        // A list hands in one person's place in every group at once, so a
+        // screenful of groups does not cost three queries each.
+        $loaded = $rel !== [];
+
         return [
             'id' => $g->id,
             'name' => $g->name,
@@ -27,15 +31,56 @@ class GroupController extends Controller
             'description' => $g->description,
             'privacy' => $g->privacy,
             'guest_view' => (bool) $g->guest_view,
-            'can_set_visibility' => $g->maySetVisibility($me),
+            // The admin always decides; the people who run the group while he
+            // leaves it to them. Read from the roles already in hand, so this
+            // does not ask the members table once per group.
+            'can_set_visibility' => $loaded
+                ? $me !== null && ($me->is_admin
+                    || (in_array($rel['role'][$g->id] ?? null, ['owner', 'admin'], true) && \App\Support\SiteSettings::membersCanOpenGroups()))
+                : $g->maySetVisibility($me),
             'cover' => $g->coverUrl(),
             'owner' => $g->owner ? ContentController::user($g->owner) : null,
             'members' => $g->members_count ?? $g->members()->count(),
-            'is_member' => $me ? $g->isMember($me) : false,
-            'my_role' => $me ? $g->roleOf($me) : null,
-            'requested' => $me ? $g->requestFrom($me) !== null : false,
+            'is_member' => $me ? ($loaded ? isset($rel['member'][$g->id]) : $g->isMember($me)) : false,
+            'my_role' => $me ? ($loaded ? ($rel['role'][$g->id] ?? null) : $g->roleOf($me)) : null,
+            'requested' => $me ? ($loaded ? isset($rel['requested'][$g->id]) : $g->requestFrom($me) !== null) : false,
             'created_at' => $g->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * One person's membership, role and pending request across a whole list of
+     * groups, in three queries instead of three per group.
+     *
+     * @param  iterable<Group>  $groups
+     * @return array{member: array<int, true>, role: array<int, string|null>, requested: array<int, true>}
+     */
+    public static function relationships(?User $me, iterable $groups): array
+    {
+        $ids = collect($groups)->pluck('id')->all();
+        $rel = ['member' => [], 'role' => [], 'requested' => []];
+
+        if ($me === null || $ids === []) {
+            return $rel;
+        }
+
+        foreach ($me->groups()->whereIn('groups.id', $ids)->get() as $group) {
+            $rel['member'][$group->id] = true;
+            $rel['role'][$group->id] = $group->pivot?->role;
+        }
+
+        $pending = \App\Models\GroupJoinRequest::query()
+            ->where('user_id', $me->getKey())
+            ->whereIn('group_id', $ids)
+            ->where('status', 'pending')
+            ->pluck('group_id')
+            ->all();
+
+        foreach ($pending as $id) {
+            $rel['requested'][$id] = true;
+        }
+
+        return $rel;
     }
 
     /** My groups first, then open groups to discover. */
@@ -60,9 +105,11 @@ class GroupController extends Controller
             ->limit(30)
             ->get();
 
+        $rel = self::relationships($me, $mine->concat($groups));
+
         return response()->json([
-            'mine' => $mine->map(fn (Group $g) => self::group($g, $me))->values(),
-            'groups' => $groups->map(fn (Group $g) => self::group($g, $me))->values(),
+            'mine' => $mine->map(fn (Group $g) => self::group($g, $me, $rel))->values(),
+            'groups' => $groups->map(fn (Group $g) => self::group($g, $me, $rel))->values(),
             'q' => $q,
             'sort' => $sort,
         ]);

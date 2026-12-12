@@ -28,12 +28,14 @@ class PageController extends Controller
             ->when($sort === 'followers', fn ($query) => $query->orderByDesc('followers_count'), fn ($query) => $query->latest())
             ->paginate(12);
 
+        $followedIds = $me->followedPages()->pluck('pages.id')->all();
+
         return response()->json([
-            'data' => $pages->getCollection()->map(fn (Page $page) => self::page($page, $me))->values(),
-            'mine' => $me->followedPages()->withCount('followers')->orderByDesc('page_followers.created_at')->get()
-                ->map(fn (Page $page) => self::page($page, $me))->values(),
-            'owned' => Page::where('owner_id', $me->id)->withCount('followers')->get()
-                ->map(fn (Page $page) => self::page($page, $me))->values(),
+            'data' => $pages->getCollection()->map(fn (Page $page) => self::page($page, $me, $followedIds))->values(),
+            'mine' => $me->followedPages()->with('owner')->withCount('followers')->orderByDesc('page_followers.created_at')->get()
+                ->map(fn (Page $page) => self::page($page, $me, $followedIds))->values(),
+            'owned' => Page::where('owner_id', $me->id)->with('owner')->withCount('followers')->get()
+                ->map(fn (Page $page) => self::page($page, $me, $followedIds))->values(),
             'categories' => Page::CATEGORIES,
             'page' => $pages->currentPage(),
             'has_more' => $pages->hasMorePages(),
@@ -183,7 +185,7 @@ class PageController extends Controller
     }
 
     /** @return array<string, mixed> */
-    public static function page(Page $page, ?User $me): array
+    public static function page(Page $page, ?User $me, ?array $followedIds = null): array
     {
         return [
             'id' => $page->id,
@@ -199,7 +201,11 @@ class PageController extends Controller
                 'avatar' => $page->owner->avatarUrl(),
             ] : null,
             'followers_count' => (int) ($page->followers_count ?? $page->followers()->count()),
-            'following' => $page->isFollowedBy($me),
+            // A list hands in every page this person follows at once, so a
+            // screenful of pages does not cost a query each.
+            'following' => $me === null
+                ? false
+                : ($followedIds === null ? $page->isFollowedBy($me) : in_array($page->id, $followedIds, true)),
             'mine' => $page->isOwner($me),
             'guest_view' => (bool) $page->guest_view,
             'can_set_visibility' => $page->maySetVisibility($me),
