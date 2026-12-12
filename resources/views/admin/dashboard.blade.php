@@ -71,6 +71,14 @@
                 {{ __('الأعضاء يقدروا يفتحوا جروباتهم وصفحاتهم لأي حد') }}
             </label>
             <p class="text-xs muted mt-1">{{ __('لما يقفل، الفتح والقفل يبقى بإيدك انت بس، وأي جروب أو صفحة بتفضل للأعضاء زي ما هي.') }}</p>
+
+            <div class="mt-4 space-y-2">
+                <label class="block text-sm font-bold">{{ __('مفاتيح Turnstile (كلاودفلير)') }}</label>
+                <input type="text" name="turnstile_site_key" dir="ltr" value="{{ \App\Support\SiteSettings::text(\App\Support\SiteSettings::TURNSTILE_SITE_KEY) }}" placeholder="0x4AAAAA..." class="w-full rounded-xl px-3 py-2 text-sm" style="background:var(--surface2);color:var(--text)">
+                <input type="password" name="turnstile_secret_key" dir="ltr" value="" placeholder="{{ \App\Support\SiteSettings::text(\App\Support\SiteSettings::TURNSTILE_SECRET_KEY) !== '' ? __('محفوظ — اكتب واحد جديد لو عايز تغيّره') : '0x4AAAAA...' }}" class="w-full rounded-xl px-3 py-2 text-sm" style="background:var(--surface2);color:var(--text)" autocomplete="new-password">
+                <p class="text-xs muted">{{ __('حط المفتاحين هنا والتشيك بيشتغل على طول من غير ما ننشر حاجة. المفتاح السرّي مبيتعرضش بعد الحفظ.') }}</p>
+            </div>
+
             <button class="btn mt-3" style="padding:.5rem 1.1rem"><x-icon name="check" :size="16"/>{{ __('احفظ') }}</button>
         </form>
     </div>

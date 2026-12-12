@@ -22,9 +22,9 @@
         </div>
         <input type="hidden" name="form_started" value="{{ $formStarted }}">
         <div class="field-wrap"><x-icon name="shield" :size="20"/><input name="captcha" required inputmode="numeric" pattern="[0-9]*" dir="ltr" class="field" placeholder="{{ __('تحقق بشري: كام') }} {{ $captchaQuestion }} = {{ app()->getLocale() === 'ar' ? '؟' : '?' }}"></div>
-        @if(config('services.turnstile.enabled'))
+        @if(\App\Support\Turnstile::enabled())
             <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-            <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-theme="auto"></div>
+            <div class="cf-turnstile" data-sitekey="{{ \App\Support\Turnstile::siteKey() }}" data-theme="auto"></div>
         @endif
         <button class="btn w-full" style="padding:.95rem"><x-icon name="send" :size="20"/>{{ config('mail.default') === 'log' ? __('ابعت الطلب للإدارة') : __('ابعتلي لينك') }}</button>
     </form>

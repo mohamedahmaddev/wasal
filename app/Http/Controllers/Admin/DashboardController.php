@@ -61,6 +61,16 @@ class DashboardController extends Controller
             $request->boolean('members_can_open_groups'),
         );
 
+        // The Turnstile keys: the site key is public, the secret is not, so an
+        // empty secret box keeps the one already saved instead of wiping it.
+        $siteKey = trim((string) $request->input('turnstile_site_key', ''));
+        $secret = trim((string) $request->input('turnstile_secret_key', ''));
+
+        \App\Support\SiteSettings::putText(\App\Support\SiteSettings::TURNSTILE_SITE_KEY, $siteKey);
+        if ($secret !== '') {
+            \App\Support\SiteSettings::putText(\App\Support\SiteSettings::TURNSTILE_SECRET_KEY, $secret);
+        }
+
         return back()->with('status', __('الإعداد اتحفظ.'));
     }
 

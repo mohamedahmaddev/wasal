@@ -53,11 +53,11 @@ class HumanCheck
     private static function turnstileOk(Request $request): bool
     {
         // Nothing to verify while only Cloudflare's test keys are configured.
-        if (! config('services.turnstile.enabled')) {
+        if (! Turnstile::enabled()) {
             return true;
         }
 
-        $secret = config('services.turnstile.secret_key');
+        $secret = Turnstile::secretKey();
         if (! $secret) {
             return true;
         }

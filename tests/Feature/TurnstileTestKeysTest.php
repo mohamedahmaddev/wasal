@@ -47,8 +47,11 @@ class TurnstileTestKeysTest extends TestCase
 
     public function test_a_real_key_turns_the_check_back_on(): void
     {
+        \App\Support\SiteSettings::flush();
+
         config([
             'services.turnstile.enabled' => true,
+            'services.turnstile.site_key' => '0x4AAAAAAREALKEY',
             'services.turnstile.secret_key' => 'real-secret',
         ]);
 
