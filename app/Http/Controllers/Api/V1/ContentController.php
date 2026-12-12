@@ -327,8 +327,9 @@ class ContentController extends Controller
     {
         $sort = (string) $request->query('sort', 'oldest');
 
-        abort_if($post->user && ($request->user()->hasBlocked($post->user) || $post->user->hasBlocked($request->user())), 404);
-        abort_unless($post->visibleToViewer($request->user()), 403);
+        // The comments belong to the post, so they need the post's own door:
+        // a closed group's words must not be readable off this list.
+        $this->guardPostInteraction($post, $request->user());
 
         $q = $post->comments()
             ->whereNotIn('comments.user_id', $request->user()->blockedUserIds())
@@ -847,6 +848,10 @@ class ContentController extends Controller
             ->whereRaw(ArabicSearch::column('body').' like ?', [$like])
             ->whereNotIn('user_id', $blocked)
             ->whereNotIn('id', $me->hiddenPostIds())
+            // Same rule as the website: a post written in a group or on a page
+            // stays there, so search cannot carry a closed group's words out.
+            ->whereNull('group_id')
+            ->whereNull('page_id')
             // Same rule as the website: a private account's posts are not searchable.
             ->visibleTo($me), $me)
             ->with('user')
@@ -856,9 +861,12 @@ class ContentController extends Controller
             ->loadCount(['likes', 'comments'])
             ->map(fn (Post $p) => self::post($p, $me));
 
+        $openPosts = fn ($query) => $query->whereNull('group_id')->whereNull('page_id');
+
         $hashtags = Hashtag::query()
             ->whereRaw(ArabicSearch::column('name').' like ?', [$like])
-            ->withCount('posts')
+            ->whereHas('posts', $openPosts)
+            ->withCount(['posts as posts_count' => $openPosts])
             ->orderByDesc('posts_count')
             ->limit(10)
             ->get()
@@ -928,6 +936,10 @@ class ContentController extends Controller
         $query = app(\App\Services\MutedWords::class)->hideFrom($tag->posts()
             ->with('user')
             ->whereNotIn('user_id', $me->hiddenAuthorIds())
+            // A post written in a group or on a page stays there, exactly like
+            // the website's hashtag page: no closed group's words on a hashtag.
+            ->whereNull('group_id')
+            ->whereNull('page_id')
             ->visibleTo($me), $me);
 
         $posts = ($sort === 'top'
@@ -963,7 +975,7 @@ class ContentController extends Controller
         $q = trim((string) $request->query('q', ''));
         $limit = min(50, max(1, (int) $request->query('limit', 20)));
 
-        $visible = fn ($query) => $query->visibleTo($request->user());
+        $visible = fn ($query) => $query->visibleTo($request->user())->whereNull('group_id')->whereNull('page_id');
 
         $rows = Hashtag::query()
             ->whereHas('posts', $visible)

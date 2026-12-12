@@ -216,4 +216,67 @@ class GuestVisibilityTest extends TestCase
         $this->get('/groups/'.$group->slug)->assertRedirect('/login');
         $this->get('/posts/'.$post->id)->assertForbidden();
     }
+
+    public function test_the_app_cannot_read_the_comments_of_a_closed_group_post(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner, ['privacy' => 'private']);
+        $post = Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'كلام للأعضاء']);
+        $post->comments()->create(['user_id' => $owner->id, 'body' => 'تعليق جوه الجروب']);
+
+        $outsider = User::factory()->create();
+        [, $outsiderToken] = \App\Models\ApiToken::issue($outsider);
+
+        $this->withHeader('Authorization', 'Bearer '.$outsiderToken)
+            ->getJson('/api/v1/posts/'.$post->id.'/comments')
+            ->assertForbidden()
+            ->assertDontSee('تعليق جوه الجروب');
+
+        [, $ownerToken] = \App\Models\ApiToken::issue($owner);
+
+        $bodies = collect($this->withHeader('Authorization', 'Bearer '.$ownerToken)
+            ->getJson('/api/v1/posts/'.$post->id.'/comments')
+            ->assertOk()
+            ->json('data'))->pluck('body');
+
+        $this->assertTrue($bodies->contains('تعليق جوه الجروب'));
+    }
+
+    public function test_the_app_search_leaves_out_what_is_written_in_a_closed_group(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner, ['privacy' => 'private']);
+        Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => 'zqxgroup خبر جوه الجروب']);
+
+        $searcher = User::factory()->create();
+        [, $token] = \App\Models\ApiToken::issue($searcher);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/search?q=zqxgroup')
+            ->assertOk()
+            ->assertDontSee('خبر جوه الجروب');
+    }
+
+    public function test_a_hashtag_in_the_app_does_not_carry_a_closed_group_post(): void
+    {
+        $owner = User::factory()->create();
+        $group = $this->group($owner, ['privacy' => 'private']);
+        $closed = Post::create(['user_id' => $owner->id, 'group_id' => $group->id, 'body' => '#zqxtag كلام جوه الجروب']);
+        $open = Post::create(['user_id' => $owner->id, 'body' => '#zqxtag كلام بره الجروب']);
+
+        $tag = \App\Models\Hashtag::firstOrCreate(['name' => 'zqxtag']);
+        $closed->hashtags()->attach($tag->id);
+        $open->hashtags()->attach($tag->id);
+
+        $reader = User::factory()->create();
+        [, $token] = \App\Models\ApiToken::issue($reader);
+
+        $bodies = collect($this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/hashtags/zqxtag')
+            ->assertOk()
+            ->json('data'))->pluck('body');
+
+        $this->assertTrue($bodies->contains('#zqxtag كلام بره الجروب'));
+        $this->assertFalse($bodies->contains('#zqxtag كلام جوه الجروب'));
+    }
 }
