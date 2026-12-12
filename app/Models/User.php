@@ -183,6 +183,23 @@ class User extends Authenticatable
         return $this->belongsToMany(User::class, 'blocks', 'blocked_id', 'blocker_id')->withTimestamps();
     }
 
+    /**
+     * People who blocked me, read once for the request.
+     *
+     * A chat list asks each row whether the other person blocked me. Read from
+     * their own lists that is a query per row; read from mine it is one for the
+     * whole screen.
+     */
+    public function blockedMeIds(): \Illuminate\Support\Collection
+    {
+        return \App\Support\PerRequest::remember('wasal.blockedme.'.$this->getKey(), fn () => $this->blockedBy()->pluck('users.id'));
+    }
+
+    public function forgetBlockedMe(): void
+    {
+        \App\Support\PerRequest::forget('wasal.blockedme.'.$this->getKey());
+    }
+
     public function hasBlocked(User $user): bool
     {
         // Answered from the list read once for this request: a page of cards
@@ -348,7 +365,9 @@ class User extends Authenticatable
             return false;
         }
 
-        if ($viewer->hasBlocked($this) || $this->hasBlocked($viewer)) {
+        // Both directions, answered from the viewer's own two lists instead of
+        // asking each partner's: the inbox does this once per conversation.
+        if ($viewer->hasBlocked($this) || $viewer->blockedMeIds()->contains($this->id)) {
             return false;
         }
 
