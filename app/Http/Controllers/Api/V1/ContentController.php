@@ -132,7 +132,12 @@ class ContentController extends Controller
 
     private function page(LengthAwarePaginator $p, Request $r): JsonResponse
     {
-        $items = $p->getCollection()->loadMissing('user', 'repostOf.user')->loadCount(['likes', 'comments', 'reposts']);
+        // Everything a card draws comes with the page: the likes decide "liked by
+        // me", the reactions and the poll's votes are counted in memory instead
+        // of a query per card and per option.
+        $items = $p->getCollection()
+            ->loadMissing(['user', 'repostOf.user', 'likes', 'reactions', 'poll.options', 'poll.votes', 'repostOf.likes', 'repostOf.reactions', 'repostOf.poll.options', 'repostOf.poll.votes'])
+            ->loadCount(['likes', 'comments', 'reposts']);
         $this->markReposted($items, $r->user());
 
         return response()->json([
