@@ -26,7 +26,7 @@ class AvatarRemovalTest extends TestCase
             'byte_size' => 4,
             'data' => 'abcd',
         ]);
-        $me->forceFill(['avatar' => 'avatars/'.$media->id.'.png'])->save();
+        $me->forceFill(['avatar' => 'media:'.$media->id])->save();
 
         return [$me->fresh(), $media];
     }
@@ -35,11 +35,17 @@ class AvatarRemovalTest extends TestCase
     {
         [$me, $media] = $this->userWithAvatar();
 
+        $link = \App\Services\MediaService::signedUrlFor($me->avatar);
+        $this->get($link)->assertOk();
         $this->actingAs($me)->deleteJson(route('profile.avatar.remove'))->assertOk();
 
         $me->refresh();
         $this->assertNull($me->avatar, 'the profile shows the default again');
         $this->assertDatabaseHas('media', ['id' => $media->id]);
         $this->assertNotNull(Media::find($media->id), 'the picture is kept, so it can be put back');
+        $this->app['auth']->forgetGuards();
+        $this->get($link)->assertForbidden();
+        $this->actingAs(User::factory()->create())->get(route('media.show', $media))->assertForbidden();
+        $this->actingAs($me)->get(route('media.show', $media))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
     }
 }

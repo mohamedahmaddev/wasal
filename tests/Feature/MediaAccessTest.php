@@ -118,6 +118,7 @@ class MediaAccessTest extends TestCase
         $owner = User::factory()->create();
         $stranger = User::factory()->create();
         $media = $this->media($owner, 'avatars');
+        $owner->forceFill(['avatar' => 'media:'.$media->id])->save();
 
         $this->actingAs($stranger)->get("/media/{$media->id}")->assertOk();
     }

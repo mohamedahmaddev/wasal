@@ -50,7 +50,7 @@ class MediaController extends Controller
             'Content-Type' => $renderable ? $mime : 'application/octet-stream',
             'Content-Disposition' => $renderable ? 'inline' : 'attachment',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
-            'Cache-Control' => 'private, max-age=86400',
+            'Cache-Control' => $this->isAvatar($media) ? 'private, no-store' : 'private, max-age=86400',
             'ETag' => $etag,
             'X-Content-Type-Options' => 'nosniff',
         ];
@@ -77,8 +77,23 @@ class MediaController extends Controller
         return (int) ($parent ?? $media->id);
     }
 
+    private function isAvatar(Media $media): bool
+    {
+        return trim((string) $media->folder, '/') === 'avatars';
+    }
+
+    /** An old avatar can be retained for its owner without remaining public. */
+    private function isCurrentAvatar(Media $media): bool
+    {
+        return User::where('avatar', 'media:'.$this->rootId($media))->exists();
+    }
+
     private function mayViewWithoutViewer(Media $media): bool
     {
+        if ($this->isAvatar($media)) {
+            return $this->isCurrentAvatar($media);
+        }
+
         $folder = trim((string) $media->folder, '/');
 
         if ($folder === 'stories' || str_starts_with($folder, 'stories/')) {
@@ -110,8 +125,11 @@ class MediaController extends Controller
 
         $folder = trim((string) $media->folder, '/');
 
-        // Profile pictures are shown to anyone signed in.
-        if (in_array($folder, ['avatars', 'covers'], true)) {
+        if ($this->isAvatar($media)) {
+            return $this->isCurrentAvatar($media);
+        }
+
+        if ($folder === 'covers') {
             return true;
         }
 
