@@ -65,6 +65,17 @@ class PushSettingsTest extends TestCase
         $this->assertNull(PushCredential::serviceAccount());
     }
 
+    public function test_failed_validation_does_not_flash_push_secrets(): void
+    {
+        $this->actingAs($this->admin())->from(route('admin.push'))->post(route('admin.push.save'), [
+            'client_id' => str_repeat('a', 256),
+            'service_account' => 'fixture-service-key',
+            'client_secret' => 'fixture-client-secret',
+        ])->assertRedirect(route('admin.push'))->assertSessionHasErrors('client_id');
+        $this->assertNull(session()->getOldInput('service_account'));
+        $this->assertNull(session()->getOldInput('client_secret'));
+    }
+
     public function test_the_probe_reports_what_google_said(): void
     {
         $this->actingAs($this->admin())
@@ -78,12 +89,16 @@ class PushSettingsTest extends TestCase
         ]);
 
         $this->actingAs($this->admin())
-            ->getJson(route('admin.push.probe', ['token' => 'made-up']))
+            ->postJson(route('admin.push.probe'), ['token' => 'fixture-device-token'])
             ->assertOk()
             ->assertJsonPath('status', 404)
             ->assertJsonPath('error', 'NOT_FOUND')
             ->assertJsonPath('ok', false)
-            ->assertJsonPath('project', 'wasal-app-9543c');
+            ->assertJsonPath('project', 'wasal-app-9543c')
+            ->assertJsonMissingPath('token');
+        $this->assertArrayNotHasKey('token', \Illuminate\Support\Facades\Cache::get('push_probe'));
+        $this->assertStringNotContainsString('fixture-device-token', json_encode(\Illuminate\Support\Facades\Cache::get('push_probe')));
+        $this->getJson(route('admin.push.probe'))->assertMethodNotAllowed();
 
         Http::assertSent(fn ($request) => str_contains($request->url(), 'messages:send'));
 

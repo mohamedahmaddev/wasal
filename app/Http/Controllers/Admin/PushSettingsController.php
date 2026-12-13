@@ -81,20 +81,21 @@ class PushSettingsController extends Controller
         return back();
     }
 
-    /** The same probe, as JSON, so it can be checked from the address bar. */
+    /** A POST because diagnostics can send a real notification. */
     public function probe(Request $request, FcmService $fcm): JsonResponse
     {
-        return response()->json($this->runProbe($fcm, trim((string) $request->query('token', ''))));
+        $data = $request->validate(['token' => ['nullable', 'string', 'max:4096']]);
+
+        return response()->json($this->runProbe($fcm, trim((string) ($data['token'] ?? ''))));
     }
 
-    /** @return array{ok:bool,status:int,error:?string,project:string,token:string} */
+    /** @return array{ok:bool,status:int,error:?string,project:string} */
     private function runProbe(FcmService $fcm, string $token): array
     {
         $token = $token !== '' ? $token : 'probe-'.Str::random(24);
 
         $result = $fcm->probe($token) + [
             'project' => $fcm->projectIdForDiagnostics(),
-            'token' => $token,
         ];
 
         Cache::put('push_probe', $result, now()->addMinutes(30));

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\PushCredential;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 
 /**
  * Firebase Cloud Messaging over HTTP v1, which is what wakes a phone when the
@@ -125,14 +124,14 @@ class FcmService
             ],
         );
 
-        $error = $response->json('error.status')
-            ?? $response->json('error.details.0.errorCode')
-            ?? $response->json('error.message');
+        // Only status codes belong in diagnostics. Free-form provider text
+        // can contain the submitted device token or other request metadata.
+        $error = $response->json('error.status') ?? $response->json('error.details.0.errorCode');
 
         return [
             'ok' => $response->successful(),
             'status' => $response->status(),
-            'error' => is_string($error) ? Str::limit($error, 120) : null,
+            'error' => is_string($error) && preg_match('/^[A-Z][A-Z0-9_]{0,59}$/D', $error) ? $error : null,
         ];
     }
 
