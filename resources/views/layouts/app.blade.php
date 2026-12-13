@@ -19,7 +19,6 @@
     <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#7c5cff">
     <meta name="mobile-web-app-capable" content="yes">
@@ -30,6 +29,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
     <link rel="stylesheet" href="/css/wasal.css?v=21">
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });</script>
+    <link rel="stylesheet" href="/css/wasal-tailwind.css?v={{ @filemtime(public_path('css/wasal-tailwind.css')) }}">
 </head>
 <body>
 @auth

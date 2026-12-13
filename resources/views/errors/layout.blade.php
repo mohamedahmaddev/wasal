@@ -8,8 +8,8 @@
     <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/css/wasal.css?v=8">
+    <link rel="stylesheet" href="/css/wasal-tailwind.css?v={{ @filemtime(public_path('css/wasal-tailwind.css')) }}">
 </head>
 <body class="min-h-screen flex items-center justify-center px-4 py-10">
     <main class="glass p-8 md:p-10 max-w-md w-full text-center">

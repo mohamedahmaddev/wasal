@@ -1,0 +1,10 @@
+{
+  "name": "wasal-tailwind-build",
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.cjs -i tailwind.css -o ../../public/css/wasal-tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.19"
+  }
+}
